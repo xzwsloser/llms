@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 650" width="1180" height="650" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="qarr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="qarr-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/>
+    </marker>
+    <marker id="qarr-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+    </marker>
+    <marker id="qarr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <rect width="1180" height="650" fill="#FFFFFF" rx="12"/>
+  <text x="590" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">Qwen3：统一思考/非思考架构（QK-Norm + 无共享专家 MoE）与四阶段后训练/蒸馏</text>
+  <text x="590" y="56" text-anchor="middle" font-size="13" fill="#475569">来源：Qwen3 Technical Report (arXiv:2505.09388) §2–§4 &amp; Qwen3-235B-A22B config.json | 36T Tokens / 119 语种</text>
+
+  <!-- Left: Architecture -->
+  <rect x="30" y="80" width="440" height="530" rx="12" fill="#F8FAFC" stroke="#475569" stroke-width="1.6"/>
+  <text x="250" y="106" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1E293B">1. Qwen3 核心架构 (235B-A22B / Dense 32B)</text>
+
+  <rect x="55" y="124" width="390" height="66" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.8"/>
+  <text x="250" y="147" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">BBPE Tokenizer (V = 151,936, 119 语种)</text>
+  <text x="250" y="167" text-anchor="middle" font-size="11" fill="#475569">Pre-RMSNorm [B, L, d] (235B: d=4096, 94L; 32B: d=5120, 64L)</text>
+
+  <rect x="55" y="210" width="390" height="145" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="250" y="233" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">GQA + QK-Norm（移除 Qwen2.5 QKV-Bias）</text>
+  <text x="72" y="257" font-size="11.5" fill="#1E40AF">• 235B-A22B：64 Q Heads / 4 KV Heads (16:1 压缩，d_h=128)</text>
+  <text x="72" y="277" font-size="11.5" fill="#1E40AF">• 32B Dense：64 Q Heads / 8 KV Heads (d_h=128)</text>
+  <text x="72" y="297" font-size="11.5" font-weight="700" fill="#2563EB">• 每头 Q/K 先过独立 RMSNorm 再施加 RoPE (θ=1e6)</text>
+  <text x="72" y="317" font-size="11" fill="#1E40AF">  抑制深层注意力 logits 爆炸，提升大规模 BF16/FP8 稳定性</text>
+  <text x="72" y="337" font-size="11" fill="#475569">• 推理长上下文可叠加 YaRN + Dual Chunk Attention (128K)</text>
+
+  <rect x="55" y="376" width="390" height="136" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="250" y="399" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Qwen3-MoE（细粒度专家 + 全局批均衡）</text>
+  <text x="72" y="422" font-size="11.5" fill="#5B21B6">• 128 路由专家，激活 Top-8（moe_inter = 1536）</text>
+  <text x="72" y="442" font-size="11.5" font-weight="700" fill="#4C1D95">• 较 Qwen2.5-MoE 移除 Shared Experts（纯路由）</text>
+  <text x="72" y="462" font-size="11.5" fill="#5B21B6">• 采用 Global-Batch Load Balancing Loss 促进跨微批专业化</text>
+  <text x="72" y="482" font-size="11.5" fill="#5B21B6">• norm_topk_prob=True；235B 全 94 层均为 MoE（无稠密首层）</text>
+  <text x="72" y="500" font-size="11" fill="#6D28D9">• 单 Token 激活 22.19B / 总 235.09B（BF16 KV: 188 KiB/tok）</text>
+
+  <rect x="55" y="530" width="390" height="62" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="250" y="553" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14532D">统一模式切换：&lt;think&gt;...&lt;/think&gt; + Thinking Budget</text>
+  <text x="250" y="573" text-anchor="middle" font-size="11" fill="#166534">单模型凭 /think / /no_think 切换；达预算注入停止标签直出答案</text>
+
+  <path d="M 250 190 L 250 206" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#qarr-b)"/>
+  <path d="M 250 355 L 250 372" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#qarr-p)"/>
+
+  <!-- Right: Flagship 4-Stage Post-Training + Strong-to-Weak Distillation -->
+  <rect x="490" y="80" width="660" height="530" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="820" y="106" text-anchor="middle" font-size="14.5" font-weight="700" fill="#4C1D95">2. 旗舰四阶段后训练流水线 &amp; 强弱蒸馏体系 (§4)</text>
+
+  <!-- 4 Stages -->
+  <rect x="515" y="124" width="610" height="72" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="532" y="148" font-size="13" font-weight="700" fill="#14532D">Stage 1: Long-CoT Cold Start（长思维链冷启动 SFT）</text>
+  <text x="532" y="168" font-size="11.5" fill="#166534">经查询筛选（QwQ-32B/人工验证）与样本筛选，剔除盲猜/错乱/低质量思考，注入基础反思模式。</text>
+  <text x="532" y="185" font-size="11" fill="#15803D">36T Base (S1 30T 通用 → S2 5T STEM/Code → S3 32K 长上下文) → Stage 1 SFT</text>
+
+  <rect x="515" y="210" width="610" height="72" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="532" y="234" font-size="13" font-weight="700" fill="#9A3412">Stage 2: Reasoning RL（大规模 GRPO 数学/代码/逻辑探索）</text>
+  <text x="532" y="254" font-size="11.5" fill="#7C2D12">3,995 组高精度可验证查询-答案对，大 Batch 策略内采样迭代提升 AIME/LiveCodeBench 推理深度。</text>
+  <text x="532" y="271" font-size="11" fill="#9A3412">产生强推理旗舰检查点（作为后续阶段 Thinking 语料与蒸馏教师源）</text>
+
+  <rect x="515" y="296" width="610" height="72" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="532" y="320" font-size="13" font-weight="700" fill="#164E63">Stage 3: Thinking Mode Fusion（双模式融合微调）</text>
+  <text x="532" y="340" font-size="11.5" fill="#155E75">混合 Stage 2 生成的带 &lt;think&gt; 数据与非思考常规指令数据（/think vs /no_think 模板对齐）。</text>
+  <text x="532" y="357" font-size="11" fill="#0E7490">统一框架内实现 Thinking Budget 截断恢复，保留非思考日常快速响应效率</text>
+
+  <rect x="515" y="382" width="610" height="68" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="532" y="405" font-size="13" font-weight="700" fill="#4C1D95">Stage 4: General RL（20+ 领域全任务通用强化学习）</text>
+  <text x="532" y="425" font-size="11.5" fill="#5B21B6">融合规则验证（指令遵循/格式/代码沙盒）与模型裁判（Preference RM）提升工具调用与人类偏好对齐。</text>
+  <text x="532" y="442" font-size="11" fill="#6D28D9">产物：旗舰模型 Qwen3-235B-A22B &amp; Qwen3-32B</text>
+
+  <!-- Strong-to-Weak Distillation -->
+  <rect x="515" y="468" width="610" height="124" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="820" y="492" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">强弱蒸馏体系 Strong-to-Weak Distillation（0.6B–14B &amp; 30B-A3B）</text>
+  <text x="532" y="516" font-size="11.5" fill="#1E40AF">1. Off-policy Distillation：混合旗舰教师输出的 Thinking (/think) 与 Non-Thinking (/no_think) 轨迹做 SFT。</text>
+  <text x="532" y="537" font-size="11.5" fill="#1E40AF">2. On-policy Distillation (OPD)：学生自采序列对齐旗舰教师分布（极小 KL 散度），修复分布偏移。</text>
+  <text x="532" y="558" font-size="11.5" font-weight="700" fill="#1E3A8A">结论：仅用约 1/10 GPU 小时即显著击败小模型从头跑 RL（例如 30B-A3B 仅 3B 激活比肩 QwQ-32B）</text>
+  <text x="532" y="579" font-size="11" fill="#475569">且保留完整的思考预算控制（Budget Forcing / Early Stopping 标签注入）</text>
+
+  <path d="M 820 196 L 820 206" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#qarr-o)"/>
+  <path d="M 820 282 L 820 292" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#qarr-b)"/>
+  <path d="M 820 368 L 820 378" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#qarr-p)"/>
+  <path d="M 820 450 L 820 464" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#qarr-b)"/>
+
+  <text x="590" y="634" text-anchor="middle" font-size="11.5" fill="#64748B">配色规范：Norm/Base (#475569) | Attention/Distill (#2563EB) | SFT (#16A34A) | RL (#EA580C) | Fusion (#0891B2) | MoE/GenRL (#7C3AED)</text>
+</svg>

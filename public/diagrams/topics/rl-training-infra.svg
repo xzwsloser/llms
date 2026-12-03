@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 625" role="img" aria-labelledby="title desc">
+<title id="title">Slime 异步 Agentic RL 的轨迹、版本与 KV 数据流</title>
+<desc id="desc">编排器连接任务服务，通过 TITO 网关将请求送入独立推理池，并将轨迹交给学习器。推理池内 prefill 和 decode 交接 KV，学习器定期发布权重，心跳控制服务摘除。</desc>
+<defs>
+  <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#475569"/></marker>
+  <marker id="comm" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#DC2626"/></marker>
+</defs>
+<rect x="1" y="1" width="1118" height="623" rx="20" fill="#fff" stroke="#CBD5E1"/>
+<g font-family="system-ui, sans-serif">
+<text x="32" y="42" font-size="23" font-weight="700" fill="#0F172A">Slime 全异步 Agentic RL</text>
+<rect x="29" y="207" width="1062" height="185" rx="14" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="48" y="232" font-size="15" font-weight="700" fill="#475569">独立 Rollout GPU 池 · Prefill–Decode 分离</text>
+<rect x="48" y="84" width="243" height="68" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+<text x="169.5" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">Multi-Task Orchestrator</text>
+<text x="169.5" y="134" text-anchor="middle" font-size="13" fill="#334155">任务配额 · 进度 · 失败管理</text><rect x="425" y="84" width="232" height="68" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+<text x="541.0" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">任务服务与环境</text>
+<text x="541.0" y="134" text-anchor="middle" font-size="13" fill="#334155">工具循环 · verifier</text><rect x="818" y="84" width="242" height="68" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+<text x="939.0" y="112" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">TITO 网关</text>
+<text x="939.0" y="134" text-anchor="middle" font-size="13" fill="#334155">token ID、log-prob、版本</text><path d="M291 118 H425" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><text x="358" y="109" text-anchor="middle" font-size="13" fill="#334155">分派任务</text><path d="M657 118 H818" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><text x="738" y="109" text-anchor="middle" font-size="13" fill="#334155">生成请求</text><rect x="48" y="273" width="230" height="68" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+<text x="163.0" y="301" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">DP 亲和路由</text>
+<text x="163.0" y="323" text-anchor="middle" font-size="13" fill="#334155">rollout ID → DP rank</text><rect x="364" y="273" width="190" height="68" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+<text x="459.0" y="301" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">Prefill</text>
+<text x="459.0" y="323" text-anchor="middle" font-size="13" fill="#334155">复用前缀 · 补算增量</text><rect x="616" y="273" width="185" height="68" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="708.5" y="301" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">KV 交接</text>
+<text x="708.5" y="323" text-anchor="middle" font-size="13" fill="#334155">每层 [L, d_KV]</text><rect x="873" y="273" width="200" height="68" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+<text x="973.0" y="301" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">Decode</text>
+<text x="973.0" y="323" text-anchor="middle" font-size="13" fill="#334155">采样动作与概率 [T]</text><path d="M901 152 V178 H163 V273" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><text x="505" y="170" text-anchor="middle" font-size="13" fill="#334155">输入 token ID [L]</text><path d="M278 307 H364" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><path d="M554 307 H616" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><path d="M801 307 H873" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><path d="M993 273 V152" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><text x="1039" y="194" text-anchor="middle" font-size="13" fill="#334155">动作 [T]</text><path d="M48 307 H38 V118 H48" fill="none" stroke="#DC2626" stroke-width="2" marker-end="url(#comm)" stroke-dasharray="7 5"/><text x="117" y="367" text-anchor="middle" font-size="13" fill="#334155">Heartbeat 异常触发摘除</text><rect x="615" y="432" width="445" height="68" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="837.5" y="460" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">轨迹缓冲与组级过滤</text>
+<text x="837.5" y="482" text-anchor="middle" font-size="13" fill="#334155">动作 ID、log-prob、掩码 [T] · 版本与奖励</text><rect x="48" y="432" width="468" height="68" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+<text x="282.0" y="460" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">独立训练 GPU 池</text>
+<text x="282.0" y="482" text-anchor="middle" font-size="13" fill="#334155">Learner · 打包示意 [B, T] · 比率校准与更新</text><path d="M1060 117 H1101 V466 H1060" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><path d="M615 466 H516" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><path d="M303 432 V403 H863 V360 H948 V341" fill="none" stroke="#DC2626" stroke-width="2" marker-end="url(#comm)" stroke-dasharray="7 5"/><text x="597" y="422" text-anchor="middle" font-size="13" fill="#334155">周期发布新版本：权重分片 [P_rank]</text><path d="M48 537 H1072" stroke="#CBD5E1"/>
+<text x="48" y="564" font-size="14" fill="#334155">实线表示请求、轨迹或 KV 数据；红色虚线表示跨池权重发布与健康控制。</text>
+<text x="48" y="590" font-size="13" fill="#475569">资料来源：GLM-5 Technical Report §3.6、§4.1。图示为逻辑数据流，KV 所有权取决于部署。</text>
+</g>
+</svg>

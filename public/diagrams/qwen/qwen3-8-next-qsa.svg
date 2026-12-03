@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 630" width="1180" height="630" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1180" height="630" fill="#FFFFFF" rx="12"/>
+  <text x="590" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">Qwen3.8-Flash-Next (Qwen4 架构预览)：Gated Residual、QSA 与离线 N-gram 查表</text>
+  <text x="590" y="56" text-anchor="middle" font-size="13" fill="#475569">来源：arXiv:2608.30320 &amp; config.json (`qwen4_exp`) | 125B 骨干 (6B 激活) + 51B Off-Accelerator N-gram | 1/9 训练 FLOPs 追平 397B</text>
+
+  <!-- Left: Gated Residual (GR) -->
+  <rect x="28" y="80" width="365" height="510" rx="12" fill="#F8FAFC" stroke="#475569" stroke-width="1.6"/>
+  <text x="210" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">1. Gated Residual (GR, n_r = 4 分支)</text>
+
+  <rect x="48" y="124" width="325" height="68" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.8"/>
+  <text x="210" y="147" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B">4 条无互混并行残差流 R ∈ R^{4 × 2560}</text>
+  <text x="210" y="167" text-anchor="middle" font-size="11" fill="#475569">消融发现仅 1 路演变为长程跨层高速通道，其余 3 路局部流动</text>
+  <text x="210" y="183" text-anchor="middle" font-size="10.5" font-weight="600" fill="#16A34A">推理期整条残差流可直接以 FP8 存储，带宽减半</text>
+
+  <rect x="48" y="208" width="325" height="122" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="210" y="230" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9A3412">Elementwise Gated Read（并取代 Pre-Norm）</text>
+  <text x="62" y="252" font-size="11" fill="#7C2D12">1. 独立 Group RMSNorm: R̂_i = RMSNorm(R_i; γ_i)</text>
+  <text x="62" y="271" font-size="11" fill="#7C2D12">2. 低秩门控 (r=320): G = σ(W_u SiLU(W_d vec(R̂)/4))</text>
+  <text x="62" y="290" font-size="11" font-weight="700" fill="#9A3412">3. 融合读出: x = (1/4) Σ G_i ⊙ R̂_i</text>
+  <text x="62" y="310" font-size="10.5" fill="#7C2D12">融合读出自带归一化，省去子层入口原有 Pre-Norm</text>
+
+  <rect x="48" y="346" width="325" height="96" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="210" y="368" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14532D">轻量化写回 &amp; 彻底移除 H_res</text>
+  <text x="62" y="390" font-size="11" fill="#166534">• 写回每分支仅 1 标量: s = 2σ(W_w vec(R̂)/4) ∈ R^4</text>
+  <text x="62" y="409" font-size="11" font-weight="700" fill="#14532D">• 放弃 mHC 的 H_res 矩阵与 Sinkhorn 约束：</text>
+  <text x="62" y="427" font-size="10.5" fill="#166534">  不掉点且省去每次全流重读，4×LR 压测 0 Loss Spike</text>
+
+  <rect x="48" y="458" width="325" height="114" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="210" y="480" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">28L 对比 AttnRes &amp; mHC (§2.2 Tab. 5–6)</text>
+  <text x="62" y="502" font-size="11" fill="#334155">• Loss: Pre-Norm 1.789 → Full AttnRes 1.762</text>
+  <text x="62" y="520" font-size="11" font-weight="700" fill="#2563EB">• GR (n_r=4): 1.762（追平 Full AttnRes，远低内存）</text>
+  <text x="62" y="539" font-size="11" fill="#334155">• 生产 276B 实测：较 Qwen3.5+Muon 降 Loss 0.026，</text>
+  <text x="62" y="556" font-size="11" fill="#334155">  梯度标准差降 4.3–4.7×，免用 qk-clip/SwiGLU-clip</text>
+
+  <!-- Middle: Qwen Sparse Attention (QSA) -->
+  <rect x="410" y="80" width="380" height="510" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="600" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">2. Qwen Sparse Attention (QSA §2.1.2)</text>
+  <text x="600" y="125" text-anchor="middle" font-size="11.5" fill="#1E40AF">每 4 层取代 1 层全注意力 (48L 中共 12 层 QSA + 1 MTP)</text>
+
+  <rect x="432" y="142" width="336" height="130" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="600" y="164" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9A3412">微块压缩轻量索引器 (Compressed Indexer)</text>
+  <text x="446" y="186" font-size="11" fill="#7C2D12">• 4 个 Indexer Q 头 / 1 共享 K 头 (d^I = 128)</text>
+  <text x="446" y="205" font-size="11" fill="#7C2D12">• 键序列按不重叠微块 r=4 做 AvgPool + RMSNorm</text>
+  <text x="446" y="224" font-size="11" font-weight="700" fill="#9A3412">• 关键顺序：先压缩再施加 Partial RoPE (64d)</text>
+  <text x="446" y="242" font-size="10.5" fill="#7C2D12">  避免不同旋转相位的向量被均值池化糊化</text>
+  <text x="446" y="260" font-size="11" fill="#9A3412">• 索引复杂度从 DSA 的 O(n²) 降为 O(n² / 4)</text>
+
+  <rect x="432" y="288" width="336" height="114" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="600" y="310" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E3A8A">块因果打分与 Top-512 块展开</text>
+  <text x="446" y="332" font-size="11" fill="#1E40AF">• 仅当块尾 p_b + 3 ≤ i（完整可见）才评分 ReLU(q·k̄)</text>
+  <text x="446" y="351" font-size="11" fill="#1E40AF">• 预算 K=2048 → 选 Top-512 完整块展开为原 token</text>
+  <text x="446" y="370" font-size="11" fill="#1E40AF">• 必并入当前尾部未满 4-token 残块维持局部因果</text>
+  <text x="446" y="389" font-size="11" font-weight="700" fill="#1E3A8A">• 多步 MTP 直接复用主干 Top-K 索引零额外索引</text>
+
+  <rect x="432" y="418" width="336" height="154" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="600" y="440" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E3A8A">256K 两阶段 CPT 与 1M 收益 (Tab. 2–3)</text>
+  <text x="446" y="463" font-size="11" fill="#334155">• Stage 1 (2B tok, LR 1e-3): 稠密蒸馏（MaxPool 对齐块）</text>
+  <text x="446" y="482" font-size="11" fill="#334155">• Stage 2 (200B tok, LR 2.5e-5): 联合稀疏适应 (Fused KL)</text>
+  <text x="446" y="502" font-size="11" font-weight="700" fill="#16A34A">• 1M 上下文推理核加速：Prefill 7.6× / Decode 4.9×</text>
+  <text x="446" y="522" font-size="11" fill="#334155">• 精度反超全注意力：通用均分 75.9 → 76.8；</text>
+  <text x="446" y="540" font-size="11" fill="#334155">  MRCR-512K: 30.66 → 40.53 | 1M: 20.71 → 26.44</text>
+  <text x="446" y="558" font-size="10.5" fill="#475569">注：层内微块压缩比跨层共享 (IndexShare) 更适配 GDN 混合架构</text>
+
+  <!-- Right: Off-Accelerator N-gram + Muon + Canzona -->
+  <rect x="808" y="80" width="344" height="510" rx="12" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="980" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="#164E63">3. 离线 N-gram 与 Muon 工程栈</text>
+
+  <rect x="826" y="124" width="308" height="170" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="980" y="146" text-anchor="middle" font-size="12.5" font-weight="700" fill="#164E63">Layer 2 单点 N-gram 查表 (51B 参数 §2.3)</text>
+  <text x="838" y="168" font-size="11" fill="#155E75">• 挂载第 2 层 (ple_layer_ids=[2])，利用第 0–1 层</text>
+  <text x="838" y="186" font-size="11" fill="#155E75">  计算时间完全掩盖 Host 内存异步预取延迟</text>
+  <text x="838" y="205" font-size="11" fill="#155E75">• Bigram + Trigram (ngram_size=3)，每阶 8 哈希头</text>
+  <text x="838" y="224" font-size="11" fill="#155E75">• 20M 词表项 × 2560 维 = 51.2B（零计算开销扩展）</text>
+  <text x="838" y="244" font-size="11" font-weight="700" fill="#0E7490">• 实证发现：随词表扩增 20V→200V，Loss 单调</text>
+  <text x="838" y="262" font-size="11" fill="#155E75">  下降但英语下游饱和，仅中文 C-Eval/CMMLU 持续涨</text>
+  <text x="838" y="281" font-size="10.5" fill="#155E75">• 多层分散无益；N-gram 表用无 WD 的 Adam 更新</text>
+
+  <rect x="826" y="310" width="308" height="262" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8"/>
+  <text x="980" y="332" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991B1B">Muon + Canzona + 新超参缩放律 (§3)</text>
+  <text x="838" y="354" font-size="11" fill="#7F1D1D">• Polar Express 极小极大最优系数跑 8 步 NS 迭代</text>
+  <text x="838" y="373" font-size="11" font-weight="700" fill="#991B1B">• 必须拆分融合矩阵 (Split Fused Params)：</text>
+  <text x="838" y="391" font-size="10.5" fill="#7F1D1D">  QKV / GDN 输入投影按头拆分、SwiGLU 拆 gate/up</text>
+  <text x="838" y="409" font-size="10.5" fill="#7F1D1D">  Router / GR 低秩矩阵 / 输出门控保留 AdamW</text>
+  <text x="838" y="429" font-size="11" font-weight="700" fill="#991B1B">• Canzona 并行引擎 + CUDA Graph：</text>
+  <text x="838" y="447" font-size="10.5" fill="#7F1D1D">  按估计 NS 浮点量静态重排 DP 桶；TP 间 Micro-Group</text>
+  <text x="838" y="465" font-size="10.5" fill="#7F1D1D">  All-to-All 重组完整矩阵，单步百余小核包进 CUDA 图</text>
+  <text x="838" y="485" font-size="11" font-weight="700" fill="#991B1B">• 颠覆传统 Batch-Size Warmup：</text>
+  <text x="838" y="503" font-size="10.5" fill="#7F1D1D">  Muon 容忍高 Batch + 更大 LR，爬坡反增 18.8% 步数</text>
+  <text x="838" y="522" font-size="10.5" fill="#7F1D1D">  且最终 Loss 更差，故生产直接满额 Batch 起步</text>
+  <text x="838" y="544" font-size="10.5" fill="#7F1D1D">• 线性注意力由 FlashQLA (TileLang) 提速 2–3×</text>
+
+  <text x="590" y="612" text-anchor="middle" font-size="11.5" fill="#64748B">配色规范：GR/Norm (#475569) | Read Gate/Indexer (#EA580C) | Write/CPT (#16A34A) | QSA (#2563EB) | Offload N-gram (#0891B2) | Muon/Infra (#DC2626)</text>
+</svg>

@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="680" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">GLM-5 全流程后训练与 Slime 异步解耦 RL 架构</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">Reasoning RL (IcePop) → Agentic RL (全异步 TITO + 双边裁切) → General RL → On-Policy 跨阶段蒸馏</text>
+
+  <!-- Top Strip: Post-Training Stage Pipeline -->
+  <rect x="24" y="74" width="1072" height="128" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="44" y="98" font-size="13" font-weight="700" fill="#334155">GLM-5 渐进式多阶段后训练流水线 (ARXIV:2602.15763 Fig. 5 &amp; §3)</text>
+
+  <rect x="44" y="114" width="180" height="72" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="134" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">1. SFT (202K 上下文)</text>
+  <text x="134" y="154" text-anchor="middle" font-size="11" fill="#14532D">交错/保留/Turn-level 思考</text>
+  <text x="134" y="170" text-anchor="middle" font-size="10" fill="#14532D">错误段 Mask 不计 Loss</text>
+
+  <line x1="224" y1="150" x2="250" y2="150" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="252" y="114" width="194" height="72" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="349" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2. Reasoning RL (同步)</text>
+  <text x="349" y="154" text-anchor="middle" font-size="11" fill="#1E3A8A">IcePop 抑制训练/推理失配</text>
+  <text x="349" y="170" text-anchor="middle" font-size="10" fill="#1E3A8A">确定性 torch.topk + 冻结索引</text>
+
+  <line x1="446" y1="150" x2="472" y2="150" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="474" y="114" width="204" height="72" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="576" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">3. Agentic RL (全异步)</text>
+  <text x="576" y="154" text-anchor="middle" font-size="11" fill="#4C1D95">10k+ SWE/Terminal/Search</text>
+  <text x="576" y="170" text-anchor="middle" font-size="10" fill="#4C1D95">TITO Gateway + 双边 IS 掩码</text>
+
+  <line x1="678" y1="150" x2="704" y2="150" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="706" y="114" width="180" height="72" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="796" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">4. General RL</text>
+  <text x="796" y="154" text-anchor="middle" font-size="11" fill="#7C2D12">Rule + ORM + GRM 混合</text>
+  <text x="796" y="170" text-anchor="middle" font-size="10" fill="#7C2D12">人类专家写作锚定去模型味</text>
+
+  <line x1="886" y1="150" x2="912" y2="150" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="914" y="114" width="166" height="72" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="997" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">5. Cross-Stage OPD</text>
+  <text x="997" y="154" text-anchor="middle" font-size="11" fill="#155E75">G=1, BS=1024 反向 KL</text>
+  <text x="997" y="170" text-anchor="middle" font-size="10" fill="#155E75">缓解连续多阶段遗忘</text>
+
+  <!-- Left Bottom: Rollout & Environments -->
+  <rect x="24" y="220" width="340" height="394" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="194" y="246" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">Rollout Engine Cluster (SGLang + Router)</text>
+
+  <rect x="44" y="264" width="300" height="78" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="194" y="284" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">Prefill-Decode (PD) 分离 + DP-Aware 路由</text>
+  <text x="194" y="303" text-anchor="middle" font-size="11" fill="#1E3A8A">一致性哈希绑定 Rollout ID → 固定 DP Rank</text>
+  <text x="194" y="321" text-anchor="middle" font-size="11" fill="#1E3A8A">跨轮增量前缀直 hit RadixCache，无长尾抢占</text>
+
+  <rect x="44" y="356" width="300" height="72" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="194" y="376" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">FP8 在线量化 Rollout + 3-Step MTP</text>
+  <text x="194" y="395" text-anchor="middle" font-size="11" fill="#4C1D95">降低小 Batch 长尾采样延时；MTP Accept 2.76</text>
+  <text x="194" y="413" text-anchor="middle" font-size="11" fill="#4C1D95">Heartbeat 故障隔离与自动重路由</text>
+
+  <rect x="44" y="442" width="300" height="152" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="194" y="464" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">可验证沙盒环境集群 (10K+ Docker)</text>
+  <text x="194" y="485" text-anchor="middle" font-size="11" fill="#14532D">• SWE RepoLaunch: 9 门语言 F2P / P2P 测试</text>
+  <text x="194" y="505" text-anchor="middle" font-size="11" fill="#14532D">• Terminal Harbor: 种子+Web语料自验证 (&gt;90%)</text>
+  <text x="194" y="525" text-anchor="middle" font-size="11" fill="#14532D">• WKG 多跳搜索 + Keep-recent-5 (T=32K) 折迭</text>
+  <text x="194" y="545" text-anchor="middle" font-size="11" fill="#14532D">• Slide RL: DOM/渲染几何 + 视觉美感 3 级奖励</text>
+  <text x="194" y="567" text-anchor="middle" font-size="11" font-weight="600" fill="#166534">→ 环境崩溃样本剥离，保留 &gt;50% 有效组填充</text>
+
+  <!-- Middle Bottom: TITO Gateway & Orchestrator -->
+  <rect x="388" y="220" width="344" height="394" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="560" y="246" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">TITO Gateway &amp; 多任务调度池</text>
+
+  <rect x="408" y="264" width="304" height="106" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="560" y="286" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">Token-in-Token-out (TITO) 网关</text>
+  <text x="560" y="306" text-anchor="middle" font-size="11" fill="#7C2D12">直接拦截采样 token_id + logprob_rollout</text>
+  <text x="560" y="324" text-anchor="middle" font-size="11" fill="#7C2D12">消除 Text-in-Text-out 二次分词边界漂移</text>
+  <text x="560" y="344" text-anchor="middle" font-size="11" font-weight="600" fill="#9A3412">记录版本区间 (w_0 ... w_k)，若 w' - w_0 &gt; τ 丢弃</text>
+
+  <rect x="408" y="388" width="304" height="104" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="560" y="410" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">Multi-Task Rollout Orchestrator &amp; Buffer</text>
+  <text x="560" y="430" text-anchor="middle" font-size="11" fill="#155E75">HTTP 微服务解耦，支持 1,000+ 并发轨迹</text>
+  <text x="560" y="448" text-anchor="middle" font-size="11" fill="#155E75">统一 Message-List 标准化编码/搜索/终端轨迹</text>
+  <text x="560" y="468" text-anchor="middle" font-size="11" fill="#155E75">按任务动态调控配比与过采样过滤</text>
+
+  <rect x="408" y="510" width="304" height="84" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="560" y="532" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">直接双边重要性采样 (Eq. 3–5)</text>
+  <text x="560" y="552" text-anchor="middle" font-size="11" fill="#475569">r_t(θ) = exp(log π_θ - log π_rollout) 省去 π_old</text>
+  <text x="560" y="572" text-anchor="middle" font-size="11" fill="#475569">若 r_t ∉ (1-ε_l, 1+ε_h) 直接置零梯度掩码</text>
+
+  <!-- Right Bottom: Training Engine Cluster -->
+  <rect x="756" y="220" width="340" height="394" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="926" y="246" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">Training Engine Cluster (Megatron + BF16)</text>
+
+  <rect x="776" y="264" width="300" height="96" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="926" y="286" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">独立 GPU 集群异步消费队列</text>
+  <text x="926" y="306" text-anchor="middle" font-size="11" fill="#7F1D1D">攒够轨迹阈值即触发梯度更新，无长尾等待气泡</text>
+  <text x="926" y="324" text-anchor="middle" font-size="11" fill="#7F1D1D">仅对模型输出 Token 算 Loss (环境观察 Mask)</text>
+  <text x="926" y="342" text-anchor="middle" font-size="11" fill="#7F1D1D">每 K 次更新推送权重至 Rollout 并重置优化器状态</text>
+
+  <rect x="776" y="378" width="300" height="106" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="926" y="400" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">DSA RL 确定性稳定工程</text>
+  <text x="926" y="420" text-anchor="middle" font-size="11" fill="#1E3A8A">K=2048 索引回放存储/通信过大不可行</text>
+  <text x="926" y="438" text-anchor="middle" font-size="11" fill="#1E3A8A">→ 训练侧禁用非确定 CUDA TopK，改用 torch.topk</text>
+  <text x="926" y="458" text-anchor="middle" font-size="11" font-weight="600" fill="#1D4ED8">→ 默认冻结 DSA Indexer 权重防止熵塌缩</text>
+
+  <rect x="776" y="502" width="300" height="92" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="926" y="524" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">混合并行与显存优化复用</text>
+  <text x="926" y="544" text-anchor="middle" font-size="11" fill="#4C1D95">Pipeline ZeRO2 双缓冲 + 层级激活卸载</text>
+  <text x="926" y="564" text-anchor="middle" font-size="11" fill="#4C1D95">序列分块 Output/CE Loss + 块级 FP8 权重下发</text>
+
+  <!-- Dataflow arrows across bottom clusters -->
+  <line x1="344" y1="316" x2="406" y2="316" stroke="#EA580C" stroke-width="2" marker-end="url(#arr-o)"/>
+  <line x1="712" y1="440" x2="774" y2="440" stroke="#0891B2" stroke-width="2" marker-end="url(#arr-c)"/>
+  <path d="M 926 264 L 926 208 L 194 208 L 194 262" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr-r)"/>
+  <text x="560" y="203" text-anchor="middle" font-size="11" font-weight="700" fill="#DC2626">每 K 步权重在线 FP8 量化同步 (Async Weight Sync &amp; Optimizer Reset)</text>
+
+  <text x="560" y="650" text-anchor="middle" font-size="11" fill="#64748B">资料来源: GLM-4.5 (arXiv:2508.06471 §3.5)、GLM-5 (arXiv:2602.15763 §3–§4, Eq. 1–5) | 检索日期: 2026-12-03</text>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#EA580C"/>
+    </marker>
+    <marker id="arr-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0891B2"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+</svg>

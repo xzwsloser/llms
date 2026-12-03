@@ -26,8 +26,13 @@
 ## 3. GLM (Zhipu / Z.ai)
 - **GitHub**: https://github.com/THUDM | https://github.com/zai-org
 - **Hugging Face**: https://huggingface.co/zai-org
+- **GLM-130B Technical Report (arXiv:2210.02414)**: https://arxiv.org/abs/2210.02414
+- **GLM-4 Technical Report (arXiv:2406.12793)**: https://arxiv.org/abs/2406.12793
+- **GLM-4.5 Technical Report (arXiv:2508.06471)**: https://arxiv.org/abs/2508.06471
 - **GLM-5 Technical Report (arXiv:2602.15763)**: https://arxiv.org/abs/2602.15763
-- **GLM-5 Repo**: https://github.com/zai-org/GLM-5
+- **GLM-5 / Slime Repos**: https://github.com/zai-org/GLM-5 | https://github.com/THUDM/slime
+- **GLM-5.2 / 5.3 / 5.3-Flash HF**: https://huggingface.co/zai-org/GLM-5.2 | https://huggingface.co/zai-org/GLM-5.3 | https://huggingface.co/zai-org/GLM-5.3-Flash
+- **GLM-5.4 Release Blog (2026-11-23)**: https://z.ai/blog/glm-5.4
 
 ## 4. Kimi (Moonshot AI)
 - **GitHub**: https://github.com/MoonshotAI

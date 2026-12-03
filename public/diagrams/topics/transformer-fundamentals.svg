@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 740" role="img" aria-labelledby="title desc">
+<title id="title">Transformer 子层与多路残差</title>
+<desc id="desc">上半部分为串联的预归一化注意力和 SwiGLU，下半部分为四路残差的归一化、读门、写门和恒等主路。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#475569"/></marker></defs>
+<style>
+text{font-family:system-ui,"Noto Sans CJK SC",sans-serif;fill:#0f172a}
+.title{font-size:25px;font-weight:700}.panel{font-size:19px;font-weight:700}
+.label{font-size:15px;font-weight:650}.shape{font-size:13px;fill:#334155}
+.note{font-size:13px;fill:#475569}.edge{fill:none;stroke:#475569;stroke-width:1.7;marker-end:url(#arrow)}
+</style>
+<rect width="1120" height="740" rx="20" fill="#fff"/>
+<rect x="24" y="74" width="1072" height="294" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+<rect x="24" y="389" width="1072" height="283" rx="15" fill="#f8fafc" stroke="#cbd5e1"/>
+
+<text x="32" y="43" class="title" text-anchor="start">Transformer 子层与多路残差</text>
+<text x="46" y="105" class="panel" text-anchor="start">A  单路 Pre-Norm · Q/K 归一化与门控前馈</text>
+<path d="M173 154 H201" class="edge"/>
+<path d="M371 154 H401" class="edge"/>
+<path d="M635 154 H664" class="edge"/>
+<path d="M864 154 H930" class="edge"/>
+<path d="M110 124 V114 H1002 V124" class="edge"/>
+<path d="M1068 154 H1081 V222 H47 V280 H61" class="edge"/>
+<path d="M231 280 H260" class="edge" style="marker-end:none"/>
+<path d="M260 280 H272 V263 H286" class="edge"/>
+<path d="M260 280 H272 V316 H286" class="edge"/>
+<path d="M466 263 H488 V280 H528" class="edge"/>
+<path d="M466 316 H488 V280" class="edge" style="marker-end:none"/>
+<path d="M688 280 H719" class="edge"/>
+<path d="M880 280 H930" class="edge"/>
+<path d="M53 280 V339 H1002 V310" class="edge"/>
+<rect x="61" y="124" width="112" height="60" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+<text x="117.0" y="151.0" class="label" text-anchor="middle">输入 X</text>
+<text x="117.0" y="171.0" class="shape" text-anchor="middle">[B,L,d]</text>
+<rect x="201" y="124" width="170" height="60" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+<text x="286.0" y="151.0" class="label" text-anchor="middle">RMSNorm · Q/K/V 投影</text>
+<text x="286.0" y="171.0" class="shape" text-anchor="middle">按头拆分</text>
+<rect x="401" y="124" width="234" height="60" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+<text x="518.0" y="151.0" class="label" text-anchor="middle">Q/K 按头 RMSNorm → RoPE</text>
+<text x="518.0" y="171.0" class="shape" text-anchor="middle">Q [B,L,Hq,dh] · K [B,L,Hkv,dh]</text>
+<rect x="664" y="124" width="200" height="60" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+<text x="764.0" y="151.0" class="label" text-anchor="middle">GQA · 输出投影</text>
+<text x="764.0" y="171.0" class="shape" text-anchor="middle">[B,L,d]</text>
+<rect x="930" y="124" width="138" height="60" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+<text x="999.0" y="151.0" class="label" text-anchor="middle">残差相加</text>
+<text x="999.0" y="171.0" class="shape" text-anchor="middle">[B,L,d]</text>
+<rect x="61" y="250" width="170" height="60" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+<text x="146.0" y="277.0" class="label" text-anchor="middle">RMSNorm · 分支投影</text>
+<text x="146.0" y="297.0" class="shape" text-anchor="middle">[B,L,d]</text>
+<rect x="286" y="241" width="180" height="44" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+<text x="376.0" y="260.0" class="label" text-anchor="middle">门投影 · SiLU</text>
+<text x="376.0" y="280.0" class="shape" text-anchor="middle">[B,L,m]</text>
+<rect x="286" y="294" width="180" height="44" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+<text x="376.0" y="313.0" class="label" text-anchor="middle">线性上投影</text>
+<text x="376.0" y="333.0" class="shape" text-anchor="middle">[B,L,m]</text>
+<rect x="528" y="250" width="160" height="60" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+<text x="608.0" y="277.0" class="label" text-anchor="middle">逐元素相乘</text>
+<text x="608.0" y="297.0" class="shape" text-anchor="middle">[B,L,m]</text>
+<rect x="719" y="250" width="161" height="60" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+<text x="799.5" y="277.0" class="label" text-anchor="middle">下投影</text>
+<text x="799.5" y="297.0" class="shape" text-anchor="middle">[B,L,d]</text>
+<rect x="930" y="250" width="138" height="60" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+<text x="999.0" y="277.0" class="label" text-anchor="middle">残差相加</text>
+<text x="999.0" y="297.0" class="shape" text-anchor="middle">[B,L,d]</text>
+<text x="46" y="420" class="panel" text-anchor="start">B  Qwen3.8-Flash-Next · Gated Residual</text>
+<path d="M199 495 H225" class="edge"/>
+<path d="M392 495 H419" class="edge"/>
+<path d="M603 495 H634" class="edge"/>
+<path d="M788 495 H820" class="edge"/>
+<path d="M310 525 V579 H419" class="edge"/>
+<path d="M603 579 H786 V534 H820" class="edge"/>
+<path d="M120 525 V629 H936 V552" class="edge"/>
+<path d="M1018 501 H1047" class="edge"/>
+<rect x="51" y="465" width="148" height="60" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+<text x="125.0" y="492.0" class="label" text-anchor="middle">残差状态 R</text>
+<text x="125.0" y="512.0" class="shape" text-anchor="middle">[B,L,4,d]</text>
+<rect x="225" y="465" width="167" height="60" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+<text x="308.5" y="492.0" class="label" text-anchor="middle">各支路 RMSNorm</text>
+<text x="308.5" y="512.0" class="shape" text-anchor="middle">[B,L,4,d]</text>
+<rect x="419" y="459" width="184" height="72" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+<text x="511.0" y="492.0" class="label" text-anchor="middle">逐通道读门 · 平均</text>
+<text x="511.0" y="512.0" class="shape" text-anchor="middle">G [B,L,4,d] → x [B,L,d]</text>
+<rect x="634" y="465" width="154" height="60" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+<text x="711.0" y="492.0" class="label" text-anchor="middle">子层 F</text>
+<text x="711.0" y="512.0" class="shape" text-anchor="middle">y [B,L,d]</text>
+<rect x="419" y="550" width="184" height="58" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+<text x="511.0" y="576.0" class="label" text-anchor="middle">逐支路标量写门</text>
+<text x="511.0" y="596.0" class="shape" text-anchor="middle">s [B,L,4]</text>
+<rect x="820" y="455" width="198" height="97" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+<text x="919.0" y="500.5" class="label" text-anchor="middle">R′ᵢ = Rᵢ + sᵢ y</text>
+<text x="919.0" y="520.5" class="shape" text-anchor="middle">[B,L,4,d]</text>
+<text x="1064" y="507" class="label" text-anchor="middle">R′</text>
+<text x="171" y="623" class="shape" text-anchor="start">恒等主路 · [B,L,4,d]</text>
+<text x="34" y="700" class="note" text-anchor="start">来源：Qwen3 技术报告 §2；Qwen3.8-Next 技术报告 §2.2 式 (30)–(34)；DeepSeek-V3 官方 MLP.forward。</text>
+<text x="34" y="722" class="note" text-anchor="start">B 与 L 分别为批大小与序列长度，d 为隐藏宽度，m 为前馈中间宽度，dh 为注意力头宽。</text>
+</svg>

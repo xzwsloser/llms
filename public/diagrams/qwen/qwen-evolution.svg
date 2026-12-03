@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 600" width="1180" height="600" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1180" height="600" fill="#FFFFFF" rx="12"/>
+  <text x="590" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">Qwen (通义千问) 全家族架构与稀疏化演进全景（2023 – 2026.11）</text>
+  <text x="590" y="56" text-anchor="middle" font-size="13" fill="#475569">数据源：Qwen1–2.5 / QwQ / Qwen3 / Qwen3-Next / Qwen3.5 / Qwen3.8 / Qwen4-Max 官方报告与 config.json</text>
+
+  <!-- Timeline -->
+  <rect x="30" y="78" width="1120" height="250" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="50" y="102" font-size="14" font-weight="700" fill="#1E293B">1. 七代关键跃迁时间线</text>
+  <line x1="70" y1="154" x2="1110" y2="154" stroke="#94A3B8" stroke-width="3"/>
+
+  <!-- Gen 1: Qwen1 -> 2.5 & QwQ -->
+  <circle cx="110" cy="154" r="8" fill="#475569"/>
+  <text x="110" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">2023–2025.03</text>
+  <rect x="44" y="172" width="132" height="140" rx="7" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="110" y="191" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E293B">Qwen2.5 &amp; QwQ</text>
+  <text x="110" y="209" text-anchor="middle" font-size="10.5" fill="#334155">Dense GQA + QKV-Bias</text>
+  <text x="110" y="226" text-anchor="middle" font-size="10.5" fill="#334155">18T 语料 (72B: 80L)</text>
+  <text x="110" y="243" text-anchor="middle" font-size="10.5" fill="#2563EB">1.5-MoE/2.5-MoE 起步</text>
+  <text x="110" y="261" text-anchor="middle" font-size="10.5" font-weight="700" fill="#EA580C">QwQ-32B: RL 推理突破</text>
+  <text x="110" y="279" text-anchor="middle" font-size="10" fill="#475569">Context 32K–128K / 1M</text>
+  <text x="110" y="297" text-anchor="middle" font-size="10" fill="#0891B2">72B KV: 320 KiB/tok</text>
+
+  <!-- Gen 2: Qwen3 -->
+  <circle cx="265" cy="154" r="8" fill="#2563EB"/>
+  <text x="265" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#2563EB">2025.05</text>
+  <rect x="195" y="172" width="140" height="140" rx="7" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="265" y="191" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E3A8A">Qwen3 (0.6B–235B)</text>
+  <text x="265" y="209" text-anchor="middle" font-size="10.5" fill="#1E40AF">235B-A22B (128E Top-8)</text>
+  <text x="265" y="226" text-anchor="middle" font-size="10.5" fill="#1E40AF">删 QKV-Bias, 加 QK-Norm</text>
+  <text x="265" y="243" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB">思考/非思考模式融合</text>
+  <text x="265" y="261" text-anchor="middle" font-size="10.5" fill="#1E40AF">36T Tokens / 119 语种</text>
+  <text x="265" y="279" text-anchor="middle" font-size="10" fill="#16A34A">Strong-to-Weak OPD</text>
+  <text x="265" y="297" text-anchor="middle" font-size="10" fill="#0891B2">235B KV: 188 KiB/tok</text>
+
+  <!-- Gen 3: Qwen3-Next -->
+  <circle cx="425" cy="154" r="8" fill="#0891B2"/>
+  <text x="425" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#0891B2">2025.09–2026.02</text>
+  <rect x="353" y="172" width="144" height="140" rx="7" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="425" y="191" text-anchor="middle" font-size="11.5" font-weight="700" fill="#164E63">Qwen3-Next / Coder-Next</text>
+  <text x="425" y="209" text-anchor="middle" font-size="10.5" fill="#155E75">80B Total / 3B Active</text>
+  <text x="425" y="226" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0E7490">3:1 Gated DeltaNet+Attn</text>
+  <text x="425" y="243" text-anchor="middle" font-size="10.5" fill="#155E75">512E+1 极高稀疏 (~3.7%)</text>
+  <text x="425" y="261" text-anchor="middle" font-size="10.5" fill="#155E75">Zero-Centered RMSNorm</text>
+  <text x="425" y="279" text-anchor="middle" font-size="10" fill="#16A34A">800K 可执行代码环境 RL</text>
+  <text x="425" y="297" text-anchor="middle" font-size="10" font-weight="700" fill="#0E7490">KV 骤降至 24 KiB/tok</text>
+
+  <!-- Gen 4: Qwen3.5 / 3.6 -->
+  <circle cx="590" cy="154" r="8" fill="#7C3AED"/>
+  <text x="590" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#7C3AED">2026.02–04</text>
+  <rect x="515" y="172" width="150" height="140" rx="7" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="590" y="191" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4C1D95">Qwen3.5 (27B–397B)</text>
+  <text x="590" y="209" text-anchor="middle" font-size="10.5" fill="#5B21B6">397B-A17B / 122B / 35B</text>
+  <text x="590" y="226" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7C3AED">原生早期融合多模态</text>
+  <text x="590" y="243" text-anchor="middle" font-size="10.5" fill="#5B21B6">MRoPE + 词表 248,320</text>
+  <text x="590" y="261" text-anchor="middle" font-size="10.5" fill="#5B21B6">201 语种 + 多步 MTP</text>
+  <text x="590" y="279" text-anchor="middle" font-size="10" fill="#EA580C">百万级环境异步 Agent RL</text>
+  <text x="590" y="297" text-anchor="middle" font-size="10" fill="#0891B2">397B KV: 30 KiB/tok</text>
+
+  <!-- Gen 5: Qwen3.8-2.4T & Flash-Next -->
+  <circle cx="770" cy="154" r="9" fill="#DC2626"/>
+  <text x="770" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#DC2626">2026.08–11</text>
+  <rect x="683" y="172" width="174" height="140" rx="7" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8"/>
+  <text x="770" y="191" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991B1B">Qwen3.8-2.4T &amp; Flash-Next</text>
+  <text x="770" y="209" text-anchor="middle" font-size="10.5" fill="#7F1D1D">2.4T-A95B 开源 Max 级</text>
+  <text x="770" y="226" text-anchor="middle" font-size="10.5" font-weight="700" fill="#DC2626">Flash-Next: 125B+51B / 6B</text>
+  <text x="770" y="243" text-anchor="middle" font-size="10.5" fill="#7F1D1D">QSA 微块稀疏 (1M 提速 7.6×)</text>
+  <text x="770" y="261" text-anchor="middle" font-size="10.5" fill="#7F1D1D">GR 四流门控 + Muon/Canzona</text>
+  <text x="770" y="279" text-anchor="middle" font-size="10" fill="#16A34A">2.4T: 92L, d=8192, 552MiB GDN</text>
+  <text x="770" y="297" text-anchor="middle" font-size="10" fill="#0891B2">Flash-Next KV: 24 KiB×稀疏</text>
+
+  <!-- Gen 6: Qwen4-Max -->
+  <circle cx="980" cy="154" r="10" fill="#EA580C"/>
+  <text x="980" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#EA580C">2026.11.16</text>
+  <rect x="876" y="172" width="234" height="140" rx="7" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+  <text x="993" y="191" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">Qwen4-Max (闭源旗舰发布)</text>
+  <text x="993" y="210" text-anchor="middle" font-size="10.5" fill="#7C2D12">2.4T 总参 / ~71B 激活（比 3.8 更稀疏）</text>
+  <text x="993" y="228" text-anchor="middle" font-size="10.5" fill="#7C2D12">原生 1M 上下文 + 全模态音视频文本</text>
+  <text x="993" y="246" text-anchor="middle" font-size="10.5" fill="#7C2D12">架构继承验证自 qwen4_exp (Flash-Next)</text>
+  <text x="993" y="264" text-anchor="middle" font-size="10.5" fill="#9A3412">具体层数/配比/训练详情：未公开</text>
+  <text x="993" y="284" text-anchor="middle" font-size="10" fill="#475569">定价 ~USD 1.50/4.50 per 1M tokens</text>
+  <text x="993" y="301" text-anchor="middle" font-size="10" fill="#16A34A">Work360 复杂任务显著降低 Token 消耗</text>
+
+  <!-- Bottom Comparisons -->
+  <rect x="30" y="346" width="545" height="214" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="50" y="370" font-size="13.5" font-weight="700" fill="#1E293B">2. 激活率与专家稀疏度演化（总参数 vs 激活）</text>
+
+  <text x="170" y="404" text-anchor="end" font-size="11" font-weight="600" fill="#334155">Qwen2.5-72B (Dense)</text>
+  <rect x="180" y="391" width="32" height="16" rx="3" fill="#475569"/>
+  <text x="218" y="404" font-size="10.5" fill="#334155">72.7B / 72.7B (100%)</text>
+
+  <text x="170" y="434" text-anchor="end" font-size="11" font-weight="600" fill="#1E3A8A">Qwen3-235B-A22B</text>
+  <rect x="180" y="421" width="80" height="16" rx="3" fill="#93C5FD"/>
+  <rect x="180" y="421" width="10" height="16" rx="2" fill="#2563EB"/>
+  <text x="266" y="434" font-size="10.5" fill="#1E3A8A">235.1B / 22.2B (9.4%, 128E top-8)</text>
+
+  <text x="170" y="464" text-anchor="end" font-size="11" font-weight="600" fill="#0E7490">Qwen3-Next-80B-A3B</text>
+  <rect x="180" y="451" width="35" height="16" rx="3" fill="#67E8F9"/>
+  <rect x="180" y="451" width="4" height="16" rx="2" fill="#0891B2"/>
+  <text x="222" y="464" font-size="10.5" fill="#164E63">80B / 3B (3.7%, 512E+1 top-10)</text>
+
+  <text x="170" y="494" text-anchor="end" font-size="11" font-weight="600" fill="#4C1D95">Qwen3.5-397B-A17B</text>
+  <rect x="180" y="481" width="115" height="16" rx="3" fill="#C4B5FD"/>
+  <rect x="180" y="481" width="7" height="16" rx="2" fill="#7C3AED"/>
+  <text x="302" y="494" font-size="10.5" fill="#4C1D95">397B / 17B (4.3%, 512E+1 top-10)</text>
+
+  <text x="170" y="524" text-anchor="end" font-size="11" font-weight="600" fill="#991B1B">Qwen3.8-2.4T-A95B</text>
+  <rect x="180" y="511" width="350" height="16" rx="3" fill="#FCA5A5"/>
+  <rect x="180" y="511" width="15" height="16" rx="2" fill="#DC2626"/>
+  <text x="185" y="544" font-size="10.5" fill="#991B1B">2,400B (2.4T) / 95B (4.0%)；Qwen4-Max 同级 2.4T 再降至 ~71B (3.0%)</text>
+
+  <!-- Right Bottom: BF16 KV/tok Comparison -->
+  <rect x="595" y="346" width="555" height="214" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="615" y="370" font-size="13.5" font-weight="700" fill="#164E63">3. 3:1 GDN 混合注意力对 KV Cache 的根本性消减 (BF16/Token)</text>
+
+  <text x="740" y="405" text-anchor="end" font-size="11" font-weight="600" fill="#334155">Qwen2.5-72B (全 80L GQA-8)</text>
+  <rect x="750" y="392" width="310" height="17" rx="3" fill="#94A3B8"/>
+  <text x="905" y="404" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">320.0 KiB/tok</text>
+
+  <text x="740" y="438" text-anchor="end" font-size="11" font-weight="600" fill="#1E3A8A">Qwen3-235B (全 94L GQA-4)</text>
+  <rect x="750" y="425" width="182" height="17" rx="3" fill="#2563EB"/>
+  <text x="940" y="438" font-size="10.5" font-weight="600" fill="#1E3A8A">188.0 KiB/tok</text>
+
+  <text x="740" y="471" text-anchor="end" font-size="11" font-weight="600" fill="#991B1B">Qwen3.8-2.4T (23 Full + 69 GDN)</text>
+  <rect x="750" y="458" width="90" height="17" rx="3" fill="#DC2626"/>
+  <text x="846" y="471" font-size="10.5" font-weight="600" fill="#991B1B">92.0 KiB/tok (总规模增 10× 反减半 KV)</text>
+
+  <text x="740" y="504" text-anchor="end" font-size="11" font-weight="600" fill="#4C1D95">Qwen3.5-397B (15 Full + 45 GDN)</text>
+  <rect x="750" y="491" width="30" height="17" rx="3" fill="#7C3AED"/>
+  <text x="786" y="504" font-size="10.5" font-weight="600" fill="#4C1D95">30.0 KiB/tok (+ 180 MiB 常驻 GDN)</text>
+
+  <text x="740" y="537" text-anchor="end" font-size="11" font-weight="700" fill="#0E7490">Qwen3-Next / 3.8-Flash-Next</text>
+  <rect x="750" y="524" width="24" height="17" rx="3" fill="#0891B2"/>
+  <text x="780" y="537" font-size="10.5" font-weight="700" fill="#0E7490">24.0 KiB/tok (Flash-Next 再用 QSA Top-2048 稀疏读取)</text>
+
+  <text x="590" y="584" text-anchor="middle" font-size="11.5" fill="#64748B">配色规范：Dense/Base (#475569) | Qwen3 (#2563EB) | GDN/Next (#0891B2) | Qwen3.5 (#7C3AED) | Qwen3.8 (#DC2626) | Qwen4 (#EA580C)</text>
+</svg>

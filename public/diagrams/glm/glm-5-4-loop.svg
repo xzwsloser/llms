@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="640" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">GLM-5.4 Loop Transformer 深度循环与混合 KV 机制</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">78 物理层 (26 Prelude + 28 权重共享循环体 ×2 + 24 Coda) = 106 有效计算深度，以 ~750B 参数撬动深层推理</text>
+
+  <!-- Left Flow: Layer Topology -->
+  <rect x="24" y="78" width="540" height="494" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="294" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">前向执行流：从 78 物理层到 106 等效层</text>
+
+  <!-- Input -->
+  <rect x="144" y="122" width="300" height="40" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="294" y="147" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Input Embeddings x_0 (1M Context, 原生多模态)</text>
+
+  <line x1="294" y1="162" x2="294" y2="184" stroke="#475569" stroke-width="1.5" marker-end="url(#ar-g)"/>
+
+  <!-- Prelude -->
+  <rect x="84" y="186" width="420" height="58" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="294" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">Prelude 前置编码区 (26 独立物理层, L_0..L_25)</text>
+  <text x="294" y="230" text-anchor="middle" font-size="11" fill="#14532D">单次通过，完成词法/结构语义提取与全局表示构建</text>
+
+  <line x1="294" y1="244" x2="294" y2="270" stroke="#475569" stroke-width="1.5" marker-end="url(#ar-g)"/>
+
+  <!-- Loop Block -->
+  <rect x="52" y="272" width="484" height="190" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+  <text x="294" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">Loop Core 权重共享循环体 (28 物理层 × 2 Iterations = 56 计算层)</text>
+
+  <!-- Pass 1 -->
+  <rect x="74" y="314" width="204" height="72" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="176" y="336" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">Pass 1 (Iteration 1)</text>
+  <text x="176" y="354" text-anchor="middle" font-size="11" fill="#1E3A8A">全上下文检索 + 写入主全局 KV</text>
+  <text x="176" y="372" text-anchor="middle" font-size="11" fill="#1E3A8A">生成并缓存 DSA 稀疏 Top-K 索引</text>
+
+  <!-- Pass 2 -->
+  <rect x="310" y="314" width="204" height="72" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="412" y="336" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">Pass 2 (Iteration 2)</text>
+  <text x="412" y="354" text-anchor="middle" font-size="11" fill="#155E75">重评估隐状态与自纠错推演</text>
+  <text x="412" y="372" text-anchor="middle" font-size="11" fill="#155E75">复用 Pass 1 全局 KV/索引 + SWA</text>
+
+  <path d="M 278 350 L 308 350" stroke="#7C3AED" stroke-width="2" marker-end="url(#ar-p)"/>
+
+  <!-- Progressive Gating -->
+  <rect x="74" y="400" width="440" height="46" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="294" y="420" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">逐 Iteration 独立 Per-Token Gate 渐进式残差写入</text>
+  <text x="294" y="437" text-anchor="middle" font-size="11" fill="#7C2D12">h_(t+1) = h_t + g_t(h_t) ⊙ ΔF_loop(h_t)  —— 抑制多轮范数爆炸</text>
+
+  <line x1="294" y1="462" x2="294" y2="486" stroke="#475569" stroke-width="1.5" marker-end="url(#ar-g)"/>
+
+  <!-- Coda -->
+  <rect x="84" y="488" width="420" height="58" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.6"/>
+  <text x="294" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Coda 尾部解码区 (24 独立物理层, L_54..L_77) → LM Head</text>
+  <text x="294" y="532" text-anchor="middle" font-size="11" fill="#475569">单次通过，将深层隐式推理态投影至词表分布</text>
+
+  <!-- Right Panel: Three Core Engineering Solutions -->
+  <rect x="588" y="78" width="508" height="494" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="842" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">大规模 Loop Transformer 三大稳定性与工程支柱</text>
+
+  <!-- Pillar 1 -->
+  <rect x="610" y="122" width="464" height="128" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.6"/>
+  <text x="628" y="146" font-size="13" font-weight="700" fill="#9A3412">1. 基于 GLM-5 基底的继续训练 + 门控防膨胀</text>
+  <text x="628" y="168" font-size="11" fill="#7C2D12">• 从头训练 Loop 模型在等算力下难以打平独立权重模型；</text>
+  <text x="628" y="186" font-size="11" fill="#7C2D12">• GLM-5.4 直接在 ~750B GLM-5 基座上截取 28 中间层开启循环继续训练；</text>
+  <text x="628" y="204" font-size="11" fill="#7C2D12">• Pass 1 门控较保守保底表征尺度，Pass 2 门控精细写入逻辑修正；</text>
+  <text x="628" y="222" font-size="11" fill="#7C2D12">• 30B 消融实验显示：AIME/GPQA 大幅提升，同时平均 CoT 长度缩短 10%–15%。</text>
+
+  <!-- Pillar 2 -->
+  <rect x="610" y="266" width="464" height="146" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.6"/>
+  <text x="628" y="290" font-size="13" font-weight="700" fill="#0E7490">2. 混合 KV Cache + DSA 稀疏索引跨轮复用</text>
+  <text x="628" y="312" font-size="11" fill="#155E75">• 若 Pass 2 为 1M 上下文重复构建完整 KV，显存将直接翻倍；</text>
+  <text x="628" y="330" font-size="11" fill="#155E75">• 全局共享：Pass 2 直接关注 Pass 1 写入的主全局稀疏 KV Cache；</text>
+  <text x="628" y="348" font-size="11" fill="#155E75">• 局部独立：Pass 2 仅维护极轻量的滑动窗口 (SWA) 局部 KV Cache；</text>
+  <text x="628" y="366" font-size="11" fill="#155E75">• 索引复用：直接复用 Pass 1 生成的 DSA Top-K 索引，避免二次索引开销且几乎无损。</text>
+  <text x="628" y="392" font-size="11" font-weight="700" fill="#0E7490">⇒ 显存近乎零倍增下获得 1M Context 深度隐式循环推理</text>
+
+  <!-- Pillar 3 -->
+  <rect x="610" y="428" width="464" height="124" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="628" y="452" font-size="13" font-weight="700" fill="#991B1B">3. 算子融合内核 + Generalized Coding 范式</text>
+  <text x="628" y="474" font-size="11" fill="#7F1D1D">• 循环前向会倍增激活访存流量，通过定制 Fusion Kernels 合并读写；</text>
+  <text x="628" y="492" text-anchor="start" font-size="11" fill="#7F1D1D">• 以深度隐式计算替代纯显式冗长 CoT，维持 70–200 tok/s 线上推理速度；</text>
+  <text x="628" y="510" font-size="11" fill="#7F1D1D">• 原生多模态输入 (UI/架构图) + 128K 输出，赋能 3D CAD/着色器/全栈开发。</text>
+  <text x="628" y="534" font-size="11" fill="#991B1B">注：权重开源已官方预告，截至 2026-12-03 具体权重/内部参数微调表尚未公开</text>
+
+  <text x="560" y="608" text-anchor="middle" font-size="11" fill="#64748B">资料来源: Z.ai GLM-5.4 官方发布博客与技术解析 (2026-11-23) | 内部未披露明细标注为未公开 | 检索日期: 2026-12-03</text>
+
+  <defs>
+    <marker id="ar-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <marker id="ar-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+</svg>

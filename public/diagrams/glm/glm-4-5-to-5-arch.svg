@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 720" width="1120" height="720" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="720" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">GLM-4.5 到 GLM-5 / GLM-5.3-Flash 核心架构演进</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">GQA-8 + DeepSeekMoE → MLA-256 + DSA Indexer + 参数共享 MTP → 3:1 KDA/DSA + mHC (x4) + 原生视觉</text>
+
+  <!-- Panel 1: GLM-4.5 / 4.7 -->
+  <rect x="24" y="76" width="336" height="580" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="192" y="102" text-anchor="middle" font-size="15" font-weight="700" fill="#1E293B">GLM-4.5 / 4.7 (355B / 32B)</text>
+  <text x="192" y="120" text-anchor="middle" font-size="11" fill="#64748B">92L (3 Dense + 89 MoE), H=5120, 131K→200K</text>
+
+  <rect x="52" y="140" width="280" height="44" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="192" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Input Token Embedding + RMSNorm</text>
+  <text x="192" y="175" text-anchor="middle" font-size="11" fill="#475569">[B, L, 5120], V=151,552</text>
+
+  <line x1="192" y1="184" x2="192" y2="206" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+
+  <rect x="44" y="208" width="296" height="122" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="192" y="228" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">GQA-8 + Partial RoPE (50%)</text>
+  <text x="192" y="246" text-anchor="middle" font-size="11" fill="#1E3A8A">96 Q Heads / 8 KV Heads, d_h = 128</text>
+  <text x="192" y="264" text-anchor="middle" font-size="11" fill="#1E3A8A">保留 QKV Bias，移除其余 Bias</text>
+  <rect x="64" y="274" width="256" height="42" rx="6" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1"/>
+  <text x="192" y="292" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">GLM-4.5: 无 QK-Norm (use_qk_norm=false)</text>
+  <text x="192" y="308" text-anchor="middle" font-size="11" font-weight="600" fill="#1E40AF">GLM-4.7: 启用 QK-Norm 稳定深层训练</text>
+
+  <line x1="192" y1="330" x2="192" y2="352" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+
+  <rect x="44" y="354" width="296" height="124" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="192" y="374" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Sigmoid 无辅助损失 MoE (Loss-Free)</text>
+  <text x="192" y="394" text-anchor="middle" font-size="11" fill="#4C1D95">160 Routed + 1 Shared, Top-8 (d_moe=1536)</text>
+  <rect x="64" y="406" width="256" height="30" rx="6" fill="#FFEDD5" stroke="#EA580C" stroke-width="1"/>
+  <text x="192" y="425" text-anchor="middle" font-size="11" font-weight="600" fill="#9A3412">Sigmoid Router + 动态偏置 e_score_bias</text>
+  <text x="192" y="458" text-anchor="middle" font-size="11" fill="#4C1D95">routed_scaling_factor = 2.5, MTP=1L</text>
+
+  <rect x="52" y="502" width="280" height="58" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="192" y="524" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">KV Cache 体积 (BF16)</text>
+  <text x="192" y="544" text-anchor="middle" font-size="12" font-weight="600" fill="#155E75">368.00 KiB / token (92L × 2 × 8 × 128 × 2B)</text>
+
+  <rect x="52" y="576" width="280" height="60" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="192" y="598" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">优化器与上下文跃迁</text>
+  <text x="192" y="618" text-anchor="middle" font-size="11" fill="#7F1D1D">Muon (5-step NS) + 128K Mid-Training</text>
+
+  <!-- Panel 2: GLM-5 / 5.2 / 5.3 -->
+  <rect x="386" y="76" width="348" height="580" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="560" y="102" text-anchor="middle" font-size="15" font-weight="700" fill="#1E293B">GLM-5 → GLM-5.2 / 5.3 (744B / 40B)</text>
+  <text x="560" y="120" text-anchor="middle" font-size="11" fill="#64748B">78L/80L 减层扩宽 (H=6144), 200K → 1M Context</text>
+
+  <rect x="414" y="140" width="292" height="44" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="560" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Input [B, L, 6144], V=154,880</text>
+  <text x="560" y="175" text-anchor="middle" font-size="11" fill="#475569">28.5T Tokens Pretrain + 3-Stage Midtrain</text>
+
+  <line x1="560" y1="184" x2="560" y2="206" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+
+  <rect x="406" y="208" width="308" height="148" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="560" y="228" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">MLA-256 + DSA Lightning Indexer</text>
+  <text x="560" y="246" text-anchor="middle" font-size="11" fill="#1E3A8A">64 Heads, d_v=256 (vs 192), q_lora=1536, kv_lora=512</text>
+  <text x="560" y="264" text-anchor="middle" font-size="11" fill="#1E3A8A">qk_nope=192, qk_rope=64 (1.33× 少头省 Decode)</text>
+  <rect x="424" y="274" width="272" height="68" rx="6" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.2"/>
+  <text x="560" y="292" text-anchor="middle" font-size="11" font-weight="700" fill="#9A3412">DSA 稀疏索引 (32H × 128d, Top-2048)</text>
+  <text x="560" y="309" text-anchor="middle" font-size="11" fill="#9A3412">GLM-5: 逐层独立索引 (20B CPT 迁移)</text>
+  <text x="560" y="326" text-anchor="middle" font-size="11" font-weight="700" fill="#9A3412">GLM-5.2/5.3: IndexShare 4层共享 (2.9×省FLOPs)</text>
+
+  <line x1="560" y1="356" x2="560" y2="376" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+
+  <rect x="406" y="378" width="308" height="100" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="560" y="398" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">256 Experts MoE + 参数共享 MTP</text>
+  <text x="560" y="416" text-anchor="middle" font-size="11" fill="#4C1D95">256 Routed + 1 Shared, Top-8 (d_moe=2048)</text>
+  <text x="560" y="434" text-anchor="middle" font-size="11" fill="#4C1D95">3-Step 参数共享 MTP (平均接受长度 2.76 vs 2.55)</text>
+  <text x="560" y="452" text-anchor="middle" font-size="11" fill="#4C1D95">GLM-5.2+: MTP 复用 Indexer (index_share_mtp)</text>
+
+  <rect x="414" y="502" width="292" height="58" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="560" y="524" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">KV Cache 激降 76% (BF16)</text>
+  <text x="560" y="544" text-anchor="middle" font-size="12" font-weight="600" fill="#155E75">87.75 KiB / token (78L × 576 × 2B)</text>
+
+  <rect x="414" y="576" width="292" height="60" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="560" y="598" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">Muon Split + 国产 7 大芯片栈</text>
+  <text x="560" y="618" text-anchor="middle" font-size="11" fill="#7F1D1D">分头正交化消除 logit 爆炸 + Ascend W4A8/MLAPO</text>
+
+  <!-- Panel 3: GLM-5.3-Flash -->
+  <rect x="760" y="76" width="336" height="580" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="928" y="102" text-anchor="middle" font-size="15" font-weight="700" fill="#1E293B">GLM-5.3-Flash (320B / 18B)</text>
+  <text x="928" y="120" text-anchor="middle" font-size="11" fill="#64748B">45L (3 Dense + 42 MoE), H=4096, 原生多模态</text>
+
+  <rect x="788" y="140" width="280" height="44" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="928" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#166534">24L ViT (448px, p=14) + Text Embed</text>
+  <text x="928" y="175" text-anchor="middle" font-size="11" fill="#14532D">30T 多模态语料, SwiGLU Limit=10.0</text>
+
+  <line x1="928" y1="184" x2="928" y2="206" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+
+  <rect x="780" y="208" width="296" height="148" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="928" y="228" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">3:1 混合注意力 (34 KDA + 11 DSA)</text>
+  <text x="928" y="246" text-anchor="middle" font-size="11" fill="#1E3A8A">KDA 线性层 (34L): 64H×128d, conv=4, gate≥-5</text>
+  <text x="928" y="264" text-anchor="middle" font-size="11" fill="#1E3A8A">DSA 稀疏层 (11L): NoPE MLA (kv=512, qk_rope=0)</text>
+  <rect x="798" y="274" width="260" height="68" rx="6" fill="#F1F5F9" stroke="#475569" stroke-width="1.2"/>
+  <text x="928" y="293" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">mHC 流形约束超连接 (x4 Stream)</text>
+  <text x="928" y="311" text-anchor="middle" font-size="11" fill="#475569">hc_mult=4, 20步 Sinkhorn-Knopp 双随机投影</text>
+  <text x="928" y="328" text-anchor="middle" font-size="11" fill="#475569">Index K-Pool 压缩 (kpool=4) + RoPE 在 Indexer</text>
+
+  <line x1="928" y1="356" x2="928" y2="376" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+
+  <rect x="780" y="378" width="296" height="100" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="928" y="398" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">细粒度 288 Experts MoE</text>
+  <text x="928" y="418" text-anchor="middle" font-size="11" fill="#4C1D95">288 Routed + 1 Shared, Top-8 (d_moe=2048)</text>
+  <text x="928" y="438" text-anchor="middle" font-size="11" fill="#4C1D95">3 Dense (d=12288) + 42 MoE, MTP=1L</text>
+  <text x="928" y="456" text-anchor="middle" font-size="11" fill="#4C1D95">320B Total / 18B Active (1/10 推理成本)</text>
+
+  <rect x="788" y="502" width="280" height="58" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="928" y="524" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">超薄 KV + 定长 KDA 状态</text>
+  <text x="928" y="544" text-anchor="middle" font-size="11" font-weight="600" fill="#155E75">11.00 KiB/tok DSA KV + 68 MiB/seq 状态</text>
+
+  <rect x="788" y="576" width="280" height="60" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="928" y="598" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">长上下文服务拐点</text>
+  <text x="928" y="618" text-anchor="middle" font-size="11" fill="#7F1D1D">KV 容量相比 GLM-4.5 缩减 33.5 倍</text>
+
+  <!-- Arrows between panels -->
+  <line x1="362" y1="360" x2="384" y2="360" stroke="#EA580C" stroke-width="2.5" marker-end="url(#arrow-orange)"/>
+  <line x1="736" y1="360" x2="758" y2="360" stroke="#EA580C" stroke-width="2.5" marker-end="url(#arrow-orange)"/>
+
+  <!-- Footer -->
+  <text x="560" y="692" text-anchor="middle" font-size="11" fill="#64748B">资料来源: GLM-4.5 (arXiv:2508.06471)、GLM-5 (arXiv:2602.15763)、GLM-5.2/5.3/5.3-Flash 官方 config.json | 检索日期: 2026-12-03</text>
+
+  <defs>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#EA580C"/>
+    </marker>
+  </defs>
+</svg>

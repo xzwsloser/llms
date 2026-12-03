@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="620" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">GLM 家族架构与训练范式代际演进图 (2022–2026.11)</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">双向填空 (GLM-130B) → 自回归长文本与工具 (GLM-4) → ARC MoE 与 Slime RL (GLM-4.5/5) → 线性融合与深度循环 (5.3-Flash / 5.4)</text>
+
+  <!-- Timeline Line -->
+  <line x1="60" y1="108" x2="1060" y2="108" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Node 1: 2022.08 GLM-130B -->
+  <circle cx="110" cy="108" r="9" fill="#475569"/>
+  <text x="110" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">2022–2023</text>
+  <rect x="30" y="130" width="160" height="230" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="110" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">GLM-130B / ChatGLM</text>
+  <text x="110" y="176" text-anchor="middle" font-size="11" fill="#475569">双向填空 [MASK]/[gMASK]</text>
+  <text x="110" y="196" text-anchor="middle" font-size="11" fill="#475569">DeepNorm + Embed Shrink</text>
+  <text x="110" y="216" text-anchor="middle" font-size="11" fill="#475569">GeLU GLU + 1D RoPE</text>
+  <text x="110" y="236" text-anchor="middle" font-size="11" fill="#475569">ChatGLM2 引入 MQA</text>
+  <text x="110" y="256" text-anchor="middle" font-size="11" fill="#475569">与 32K 上下文</text>
+  <text x="110" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#0E7490">130B / 6B Dense</text>
+
+  <!-- Node 2: 2024.06 GLM-4 -->
+  <circle cx="300" cy="108" r="9" fill="#2563EB"/>
+  <text x="300" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2024–2025.04</text>
+  <rect x="210" y="130" width="180" height="230" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="300" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">GLM-4-9B &amp; 32B</text>
+  <text x="300" y="176" text-anchor="middle" font-size="11" fill="#1E3A8A">RMSNorm + SwiGLU</text>
+  <text x="300" y="196" text-anchor="middle" font-size="11" fill="#1E3A8A">GQA (32Q/2KV→48Q/2KV)</text>
+  <text x="300" y="216" text-anchor="middle" font-size="11" fill="#1E3A8A">LongAlign 128K–1M</text>
+  <text x="300" y="236" text-anchor="middle" font-size="11" fill="#1E3A8A">All Tools 与 Z1 推理</text>
+  <text x="300" y="256" text-anchor="middle" font-size="11" fill="#1E3A8A">10T 多语料 + 150K 词表</text>
+  <text x="300" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#0E7490">KV: 40–61 KiB/tok</text>
+
+  <!-- Node 3: 2025.07-12 GLM-4.5 to 4.7 -->
+  <circle cx="500" cy="108" r="9" fill="#7C3AED"/>
+  <text x="500" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">2025.07–2025.12</text>
+  <rect x="410" y="130" width="180" height="230" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="500" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">GLM-4.5 → GLM-4.7</text>
+  <text x="500" y="176" text-anchor="middle" font-size="11" fill="#4C1D95">92L DeepSeekMoE (355B/32B)</text>
+  <text x="500" y="196" text-anchor="middle" font-size="11" fill="#4C1D95">Muon 优化器 + 23T 语料</text>
+  <text x="500" y="216" text-anchor="middle" font-size="11" fill="#4C1D95">GLM-4.7: QK-Norm &amp; 200K</text>
+  <text x="500" y="236" text-anchor="middle" font-size="11" fill="#4C1D95">Preserved / Turn Thinking</text>
+  <text x="500" y="256" text-anchor="middle" font-size="11" fill="#4C1D95">4.7-Flash (30B/3.9B) 试水 MLA</text>
+  <text x="500" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#0E7490">KV: 368 → 52.9 KiB/tok</text>
+
+  <!-- Node 4: 2026.02-08 GLM-5 to 5.3 -->
+  <circle cx="700" cy="108" r="9" fill="#EA580C"/>
+  <text x="700" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">2026.02–2026.08</text>
+  <rect x="610" y="130" width="180" height="230" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="700" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#9A3412">GLM-5 → 5.2 / 5.3</text>
+  <text x="700" y="176" text-anchor="middle" font-size="11" fill="#7C2D12">744B / 40B, Muon Split</text>
+  <text x="700" y="196" text-anchor="middle" font-size="11" fill="#7C2D12">MLA-256 + DSA 稀疏检索</text>
+  <text x="700" y="216" text-anchor="middle" font-size="11" fill="#7C2D12">3-Step 参数共享 MTP</text>
+  <text x="700" y="236" text-anchor="middle" font-size="11" fill="#7C2D12">5.2 IndexShare 扩 1M (2.9×)</text>
+  <text x="700" y="256" text-anchor="middle" font-size="11" fill="#7C2D12">5.3 全异步 Slime 强化攻防</text>
+  <text x="700" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#0E7490">KV: 87.75 KiB/tok</text>
+
+  <!-- Node 5: 2026.09 GLM-5.3-Flash -->
+  <circle cx="890" cy="108" r="9" fill="#0891B2"/>
+  <text x="890" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">2026.09</text>
+  <rect x="810" y="130" width="160" height="230" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="890" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#0E7490">GLM-5.3-Flash</text>
+  <text x="890" y="176" text-anchor="middle" font-size="11" fill="#155E75">320B / 18B (45L, 288E)</text>
+  <text x="890" y="196" text-anchor="middle" font-size="11" fill="#155E75">3:1 KDA 线性 + DSA</text>
+  <text x="890" y="216" text-anchor="middle" font-size="11" fill="#155E75">mHC (x4 Stream)</text>
+  <text x="890" y="236" text-anchor="middle" font-size="11" fill="#155E75">原生 24L ViT 多模态</text>
+  <text x="890" y="256" text-anchor="middle" font-size="11" fill="#155E75">30T 多模态预训练</text>
+  <text x="890" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#0E7490">KV: 11.0 KiB + 68MiB</text>
+
+  <!-- Node 6: 2026.11 GLM-5.4 -->
+  <circle cx="1030" cy="108" r="9" fill="#16A34A"/>
+  <text x="1030" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">2026.11</text>
+  <rect x="984" y="130" width="112" height="230" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="1040" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">GLM-5.4</text>
+  <text x="1040" y="176" text-anchor="middle" font-size="11" fill="#14532D">~750B 基座</text>
+  <text x="1040" y="196" text-anchor="middle" font-size="11" fill="#14532D">28层 Loop ×2</text>
+  <text x="1040" y="216" text-anchor="middle" font-size="11" fill="#14532D">(106 计算层)</text>
+  <text x="1040" y="236" text-anchor="middle" font-size="11" fill="#14532D">门控渐进残差</text>
+  <text x="1040" y="256" text-anchor="middle" font-size="11" fill="#14532D">SWA+共享KV</text>
+  <text x="1040" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#0E7490">隐式深算力</text>
+
+  <!-- Bottom Evolution Axes -->
+  <rect x="30" y="384" width="1066" height="186" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="50" y="410" font-size="14" font-weight="700" fill="#1E293B">三条底层演进主轴</text>
+
+  <rect x="50" y="426" width="326" height="124" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.3"/>
+  <text x="66" y="448" font-size="12" font-weight="700" fill="#1D4ED8">轴 1：Attention 压缩与混合计算范式</text>
+  <text x="66" y="470" font-size="11" fill="#1E3A8A">MHA (130B) → MQA (ChatGLM2) → GQA-2 (GLM-4)</text>
+  <text x="66" y="488" font-size="11" fill="#1E3A8A">→ GQA-8 (GLM-4.5) → MLA-256 + DSA (GLM-5)</text>
+  <text x="66" y="506" font-size="11" fill="#1E3A8A">→ IndexShare (GLM-5.2) → 3:1 KDA+DSA (5.3-Flash)</text>
+  <text x="66" y="528" font-size="11" font-weight="600" fill="#1D4ED8">单 token KV：368 KiB → 87.75 KiB → 11.00 KiB</text>
+
+  <rect x="394" y="426" width="336" height="124" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.3"/>
+  <text x="410" y="448" font-size="12" font-weight="700" fill="#5B21B6">轴 2：参数效率与"深层计算"替代"堆层"</text>
+  <text x="410" y="470" font-size="11" fill="#4C1D95">GLM-4.5 (92L 355B/32B) → GLM-5 (减层 78L 扩宽至 744B)</text>
+  <text x="410" y="488" font-size="11" fill="#4C1D95">降 EP 通信开销，同时保持 40B 激活；</text>
+  <text x="410" y="506" font-size="11" fill="#4C1D95">GLM-5.3-Flash 引入 mHC (x4)；GLM-5.4 以 28L 循环 2 轮</text>
+  <text x="410" y="528" font-size="11" font-weight="600" fill="#5B21B6">从扩大参数规模转向扩大隐式计算深度 (Test/Forward Depth)</text>
+
+  <rect x="748" y="426" width="328" height="124" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="764" y="448" font-size="12" font-weight="700" fill="#991B1B">轴 3：从对话对齐到异步 Agentic RL + 国产栈</text>
+  <text x="764" y="470" font-size="11" fill="#7F1D1D">GLM-130B MIP → GLM-4 LongAlign/All Tools</text>
+  <text x="764" y="488" font-size="11" fill="#7F1D1D">→ GLM-4.5 Slime 同异构混布 → GLM-5 全异步 TITO+OPD</text>
+  <text x="764" y="506" font-size="11" fill="#7F1D1D">→ GLM-5.3 纯后训练缩放破译安全/SWE 难关</text>
+  <text x="764" y="528" font-size="11" font-weight="600" fill="#991B1B">同步适配 7 家国产芯片 (Ascend W4A8/MLAPO)</text>
+
+  <text x="560" y="596" text-anchor="middle" font-size="11" fill="#64748B">资料来源: GLM-130B / GLM-4 / GLM-4.5 / GLM-5 arXiv 论文、HF Configs 与 Z.ai 官方发布博客 | 检索日期: 2026-12-03</text>
+</svg>
