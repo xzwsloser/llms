@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="620" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">MiniMax CISPO 算法核心思想与 M2 Forge 智能体强化学习系统</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">CISPO 裁切重要性权重保留分叉低概率 Token (M1 提速 2× vs DAPO) → Forge 三端解耦、Windowed FIFO 与前缀树合并 (M2/M2.7)</text>
+
+  <!-- Left: CISPO vs GRPO/DAPO -->
+  <rect x="24" y="78" width="520" height="480" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="284" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">CISPO: 为何裁切 IS 权重而非截断 Token 梯度？</text>
+
+  <rect x="48" y="124" width="472" height="118" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="66" y="146" font-size="12" font-weight="700" fill="#991B1B">原有 PPO / GRPO 的痛点：Trust-Region 裁剪误杀“反思分叉 Token”</text>
+  <text x="66" y="168" font-size="11" fill="#7F1D1D">• 推理分叉转折词 ("However", "Recheck", "Wait", "Aha") 基础概率极低；</text>
+  <text x="66" y="186" font-size="11" fill="#7F1D1D">• 策略微幅更新后即产生极大比值 r_(i,t) = π_θ / π_old &gt; 1+ε；</text>
+  <text x="66" y="204" font-size="11" fill="#7F1D1D">• PPO/GRPO 的 min(r·A, clip(r)·A) 在多轮 off-policy (如 M1 的 16 轮)</text>
+  <text x="66" y="222" font-size="11" font-weight="600" fill="#991B1B">  直接将梯度截断置零，导致混合线性架构在 Zero-RL 下熵崩塌、奖励停滞。</text>
+
+  <line x1="284" y1="242" x2="284" y2="266" stroke="#EA580C" stroke-width="1.8" marker-end="url(#ac-o)"/>
+
+  <rect x="48" y="268" width="472" height="136" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="66" y="290" font-size="12" font-weight="700" fill="#9A3412">CISPO 目标函数 (arXiv:2506.13585 Eq. 4–5)</text>
+  <text x="66" y="314" font-size="11.5" font-weight="600" fill="#7C2D12">J_CISPO(θ) = E [ (1 / ∑|o_i|) · ∑_i ∑_t sg(r̂_(i,t)) · Â_(i,t) · log π_θ(o_(i,t)) ]</text>
+  <text x="66" y="336" font-size="11" fill="#7C2D12">其中 r̂_(i,t) = clip(r_(i,t), 1 - ε_low^IS, 1 + ε_high^IS) (无下界置大或取 0)</text>
+  <text x="66" y="356" font-size="11" fill="#7C2D12">• 关键操作 sg(·): 停止梯度穿过裁切系数，让 r̂ 只调节梯度步幅而非截断；</text>
+  <text x="66" y="376" font-size="11" font-weight="700" fill="#9A3412">• 100% 保留每个反思 Token 的 log π_θ 方向信号 → 对比 DAPO 收敛步数省 50% (2× 加速)!</text>
+
+  <rect x="48" y="420" width="472" height="118" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="66" y="442" font-size="12" font-weight="700" fill="#0E7490">M1 混合线性 RL 工程踩坑：计算精度一致性校准</text>
+  <text x="66" y="464" font-size="11" fill="#155E75">• 训练前向与 vLLM 推理内核在 Lightning Attention + LM Head 上存在微弱浮点差异；</text>
+  <text x="66" y="484" font-size="11" fill="#155E75">• 在 80K 超长思维链上差异被持续放大，曾彻底锁死 M1 奖励上升通道；</text>
+  <text x="66" y="504" font-size="11" fill="#155E75">• 修正 FP32 关键累加算子与 512×H800 三周训练 (租费仅 \$534,700) 完成 80K RL。</text>
+
+  <!-- Right: Forge RL System (M2) -->
+  <rect x="564" y="78" width="532" height="480" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="830" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">M2 Series Forge: 白盒/黑盒统一与高吞吐异步 RL 架构</text>
+
+  <rect x="588" y="124" width="484" height="90" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="830" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">1. 三模块彻底解耦：Agent Side ⇄ Middleware (Gateway + Data Pool) ⇄ Train/Rollout</text>
+  <text x="830" y="166" text-anchor="middle" font-size="11" fill="#14532D">• 既原生接入暴露状态转换 f_CM 的白盒 Agent，也无侵入直连黑盒 API Agent；</text>
+  <text x="830" y="184" text-anchor="middle" font-size="11" fill="#14532D">• Interleaved Thinking + 复合奖励: r_t = α·r_process + β·r_speed (并发耗时奖励) + r_perf</text>
+
+  <rect x="588" y="230" width="484" height="96" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="830" y="252" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2. Windowed FIFO 调度与 Prefix Tree Merging (解决 192K 长尾)</text>
+  <text x="830" y="272" text-anchor="middle" font-size="11" fill="#1E3A8A">• Windowed FIFO 吸收从数秒到数小时极度离散的沙盒运行时间；</text>
+  <text x="830" y="290" text-anchor="middle" font-size="11" fill="#1E3A8A">• Prefix Tree Merging: 将同一任务树状展开的公共前缀在训练侧合并一次算完，大幅加速梯度反传；</text>
+  <text x="830" y="308" text-anchor="middle" font-size="11" fill="#1E3A8A">• Reward-to-Go + 轨迹基线降低 192K 跨步信用分配方差</text>
+
+  <rect x="588" y="342" width="484" height="106" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.6"/>
+  <text x="830" y="364" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">3. 全领域环境管线 + M2.7 Self-Evolution 自我进化</text>
+  <text x="830" y="384" text-anchor="middle" font-size="11" fill="#4C1D95">• SWE-Scaling (10+ 语言编译 Docker) + AppDev AaaV (Playwright 交互+审美三层校验)</text>
+  <text x="830" y="402" text-anchor="middle" font-size="11" fill="#4C1D95">• Terminal-Gym (StackOverflow → 演化消提示 → Docker 自修 → Anything2Docker)</text>
+  <text x="830" y="422" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">• M2.7 迈向自演化: 自主诊断失败训练日志、修改自身 Agent 脚手架并在 MLE-Bench 迭代</text>
+
+  <rect x="588" y="464" width="484" height="74" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="830" y="486" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">M2 架构反转注记：回归 62L 全 GQA + 3× 复制扩展 MTP</text>
+  <text x="830" y="506" text-anchor="middle" font-size="11" fill="#475569">229.9B/9.8B, 256E Top-8; 因混合注意力/SWA 在 32K+ 检索与基础设施上丢分，暂回全 GQA</text>
+
+  <text x="560" y="590" text-anchor="middle" font-size="11" fill="#64748B">资料来源: MiniMax-M1 (arXiv:2506.13585 §3.1–§3.2) 与 MiniMax-M2 Series (arXiv:2605.26494 §2, §6–§7) | 检索日期: 2026-12-03</text>
+
+  <defs>
+    <marker id="ac-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#EA580C"/></marker>
+  </defs>
+</svg>

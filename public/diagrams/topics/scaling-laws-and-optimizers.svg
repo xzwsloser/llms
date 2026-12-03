@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 630" role="img" aria-labelledby="title desc">
+  <title id="title">从算力预算到矩阵优化与注意力稳定性</title>
+  <desc id="desc">左列从等算力拟合和 μP 准备进入参数分组。中列对逻辑矩阵做动量和迭代更新，经 Canzona 调度后恢复布局。右列显示注意力前向的按头最大值如何触发 K2 的更新后缩放。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L8 4L0 8Z" fill="#475569"/>
+    </marker>
+    <style>
+      text{font-family:system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#0f172a}
+      .title{font-size:29px;font-weight:700}
+      .column{font-size:20px;font-weight:700}
+      .label{font-size:17px;font-weight:700}
+      .detail{font-size:14px;fill:#334155}
+      .box{stroke-width:2}
+      .edge{fill:none;stroke:#475569;stroke-width:2;marker-end:url(#arrow)}
+      .optional{stroke-dasharray:6 4}
+    </style>
+  </defs>
+  <rect width="1080" height="630" rx="22" fill="#fff"/>
+  <text x="32" y="51" class="title">从算力预算到矩阵优化与注意力稳定性</text>
+  <path d="M32 73H1048" stroke="#cbd5e1"/>
+  <text x="32" y="109" class="column">预算与参数化</text>
+  <text x="382" y="109" class="column">逻辑矩阵与分布式更新</text>
+  <text x="732" y="109" class="column">Attention 与 QK-Clip</text>
+
+  <g class="edge">
+    <path d="M190 207V240"/>
+    <path d="M190 318V351"/>
+    <path d="M190 429V462"/>
+    <path d="M348 393H365V168H382"/>
+    <path d="M540 207V240"/>
+    <path d="M522 318V351"/>
+    <path d="M558 351V318"/>
+    <path d="M696 280H714V501H696"/>
+    <path d="M348 501H382"/>
+    <path d="M890 207V240"/>
+    <path d="M890 318V462" class="optional"/>
+    <path d="M696 501H732" class="optional"/>
+  </g>
+
+  <g>
+    <rect x="32" y="129" width="316" height="78" rx="12" fill="#F1F5F9" stroke="#475569" class="box"/>
+    <text x="50" y="160" class="label">沿等算力曲线拟合 N 与 D</text>
+    <text x="50" y="185" class="detail">预算包含训练、后训练与推理时分别计费</text>
+
+    <rect x="32" y="240" width="316" height="78" rx="12" fill="#F1F5F9" stroke="#475569" class="box"/>
+    <text x="50" y="271" class="label">μP 初始化与学习率分组</text>
+    <text x="50" y="296" class="detail">隐藏状态 [B, L, d_model]</text>
+
+    <rect x="32" y="351" width="316" height="78" rx="12" fill="#DCFCE7" stroke="#16A34A" class="box"/>
+    <text x="50" y="382" class="label">选择矩阵优化参数</text>
+    <text x="50" y="407" class="detail">例如 FFN 投影 W [d_ff, d_model]</text>
+
+    <rect x="32" y="462" width="316" height="78" rx="12" fill="#F1F5F9" stroke="#475569" class="box"/>
+    <text x="50" y="493" class="label">其余参数走对应优化器</text>
+    <text x="50" y="518" class="detail">例如 Qwen 的 MoE router 采用 AdamW</text>
+
+    <rect x="382" y="129" width="314" height="78" rx="12" fill="#CFFAFE" stroke="#0891B2" class="box"/>
+    <text x="400" y="160" class="label">更新动量并确定逻辑块</text>
+    <text x="400" y="185" class="detail">M [a, b]；分头布局 [H, d_head, d_in]</text>
+
+    <rect x="382" y="240" width="314" height="78" rx="12" fill="#F1F5F9" stroke="#475569" class="box"/>
+    <text x="400" y="271" class="label">Newton–Schulz 与 RMS 缩放</text>
+    <text x="400" y="296" class="detail">短边 Gram [r, r]；更新量 [a, b]</text>
+
+    <rect x="382" y="351" width="314" height="78" rx="12" fill="#FEE2E2" stroke="#DC2626" class="box"/>
+    <text x="400" y="382" class="label">Canzona 并行调度</text>
+    <text x="400" y="407" class="detail">DP 按 FLOPs 分配，TP 重构逻辑矩阵</text>
+
+    <rect x="382" y="462" width="314" height="78" rx="12" fill="#F1F5F9" stroke="#475569" class="box"/>
+    <text x="400" y="493" class="label">恢复布局并更新权重</text>
+    <text x="400" y="518" class="detail">应用学习率调度和对应的 weight decay</text>
+
+    <rect x="732" y="129" width="316" height="78" rx="12" fill="#DBEAFE" stroke="#2563EB" class="box"/>
+    <text x="750" y="160" class="label">从本步注意力前向提取统计</text>
+    <text x="750" y="185" class="detail">逻辑 logits [B, H, L_q, L_k]</text>
+
+    <rect x="732" y="240" width="316" height="78" rx="12" fill="#CFFAFE" stroke="#0891B2" class="box"/>
+    <text x="750" y="271" class="label">聚合同一逻辑头的最大值</text>
+    <text x="750" y="296" class="detail">s_max [H]，触发比例 γ [H]</text>
+
+    <rect x="732" y="462" width="316" height="78" rx="12" fill="#DBEAFE" stroke="#2563EB" class="box"/>
+    <text x="750" y="493" class="label">K2 在权重更新后应用 QK-Clip</text>
+    <text x="750" y="518" class="detail">逐头缩放 content Q/K 与 rotary Q</text>
+  </g>
+  <path d="M32 562H1048" stroke="#cbd5e1"/>
+  <text x="32" y="587" class="detail">虚线表示启用 QK-Clip 时的统计与权重依赖。Canzona 对应 Qwen 的分布式实现。</text>
+  <text x="32" y="609" class="detail">资料：Chinchilla、μP、Kimi K2、GLM-5、Qwen3.8-Next、DeepSeek-V4.1-Flash 技术报告</text>
+</svg>

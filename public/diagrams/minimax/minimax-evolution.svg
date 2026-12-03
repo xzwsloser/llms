@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="580" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">MiniMax 家族注意力钟摆与强化学习演进图 (2025.01 – 2026.11)</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">7:1 闪电线注 (01) → CISPO 混合推理 (M1) → 务实回归全 GQA+Forge (M2–M2.7) → 块级稀疏 MSA+DSpark (M3 / M3.1-Flash)</text>
+
+  <line x1="60" y1="108" x2="1060" y2="108" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- 1: MiniMax-01 -->
+  <circle cx="130" cy="108" r="9" fill="#0891B2"/>
+  <text x="130" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">2025.01</text>
+  <rect x="30" y="130" width="200" height="220" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="130" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#0E7490">MiniMax-Text/VL-01</text>
+  <text x="130" y="176" text-anchor="middle" font-size="11" fill="#155E75">456B / 45.9B (80L, 32E/2A)</text>
+  <text x="130" y="196" text-anchor="middle" font-size="11" fill="#155E75">70 Lightning + 10 GQA (7:1)</text>
+  <text x="130" y="216" text-anchor="middle" font-size="11" fill="#155E75">分块免 Cumsum + LASP-2</text>
+  <text x="130" y="236" text-anchor="middle" font-size="11" fill="#155E75">DeepNorm PostNorm (α=3.56)</text>
+  <text x="130" y="256" text-anchor="middle" font-size="11" fill="#155E75">原生 1M → 外推 4M 上下文</text>
+  <text x="130" y="328" text-anchor="middle" font-size="11" font-weight="700" fill="#0E7490">KV: 40 KiB + 140 MiB</text>
+
+  <!-- 2: MiniMax-M1 -->
+  <circle cx="380" cy="108" r="9" fill="#EA580C"/>
+  <text x="380" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">2025.06</text>
+  <rect x="274" y="130" width="212" height="220" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="380" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#9A3412">MiniMax-M1 (40K / 80K)</text>
+  <text x="380" y="176" text-anchor="middle" font-size="11" fill="#7C2D12">同 456B/45.9B + 7.5T 续训</text>
+  <text x="380" y="196" text-anchor="middle" font-size="11" fill="#7C2D12">首创 CISPO 算法: 裁权重保分叉</text>
+  <text x="380" y="216" text-anchor="middle" font-size="11" fill="#7C2D12">2× 快于 DAPO; 解决核精度失配</text>
+  <text x="380" y="236" text-anchor="middle" font-size="11" fill="#7C2D12">SynLogic 41 类逻辑合成 + SWE</text>
+  <text x="380" y="256" text-anchor="middle" font-size="11" fill="#7C2D12">512×H800 三周 (\$534.7k) 完成 RL</text>
+  <text x="380" y="328" text-anchor="middle" font-size="11" font-weight="700" fill="#9A3412">100K 推理 FLOP 仅 DS-R1 1/4</text>
+
+  <!-- 3: MiniMax-M2 Series -->
+  <circle cx="660" cy="108" r="9" fill="#7C3AED"/>
+  <text x="660" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">2026.05 – 2026.07</text>
+  <rect x="536" y="130" width="248" height="220" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.6"/>
+  <text x="660" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">MiniMax-M2 / M2.5 / M2.7</text>
+  <text x="660" y="176" text-anchor="middle" font-size="11" fill="#4C1D95">229.9B / 9.8B Active (62L, H=3072)</text>
+  <text x="660" y="196" text-anchor="middle" font-size="11" fill="#4C1D95">回归全层 GQA (48Q/8KV) 保多跳推理</text>
+  <text x="660" y="216" text-anchor="middle" font-size="11" fill="#4C1D95">256E Top-8 + Per-Layer QK-Norm</text>
+  <text x="660" y="236" text-anchor="middle" font-size="11" fill="#4C1D95">29.2T 预训练 + 3× 复制扩展 MTP</text>
+  <text x="660" y="256" text-anchor="middle" font-size="11" fill="#4C1D95">Forge 异步/白黑盒 RL + M2.7 自演化</text>
+  <text x="660" y="328" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">KV: 248 KiB/tok (192K–200K)</text>
+
+  <!-- 4: MiniMax-M3 / M3.1-Flash -->
+  <circle cx="960" cy="108" r="9" fill="#2563EB"/>
+  <text x="960" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2026.06 – 2026.11</text>
+  <rect x="824" y="130" width="272" height="220" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="960" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">MiniMax-M3 &amp; M3.1-Flash</text>
+  <text x="960" y="176" text-anchor="middle" font-size="11" fill="#1E3A8A">428B / 23B Active (60L, H=6144)</text>
+  <text x="960" y="196" text-anchor="middle" font-size="11" fill="#1E3A8A">60L 全层 MSA 分组块稀疏 (Top-16×128)</text>
+  <text x="960" y="216" text-anchor="middle" font-size="11" fill="#1E3A8A">128E+1S Top-4 + swigluoai (limit=7)</text>
+  <text x="960" y="236" text-anchor="middle" font-size="11" fill="#1E3A8A">原生图文视频联合训练 · 1M Context</text>
+  <text x="960" y="256" text-anchor="middle" font-size="11" fill="#1E3A8A">M3.1-Flash: QAT + DSpark (提速 3×)</text>
+  <text x="960" y="328" text-anchor="middle" font-size="11" font-weight="700" fill="#1D4ED8">1M 算力较 M2 降至 1/20 (14.2×/7.6×)</text>
+
+  <!-- Bottom Insights -->
+  <rect x="30" y="374" width="1066" height="148" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="50" y="400" font-size="14" font-weight="700" fill="#1E293B">MiniMax 注意力架构“之”字形演进的底层工程逻辑</text>
+  <text x="50" y="424" font-size="12" fill="#334155">1. 先行探索期 (01/M1)：用 7:1 Lightning Attention 率先跑通 456B 百万上下文与 80K 推理 RL，证明线性混合可在 100K 长输出省下 75% 算力；</text>
+  <text x="50" y="448" font-size="12" fill="#334155">2. 务实回调期 (M2–M2.7)：在真实复杂代理/多跳推理上发现纯线注与 SWA 存在“代理指标失真”和 Prefix Cache/SD 生态短板，果断退回 62L 全 GQA 保极限精度，并用 Forge 与极小 9.8B 激活稳住吞吐；</text>
+  <text x="50" y="472" font-size="12" fill="#334155">3. 稀疏破局期 (M3 / M3.1-Flash)：在完全兼容 GQA、Prefix Cache 与 DSpark 投机生态的基础上，以分组块级 MSA (Exp-Free TopK + KV-Outer) 摘除 1M 二次瓶颈，兼得全注意精度与稀疏算力。</text>
+
+  <text x="560" y="552" text-anchor="middle" font-size="11" fill="#64748B">资料来源: MiniMax-01 / M1 / M2 / MSA arXiv 技术报告与官方 HF Configs | 检索日期: 2026-12-03</text>
+</svg>

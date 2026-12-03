@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="620" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">MiniMax-01 / M1 混合架构与 Lightning Attention 分块机制</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">456B / 45.9B Active · 80L (70 Lightning Linear + 10 Softmax GQA) · 原生 1M → 外推 4M 上下文</text>
+
+  <!-- Left: Hybrid 7:1 Stack -->
+  <rect x="24" y="78" width="490" height="480" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="269" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">7:1 混合主干 (10 组 × 8 层 = 80 层)</text>
+
+  <rect x="64" y="124" width="410" height="44" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="269" y="144" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Input [B, L, 6144], V = 200,064 (DeepNorm 风格 PostNorm)</text>
+  <text x="269" y="159" text-anchor="middle" font-size="11" fill="#475569">α = (2·80)^(1/4) = 3.55656 (config 实测吻合)</text>
+
+  <line x1="269" y1="168" x2="269" y2="190" stroke="#475569" stroke-width="1.5" marker-end="url(#am-g)"/>
+
+  <rect x="48" y="192" width="442" height="122" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="269" y="214" text-anchor="middle" font-size="13" font-weight="700" fill="#0E7490">×7 Transnormer 层：Lightning Attention-2 (70 层)</text>
+  <text x="269" y="234" text-anchor="middle" font-size="11" fill="#155E75">64 Heads, d_h = 128, 无显式 RoPE (Linear 靠衰减斜率建模距离)</text>
+  <text x="269" y="252" text-anchor="middle" font-size="11" fill="#155E75">O = Norm(Q (Kᵀ V)) 右结合率 → 推理 O(d²) 恒定算力</text>
+  <text x="269" y="274" text-anchor="middle" font-size="11" font-weight="600" fill="#0E7490">定长状态矩阵 (BF16): 140.00 MiB / seq (70 × 64 × 128 × 128 × 2B)</text>
+  <text x="269" y="294" text-anchor="middle" font-size="10.5" fill="#155E75">TITO/LASP 序列并行分片；H20 上实现 &gt;75% 端到端 MFU</text>
+
+  <line x1="269" y1="314" x2="269" y2="336" stroke="#475569" stroke-width="1.5" marker-end="url(#am-g)"/>
+
+  <rect x="48" y="338" width="442" height="94" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="269" y="360" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">×1 Transformer 层：Softmax GQA-8 (10 层)</text>
+  <text x="269" y="380" text-anchor="middle" font-size="11" fill="#1E3A8A">64 Q / 8 KV Heads, d_h = 128, Partial RoPE (rotary_dim=64, θ=10M)</text>
+  <text x="269" y="400" text-anchor="middle" font-size="11" font-weight="600" fill="#1D4ED8">超薄 KV Cache (BF16): 仅 40.00 KiB / token (10L × 2 × 8 × 128 × 2B)</text>
+  <text x="269" y="418" text-anchor="middle" font-size="10.5" fill="#1E3A8A">1M 上下文 KV 仅需 ~40 GiB，可单机 8×80GB INT8 推理百万长度</text>
+
+  <line x1="269" y1="432" x2="269" y2="454" stroke="#475569" stroke-width="1.5" marker-end="url(#am-g)"/>
+
+  <rect x="48" y="456" width="442" height="82" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="269" y="478" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">32 专家 Global-Router MoE + Varlen Ring</text>
+  <text x="269" y="498" text-anchor="middle" font-size="11" fill="#4C1D95">32 Experts, Top-2 (d_m=9216); 跨 EP 组 All-Gather 统计实现全局路由减丢弃</text>
+  <text x="269" y="518" text-anchor="middle" font-size="11" fill="#4C1D95">论文 456B / 45.9B (文本底座 config 精算 446.40B / 38.71B)</text>
+
+  <!-- Right: Lightning Tiling & LASP -->
+  <rect x="536" y="78" width="560" height="480" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="816" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">Lightning Attention-2 I/O 分块避开慢速 Cumsum 与 LASP 并行</text>
+
+  <rect x="562" y="126" width="508" height="106" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.6"/>
+  <text x="580" y="148" font-size="12" font-weight="700" fill="#9A3412">瓶颈：传统因果线性注意力需全局 Cumsum (串行扫描访存极慢)</text>
+  <text x="580" y="170" font-size="11" fill="#7C2D12">• 若按顺序累积 KV_t = λ KV_(t-1) + k_t v_tᵀ，无法高效利用 GPU SRAM 块并算；</text>
+  <text x="580" y="190" font-size="11" fill="#7C2D12">• Lightning Attention 按块大小 B (例如 B=64/128) 将序列切分成 T/B 块；</text>
+  <text x="580" y="210" font-size="11" font-weight="600" fill="#9A3412">⇒ 完全消灭跨序列 Cumsum，在 SRAM 内分两步融合完成！</text>
+
+  <rect x="562" y="250" width="244" height="148" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="684" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">1. Intra-Block (块内左乘)</text>
+  <text x="684" y="296" text-anchor="middle" font-size="11" fill="#1E3A8A">O_intra = [(Q_i K_iᵀ) ⊙ M_causal] V_i</text>
+  <text x="684" y="318" text-anchor="middle" font-size="11" fill="#1E3A8A">纯片上 SRAM 小矩阵乘</text>
+  <text x="684" y="338" text-anchor="middle" font-size="11" fill="#1E3A8A">B 固定很小，总算力仍 O(NB)</text>
+  <text x="684" y="362" text-anchor="middle" font-size="11" font-weight="600" fill="#1D4ED8">极高 Tensor Core 利用率</text>
+
+  <rect x="826" y="250" width="244" height="148" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="948" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">2. Inter-Block (块间右乘)</text>
+  <text x="948" y="296" text-anchor="middle" font-size="11" fill="#14532D">O_inter = (Λ_decay · Q_i) KV_(i-1)</text>
+  <text x="948" y="318" text-anchor="middle" font-size="11" fill="#14532D">KV_i = λ^B KV_(i-1) + (K_iᵀ) V_i</text>
+  <text x="948" y="338" text-anchor="middle" font-size="11" fill="#14532D">跨块仅维护单一 d×d 状态</text>
+  <text x="948" y="362" text-anchor="middle" font-size="11" font-weight="600" fill="#166534">O(Nd²) 线性扩展至 4M</text>
+
+  <rect x="562" y="416" width="508" height="122" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="816" y="440" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">3. 改进版 LASP 序列并行 + Varlen Ring + 分离 P/D 推理</text>
+  <text x="816" y="462" text-anchor="middle" font-size="11" fill="#7F1D1D">• LASP-2: 跨 GPU 切分超长 1M 序列，仅通信定长 d×d 块状态 KV_local (通信独立于 N！)</text>
+  <text x="816" y="482" text-anchor="middle" font-size="11" fill="#7F1D1D">• MiniMax-M1 (2506): 同架构续训 7.5T 推理语料，100K 输出比 DS-R1 仅耗 25% FLOPs</text>
+  <text x="816" y="502" text-anchor="middle" font-size="11" fill="#7F1D1D">• 隐忧: M2 报告指出该混合线注在极复杂多跳推理与 Prefix Caching/SD 上露出短板</text>
+
+  <text x="560" y="590" text-anchor="middle" font-size="11" fill="#64748B">资料来源: MiniMax-01 (arXiv:2501.08313 §2–§3)、MiniMax-M1 (arXiv:2506.13585) 与官方 config.json | 检索日期: 2026-12-03</text>
+
+  <defs>
+    <marker id="am-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker>
+  </defs>
+</svg>

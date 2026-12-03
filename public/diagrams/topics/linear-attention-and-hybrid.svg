@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="690" viewBox="0 0 920 690" role="img" aria-labelledby="title desc">
+  <title id="title">KDA 的分块计算、解码与 3:1 混合架构</title>
+  <desc id="desc">分块预填充生成三角系统与边界状态，解码按通道衰减并写入误差，三个 KDA 层后接一个全局层。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#475569"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, "Noto Sans CJK SC", sans-serif; fill:#0f172a; }
+      .heading { font-size:24px; font-weight:700; }
+      .section { font-size:18px; font-weight:700; }
+      .label { font-size:16px; font-weight:650; }
+      .shape { font-size:13px; fill:#334155; }
+      .attn { fill:#DBEAFE; stroke:#2563EB; }
+      .gate { fill:#FFEDD5; stroke:#EA580C; }
+      .state { fill:#CFFAFE; stroke:#0891B2; }
+      .box { stroke-width:1.5; }
+      .arrow { fill:none; stroke:#475569; stroke-width:1.6; marker-end:url(#arrow); }
+      .divider { stroke:#CBD5E1; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="918" height="688" rx="18" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="36" y="45" class="heading">KDA 分块预填充、递推解码与周期全局层</text>
+  <text x="36" y="75" class="shape">B 为批量，H 为头数，C 为块长，dₖ 和 dᵥ 为每头键宽和值宽</text>
+
+  <text x="36" y="120" class="section">预填充 · 块内并行，块间传递状态</text>
+  <rect x="36" y="140" width="230" height="72" rx="10" class="box gate"/>
+  <text x="151" y="167" text-anchor="middle" class="label">区间衰减与 Q/K 投影</text>
+  <text x="151" y="191" text-anchor="middle" class="shape">Q、K、α [B, H, C, dₖ]</text>
+  <path d="M266 176 H320" class="arrow"/>
+  <rect x="320" y="140" width="253" height="72" rx="10" class="box attn"/>
+  <text x="446.5" y="167" text-anchor="middle" class="label">构造交互并求解三角系统</text>
+  <text x="446.5" y="191" text-anchor="middle" class="shape">T [B, H, C, C] · V [B, H, C, dᵥ]</text>
+  <path d="M573 176 H626" class="arrow"/>
+  <rect x="626" y="140" width="258" height="72" rx="10" class="box attn"/>
+  <text x="755" y="167" text-anchor="middle" class="label">合并块间读出与块内输出</text>
+  <text x="755" y="191" text-anchor="middle" class="shape">O [B, H, C, dᵥ]</text>
+  <rect x="320" y="236" width="253" height="63" rx="10" class="box state"/>
+  <text x="446.5" y="260" text-anchor="middle" class="label">入口状态 S₀</text>
+  <text x="446.5" y="282" text-anchor="middle" class="shape">[B, H, dₖ, dᵥ]</text>
+  <path d="M573 268 H626" class="arrow"/>
+  <path d="M573 249 H603 V200 H626" class="arrow"/>
+  <rect x="626" y="236" width="258" height="63" rx="10" class="box state"/>
+  <text x="755" y="260" text-anchor="middle" class="label">更新块尾 S꜀ → 下一块入口</text>
+  <text x="755" y="282" text-anchor="middle" class="shape">[B, H, dₖ, dᵥ]</text>
+  <path d="M446 212 V222 H689 V236" class="arrow"/>
+
+  <path d="M36 326 H884" class="divider"/>
+  <text x="36" y="362" class="section">解码 · 每 token 更新并读取一个固定大小状态</text>
+  <rect x="36" y="382" width="230" height="70" rx="10" class="box gate"/>
+  <text x="151" y="409" text-anchor="middle" class="label">按键通道衰减旧状态</text>
+  <text x="151" y="433" text-anchor="middle" class="shape">αₜ [B, H, dₖ]</text>
+  <path d="M266 417 H320" class="arrow"/>
+  <rect x="320" y="382" width="253" height="70" rx="10" class="box state"/>
+  <text x="446.5" y="409" text-anchor="middle" class="label">按 kₜ 写回误差，得到 Sₜ</text>
+  <text x="446.5" y="433" text-anchor="middle" class="shape">Sₜ [B, H, dₖ, dᵥ]</text>
+  <path d="M573 417 H626" class="arrow"/>
+  <rect x="626" y="382" width="258" height="70" rx="10" class="box attn"/>
+  <text x="755" y="409" text-anchor="middle" class="label">用 qₜ 读取当前状态</text>
+  <text x="755" y="433" text-anchor="middle" class="shape">oₜ [B, H, dᵥ]</text>
+
+  <path d="M36 480 H884" class="divider"/>
+  <text x="36" y="514" class="section">混合骨干 · 典型的四层周期</text>
+  <rect x="36" y="535" width="170" height="55" rx="10" class="box attn"/>
+  <rect x="247" y="535" width="170" height="55" rx="10" class="box attn"/>
+  <rect x="458" y="535" width="170" height="55" rx="10" class="box attn"/>
+  <rect x="669" y="535" width="215" height="55" rx="10" class="box attn"/>
+  <path d="M206 562 H247" class="arrow"/>
+  <path d="M417 562 H458" class="arrow"/>
+  <path d="M628 562 H669" class="arrow"/>
+  <text x="121" y="568" text-anchor="middle" class="label">KDA</text>
+  <text x="332" y="568" text-anchor="middle" class="label">KDA</text>
+  <text x="543" y="568" text-anchor="middle" class="label">KDA</text>
+  <text x="776.5" y="568" text-anchor="middle" class="label">全局 NoPE MLA</text>
+  <text x="36" y="618" class="shape">层间隐藏状态 [B, L, d_model] · 循环层压缩历史，全局层缓存可寻址前缀</text>
+  <text x="36" y="657" class="shape">来源　Kimi Linear §3、§4、§6；Kimi K3 §2.1（K3 在周期之外另有末端 Gated MLA）</text>
+</svg>

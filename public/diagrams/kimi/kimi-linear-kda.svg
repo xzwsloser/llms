@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="660" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">Kimi Linear (KDA + 3:1 NoPE MLA) 与 Kimi K3 (AttnRes + Stable LatentMoE) 架构图</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">时间维 3:1 KDA+NoPE MLA (K3.1-Pro 升级 Gated DSA) · 深度维 Block AttnRes · 宽度维 Normalized LatentMoE + SiTU-GLU</text>
+
+  <!-- Left: KDA Module -->
+  <rect x="24" y="78" width="510" height="330" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="279" y="102" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">时间维：Kimi Delta Attention (KDA) 细粒度通道遗忘门</text>
+
+  <rect x="46" y="120" width="466" height="64" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="279" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">Q / K / V 投影链: Linear → ShortConv(k=4) → Swish → L2Norm(Q/K)</text>
+  <text x="279" y="162" text-anchor="middle" font-size="11" fill="#1E3A8A">K3 通道衰减对数门设下界 g_min=-5: g = -5 · Sigmoid(e^A · z) ⇒ α_t ∈ (e^-5, 1)^(d_k)</text>
+
+  <rect x="46" y="198" width="466" height="82" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.6"/>
+  <text x="279" y="220" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">细粒度对角衰减 + Delta 误差擦除状态更新 S_t ∈ ℝ^(d_k × d_v)</text>
+  <text x="279" y="242" text-anchor="middle" font-size="11" fill="#155E75">S_t = (I - β_t k_t k_tᵀ) · Diag(α_t) · S_(t-1) + β_t k_t v_tᵀ</text>
+  <text x="279" y="262" text-anchor="middle" font-size="11" fill="#155E75">特化 DPLR 绑定 a=b=k，使块内二次划分由 4 次矩阵乘降至 2 次（提速 ~100%）</text>
+
+  <rect x="46" y="294" width="466" height="94" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="279" y="316" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">Chunkwise 并行 + 数据相关输出门控 + 3:1 NoPE 全局层</text>
+  <text x="279" y="336" text-anchor="middle" font-size="11" fill="#7C2D12">y_t = W_o [Sigmoid(W_g x_t) ⊙ RMSNorm(õ_t)] (K3 升格全秩门控 W_g)</text>
+  <text x="279" y="356" text-anchor="middle" font-size="11" fill="#7C2D12">每 3 层 KDA 配 1 层 NoPE Gated MLA (K3) 或 Gated DSA (K3.1-Pro)</text>
+  <text x="279" y="374" text-anchor="middle" font-size="10.5" fill="#9A3412">Kimi Linear 48B: 7.0 KiB/tok KV + 20 MiB; Kimi K3: 24.0 KiB/tok + 207 MiB</text>
+
+  <!-- Right: Depth AttnRes -->
+  <rect x="556" y="78" width="540" height="330" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="826" y="102" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">深度维：Block Attention Residuals (AttnRes, 2603.15031)</text>
+
+  <rect x="578" y="120" width="496" height="62" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="826" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">痛点: 标准 PreNorm 均匀累加 h_l = h_1 + ∑ f_i(h_i) 导致深层表征稀释</text>
+  <text x="826" y="162" text-anchor="middle" font-size="11" fill="#475569">隐状态幅值随深度膨胀，单层增量逐渐被淹没</text>
+
+  <rect x="578" y="196" width="496" height="104" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="826" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">Block AttnRes: 块内累加 + 跨块伪查询 Softmax 注意力检索</text>
+  <text x="826" y="238" text-anchor="middle" font-size="11" fill="#1E3A8A">Kimi K3 (93L): 按 attn_res_block_size = 12 划分为 8 块 (+ Embedding b_0)</text>
+  <text x="826" y="256" text-anchor="middle" font-size="11" fill="#1E3A8A">各层学习伪查询 w_l ∈ ℝ^d，对 [b_0..b_(n-1), b_n^(i-1)] 施加 RMSNorm 后算注意力权重 α_(i→l)</text>
+  <text x="826" y="278" text-anchor="middle" font-size="11" font-weight="600" fill="#1D4ED8">显存/跨 PP 通信从 O(Ld) 降至 O(Nd) (N≈8)，Online Softmax 并行合并，1.25× 算力增益</text>
+
+  <rect x="578" y="314" width="496" height="74" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="826" y="336" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">工程联合优化: KDA Context Parallel (KCP) + Cache-Based PP</text>
+  <text x="826" y="356" text-anchor="middle" font-size="11" fill="#7F1D1D">KCP 利用状态转换结合律单次 All-Gather 前缀扫描实现 1M 上下文线性并行</text>
+  <text x="826" y="374" text-anchor="middle" font-size="11" fill="#7F1D1D">AttnRes 仅在跨边界时增量传递新块表征，结合 Checkpointing 达成激活显存零增加</text>
+
+  <!-- Bottom: Width Stable LatentMoE -->
+  <rect x="24" y="424" width="1072" height="172" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="560" y="448" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">宽度维：Stable LatentMoE (2.8T / 104B Active · 896 Routed Top-16 + 2 Shared · Sparsity=56)</text>
+
+  <rect x="46" y="466" width="320" height="112" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.6"/>
+  <text x="206" y="488" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">Normalized LatentMoE 潜空间通信</text>
+  <text x="206" y="508" text-anchor="middle" font-size="11" fill="#4C1D95">• 2 个 Shared 专家跑全宽 H=7168 (d_m=3072)</text>
+  <text x="206" y="526" text-anchor="middle" font-size="11" fill="#4C1D95">• 896 路由专家先降至 l=3584 (0.5×) 分发计算</text>
+  <text x="206" y="544" text-anchor="middle" font-size="11" fill="#4C1D95">• 聚合后插入 RMSNorm(u) 再上投影 W↑，抑制尺度爆</text>
+  <text x="206" y="562" text-anchor="middle" font-size="11" font-weight="600" fill="#5B21B6">All-to-All 通信字节与专家访存减半</text>
+
+  <rect x="386" y="466" width="336" height="112" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="554" y="488" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">SiTU-GLU 双支路平滑软上限激活</text>
+  <text x="554" y="508" text-anchor="middle" font-size="11" fill="#14532D">Gate: β_1 tanh(W_g x / β_1) ⊙ σ(W_g x)  (β_1=4)</text>
+  <text x="554" y="526" text-anchor="middle" font-size="11" fill="#14532D">Up:   β_2 tanh(W_u x / β_2)            (β_2=25)</text>
+  <text x="554" y="544" text-anchor="middle" font-size="11" fill="#14532D">严格有界 |SiTU-GLU(x)| ≤ β_1·β_2 = 100</text>
+  <text x="554" y="562" text-anchor="middle" font-size="11" font-weight="600" fill="#166534">消除 MXFP4/MXFP8 量化与深层乘法离群值爆炸</text>
+
+  <rect x="742" y="466" width="332" height="112" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.6"/>
+  <text x="908" y="488" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">Quantile Balancing (QB) + MoonEP</text>
+  <text x="908" y="508" text-anchor="middle" font-size="11" fill="#7C2D12">• 告别定步长符号更新: 利用 Top-(k+1) 边界和全局直方图</text>
+  <text x="908" y="526" text-anchor="middle" font-size="11" fill="#7C2D12">• 单步直接解出匹配目标负载 q=mk/n 的分位数偏置 b_j</text>
+  <text x="908" y="544" text-anchor="middle" font-size="11" fill="#7C2D12">• MoonEP: 至多预留 E/R 冗余槽位实现静态形状零同步</text>
+  <text x="908" y="562" text-anchor="middle" font-size="11" font-weight="600" fill="#9A3412">896 专家极稀疏负载稳如磐石</text>
+
+  <text x="560" y="630" text-anchor="middle" font-size="11" fill="#64748B">资料来源: Kimi Linear (arXiv:2510.26692)、AttnRes (arXiv:2603.15031)、Kimi K3 (arXiv:2607.24653) 与 K3.1-Pro HF Config | 检索日期: 2026-12-03</text>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="640" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">Kimi K2 架构与 MuonClip (QK-Clip) 稳定优化机制</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">1.04T / 32.6B 参数 · Sparsity=48 (384E/8A, 64H MLA) · 15.5T Token 零尖峰预训练</text>
+
+  <!-- Left: Kimi K2 Block Architecture -->
+  <rect x="24" y="78" width="490" height="500" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="269" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">Kimi K2 Ultra-Sparse MoE + 64H MLA 主干</text>
+
+  <rect x="64" y="124" width="410" height="44" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="269" y="144" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Input [B, L, 7168] + RMSNorm (V=163,840)</text>
+  <text x="269" y="159" text-anchor="middle" font-size="11" fill="#475569">61 Layers (L0 Dense, L1–L60 MoE), 1 MTP Layer</text>
+
+  <line x1="269" y1="168" x2="269" y2="190" stroke="#475569" stroke-width="1.5" marker-end="url(#ak-g)"/>
+
+  <rect x="48" y="192" width="442" height="148" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="269" y="214" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">64-Head MLA (头数减半换取 128K 推理减负)</text>
+  <text x="269" y="234" text-anchor="middle" font-size="11" fill="#1E3A8A">对比 DeepSeek-V3 (128H): 砍半至 64H，在 128K 省 ~83% Attention FLOPs</text>
+  <text x="269" y="252" text-anchor="middle" font-size="11" fill="#1E3A8A">q_lora=1536, kv_lora=512, qk_nope=128, qk_rope=64, v_dim=128</text>
+  <rect x="74" y="266" width="390" height="58" rx="6" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.2"/>
+  <text x="269" y="286" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">KV Cache 体积 (BF16): 68.62 KiB / token</text>
+  <text x="269" y="306" text-anchor="middle" font-size="11" fill="#155E75">注: MLA 键矩阵在推理期不显式物化，故无法套用标准 QK-Norm</text>
+
+  <line x1="269" y1="340" x2="269" y2="362" stroke="#475569" stroke-width="1.5" marker-end="url(#ak-g)"/>
+
+  <rect x="48" y="364" width="442" height="126" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="269" y="386" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Sparsity = 48 超稀疏无组路由 MoE</text>
+  <text x="269" y="406" text-anchor="middle" font-size="11" fill="#4C1D95">384 Routed + 1 Shared, Top-8 (d_moe = 2048)</text>
+  <text x="269" y="424" text-anchor="middle" font-size="11" fill="#4C1D95">取消 Expert Grouping 限制；1.026T–1.04T 总参 / 32.86B 激活</text>
+  <rect x="74" y="438" width="390" height="38" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.2"/>
+  <text x="269" y="461" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">集群并行: PP=16 + EP=16 + ZeRO-1 (Interleaved 1F1B + CPU 卸载)</text>
+
+  <rect x="64" y="504" width="410" height="58" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="269" y="526" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">预训练数据效用放大: 知识与数学改写 (Rephrasing)</text>
+  <text x="269" y="546" text-anchor="middle" font-size="11" fill="#14532D">多风格分块改写 (至多2遍) + SwallowMath 笔记体，显著高于直接复读</text>
+
+  <!-- Right: MuonClip Algorithm -->
+  <rect x="536" y="78" width="560" height="500" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="816" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">MuonClip 优化器步进与逐头 QK-Clip 机制</text>
+
+  <rect x="562" y="124" width="508" height="94" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.6"/>
+  <text x="580" y="146" font-size="12" font-weight="700" fill="#9A3412">Step 1: Muon 正交动量更新 + 一致 RMS 匹配 (Moonlight 规范)</text>
+  <text x="580" y="168" font-size="11" fill="#7C2D12">M_t = μ M_(t-1) + G_t;  O_t = NewtonSchulz5(M_t)</text>
+  <text x="580" y="186" font-size="11" fill="#7C2D12">W_t = W_(t-1) - η · (0.2 · √max(n, m) · O_t + λ · W_(t-1))</text>
+  <text x="580" y="204" font-size="10.5" fill="#9A3412">隐忧: 奇异值均一化放大小奇异向量方向更新，导致部分头 Attention Logits 飙破 1000+</text>
+
+  <line x1="816" y1="218" x2="816" y2="242" stroke="#EA580C" stroke-width="1.8" marker-end="url(#ak-o)"/>
+
+  <rect x="562" y="244" width="508" height="82" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="580" y="266" font-size="12" font-weight="700" fill="#1D4ED8">Step 2: 前向统计每头最大 Logit 并计算压缩系数 γ_h</text>
+  <text x="580" y="288" font-size="11" fill="#1E3A8A">S_max^h = (1/√d) · max_(X∈B) max_(i,j) (Q_i^h · K_j^hᵀ)</text>
+  <text x="580" y="308" font-size="11" fill="#1E3A8A">仅当 S_max^h &gt; τ (K2 取 τ=100) 时触发缩放: γ_h = τ / S_max^h &lt; 1</text>
+
+  <line x1="816" y1="326" x2="816" y2="350" stroke="#2563EB" stroke-width="1.8" marker-end="url(#ak-b)"/>
+
+  <rect x="562" y="352" width="508" height="128" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="580" y="374" font-size="12" font-weight="700" fill="#5B21B6">Step 3: 针对 MLA 解耦投影的不对称逐头权重裁剪</text>
+  <text x="580" y="396" font-size="11" fill="#4C1D95">• 头私有 Content 投影 (W_qc^h, W_kc^h): 各自乘 √γ_h (α=0.5 均摊)</text>
+  <text x="580" y="416" font-size="11" fill="#4C1D95">• 头私有 RoPE Query 投影 (W_qr^h): 独自承载全部收缩系数 γ_h</text>
+  <text x="580" y="436" font-size="11" font-weight="700" fill="#5B21B6">• 头共享 RoPE Key 投影 (k^R): 保持不动！避免单一过热头连累全体头</text>
+  <text x="580" y="460" font-size="11" fill="#4C1D95">⇒ 不改动当步前/反向计算流，且训到 30% 进度后 S_max^h 自然回落自失活</text>
+
+  <rect x="562" y="496" width="508" height="66" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="816" y="518" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">RL 与系统配套：Checkpoint Engine + Partial Rollouts</text>
+  <text x="816" y="538" text-anchor="middle" font-size="11" fill="#7F1D1D">全集群参数广播切换 &lt;30s；未完成长尾轨迹暂停并跨轮恢复；Self-Critique + Verifiable Gym</text>
+
+  <text x="560" y="610" text-anchor="middle" font-size="11" fill="#64748B">资料来源: Kimi K2 Technical Report (arXiv:2507.20534 §2.1–§2.4, Alg. 1) &amp; Kimi-K2-Thinking config.json | 检索日期: 2026-12-03</text>
+
+  <defs>
+    <marker id="ak-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/></marker>
+    <marker id="ak-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#EA580C"/></marker>
+    <marker id="ak-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2563EB"/></marker>
+  </defs>
+</svg>

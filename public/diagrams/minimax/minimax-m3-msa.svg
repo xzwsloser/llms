@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="620" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">MiniMax-M3 / M3.1-Flash 核心机制：MiniMax Sparse Attention (MSA)</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">428B / 23B · 60L 原生多模态 · 分组块级稀疏选择 (b=128, k=16) · 1M 预填充 14.2× / 解码 7.6× 实测加速</text>
+
+  <!-- Left: Dual-Branch MSA Architecture -->
+  <rect x="24" y="78" width="540" height="480" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="294" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">奥卡姆剃刀原则下的 MSA 双分支块稀疏设计 (arXiv:2606.13392)</text>
+
+  <rect x="64" y="124" width="460" height="44" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="294" y="144" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">Input [B, N, 6144] (Gemma Zero-Centered Norm + Partial RoPE 50%)</text>
+  <text x="294" y="159" text-anchor="middle" font-size="11" fill="#475569">64 Q Heads / 4 KV Groups (d_h=128), Per-Head QK-Norm</text>
+
+  <!-- Index Branch -->
+  <rect x="44" y="188" width="240" height="176" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="164" y="210" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9A3412">轻量 Index 分支 (4H × 128d)</text>
+  <text x="164" y="232" text-anchor="middle" font-size="11" fill="#7C2D12">Q^idx ∈ ℝ^(N × 4 × 128)</text>
+  <text x="164" y="250" text-anchor="middle" font-size="11" fill="#7C2D12">K^idx ∈ ℝ^(N × 1 × 128) 共享键!</text>
+  <text x="164" y="272" text-anchor="middle" font-size="11" fill="#7C2D12">逐块 Max-Pooling 得分:</text>
+  <text x="164" y="290" text-anchor="middle" font-size="11" font-weight="600" fill="#9A3412">M_(i,b)^(r) = max_(j∈B_b) S_(i,j)^idx,(r)</text>
+  <text x="164" y="314" text-anchor="middle" font-size="11" fill="#7C2D12">每 GQA 组独立取 Top-16 块 (b=128)</text>
+  <text x="164" y="334" text-anchor="middle" font-size="11" font-weight="600" fill="#9A3412">+ 强制保留当前 Local Block</text>
+
+  <!-- Main Branch -->
+  <rect x="304" y="188" width="240" height="176" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="424" y="210" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1D4ED8">主精确注意分支 (64Q / 4KV)</text>
+  <text x="424" y="232" text-anchor="middle" font-size="11" fill="#1E3A8A">仅对选中集 ℐ_i^(r) (≤ 16×128 = 2048 tok)</text>
+  <text x="424" y="250" text-anchor="middle" font-size="11" fill="#1E3A8A">执行原汁原味 Softmax GQA 注意力</text>
+  <text x="424" y="274" text-anchor="middle" font-size="11" font-weight="600" fill="#1D4ED8">组内 16 个 Q 头共享同组 KV 块集合</text>
+  <text x="424" y="298" text-anchor="middle" font-size="11" fill="#1E3A8A">计算复杂度从 O(N²) 塌缩至 O(N · kB_k)</text>
+  <text x="424" y="320" text-anchor="middle" font-size="11" fill="#1E3A8A">Gradient Detach: Index 梯度与主支隔离</text>
+  <text x="424" y="340" text-anchor="middle" font-size="11" font-weight="600" fill="#1D4ED8">稀疏 KL Loss 仅对齐选中块分布</text>
+
+  <path d="M 284 280 L 302 280" stroke="#EA580C" stroke-width="2" marker-end="url(#ams-o)"/>
+
+  <!-- Bottom Left: M3 Backbone -->
+  <rect x="44" y="380" width="500" height="158" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.6"/>
+  <text x="294" y="402" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">MiniMax-M3 / M3.1-Flash 模型集成</text>
+  <text x="294" y="424" text-anchor="middle" font-size="11" fill="#4C1D95">• 60L (3 Dense d=12288 + 57 MoE 128E+1S Top-4, d_m=3072), 428B/23B</text>
+  <text x="294" y="444" text-anchor="middle" font-size="11" fill="#4C1D95">• 激活与限幅: swigluoai (α=1.702, SwiGLU limit=7.0), QAT 适配 NVFP4/MXFP8</text>
+  <text x="294" y="464" text-anchor="middle" font-size="11" fill="#4C1D95">• M3 配备 7×MTP；M3.1-Flash 切换 DSpark 草稿头 + θ=10M (提速 3× / 降本 70%)</text>
+  <text x="294" y="486" text-anchor="middle" font-size="11" font-weight="600" fill="#5B21B6">• 原生多模态 ViT 从第 1 步联合训练 (Text + Image + Video 直通 1M 上下文)</text>
+  <text x="294" y="512" text-anchor="middle" font-size="11" fill="#0E7490">BF16 KV Cache: 120.00 KiB/tok (60L×2×4×128×2B) — 1M 下稀疏只读 Top-2048 块</text>
+
+  <!-- Right: GPU Kernel Engineering -->
+  <rect x="584" y="78" width="512" height="480" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="840" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="#1E293B">MSA 软硬件协同三大 Kernel 加速技术 (§4)</text>
+
+  <rect x="608" y="128" width="464" height="114" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="626" y="150" font-size="12.5" font-weight="700" fill="#166534">1. Exp-Free TopK 筛选 + Per-Thread 寄存器排序</text>
+  <text x="626" y="172" font-size="11" fill="#14532D">• 面向小 k 场景（k=16）：由于单块内部仅取 Max 且排序单调不变，</text>
+  <text x="626" y="190" font-size="11" fill="#14532D">  直接跳过繁重指数 Softmax 运算，全程只算点积后做块内最大值归约；</text>
+  <text x="626" y="208" font-size="11" fill="#14532D">• 直接利用线程私有寄存器维持 k=16 堆选，规避共享内存争用与全局同步。</text>
+
+  <rect x="608" y="258" width="464" height="136" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.6"/>
+  <text x="626" y="280" font-size="12.5" font-weight="700" fill="#0E7490">2. KV-Outer 稀疏布局 + 预调度 Tile 拼接</text>
+  <text x="626" y="302" font-size="11" fill="#155E75">• 问题: 不同 Query 选中的热门 KV 块高度偏斜，传统 Q-Outer 读取极碎；</text>
+  <text x="626" y="320" font-size="11" fill="#155E75">• MSA 反转为 KV-Outer 顺序：由被选中的 KV 块反向聚集 (Gather) 并</text>
+  <text x="626" y="338" font-size="11" fill="#155E75">  拼接对应所有 Query 向量凑满 Tensor Core MMA 瓦片！</text>
+  <text x="840" y="358" text-anchor="middle" font-size="11" font-weight="600" fill="#0E7490">采用预调度分块与两阶段 Combine 彻底消除原子写竞争</text>
+
+  <rect x="608" y="410" width="464" height="128" rx="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="626" y="432" font-size="12.5" font-weight="700" fill="#991B1B">3. 前向融合 LSE 的稀疏 KL Loss 与 1M 实测加速度</text>
+  <text x="626" y="454" font-size="11" fill="#7F1D1D">• 训练期直接在 Sparse Attention 前向中顺带融合计算 LogSumExp (LSE)，</text>
+  <text x="626" y="472" font-size="11" fill="#7F1D1D">  反向引入持久化负载均衡调度；109B 消融 3T tokens 上达成与 GQA 持平精度；</text>
+  <text x="626" y="494" font-size="11" font-weight="700" fill="#991B1B">• 1M 上下文实测 (H800): 算力降 28.4×, Prefill 加速 14.2×, Decode 加速 7.6×</text>
+  <text x="626" y="514" font-size="11" fill="#7F1D1D">  相对 M2 62L 全 GQA，M3 在 1M 下综合推理算力仅 1/20 (9×/15× 提速)</text>
+
+  <text x="560" y="590" text-anchor="middle" font-size="11" fill="#64748B">资料来源: MiniMax Sparse Attention (arXiv:2606.13392)、MiniMax-M3 &amp; M3.1-Flash 官方 config.json | 检索日期: 2026-12-03</text>
+
+  <defs>
+    <marker id="ams-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#EA580C"/></marker>
+  </defs>
+</svg>

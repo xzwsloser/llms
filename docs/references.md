@@ -40,6 +40,10 @@
 - **Kimi k1.5 (arXiv:2501.12599)**: https://arxiv.org/abs/2501.12599
 - **Kimi K2 (arXiv:2507.20534)**: https://arxiv.org/abs/2507.20534
 - **Kimi Linear (arXiv:2510.26692)**: https://arxiv.org/abs/2510.26692
+- **Kimi K2.5 (arXiv:2602.02276)**: https://arxiv.org/abs/2602.02276
+- **Attention Residuals / AttnRes (arXiv:2603.15031)**: https://arxiv.org/abs/2603.15031
+- **Kimi-K3 (arXiv:2607.24653)**: https://arxiv.org/abs/2607.24653
+- **Kimi-K3.1-Pro**: https://huggingface.co/moonshotai/Kimi-K3.1-Pro
 
 ## 5. MiniMax
 - **Official Site**: https://www.minimax.io/
@@ -47,6 +51,9 @@
 - **Hugging Face**: https://huggingface.co/MiniMaxAI
 - **MiniMax-01 (arXiv:2501.08313)**: https://arxiv.org/abs/2501.08313
 - **MiniMax-M1 (arXiv:2506.13585)**: https://arxiv.org/abs/2506.13585
+- **MiniMax-M2 / Forge (arXiv:2605.26494)**: https://arxiv.org/abs/2605.26494
+- **MSA / Memory Sparse Attention (arXiv:2606.13392)**: https://arxiv.org/abs/2606.13392
+- **MiniMax-M3 & M3.1-Flash**: https://huggingface.co/MiniMaxAI/MiniMax-M3-VL / https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash
 
 ## 6. GPT (OpenAI)
 - **Research & News**: https://openai.com/research/ | https://deploymentsafety.openai.com/

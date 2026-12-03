@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" width="1120" height="600" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1120" height="600" fill="#FFFFFF"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">Kimi (月之暗面) 家族技术演进图 (2025.01 – 2026.11)</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">长程推理 RL (k1.5) → 1T MuonClip (K2) → 3:1 KDA 线性化 (Kimi Linear) → 多模态蜂群 (K2.5/2.7) → 2.8T K3 / K3.1-Pro</text>
+
+  <line x1="60" y1="108" x2="1060" y2="108" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- 1: k1.5 -->
+  <circle cx="110" cy="108" r="9" fill="#0891B2"/>
+  <text x="110" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#0E7490">2025.01</text>
+  <rect x="28" y="130" width="164" height="226" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="110" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#0E7490">Kimi k1.5 (+Moonlight)</text>
+  <text x="110" y="176" text-anchor="middle" font-size="11" fill="#155E75">128K Long-CoT RL</text>
+  <text x="110" y="196" text-anchor="middle" font-size="11" fill="#155E75">无 MCTS / 无 PRM</text>
+  <text x="110" y="216" text-anchor="middle" font-size="11" fill="#155E75">在线镜像下降 OMD +</text>
+  <text x="110" y="234" text-anchor="middle" font-size="11" fill="#155E75">Length Penalty</text>
+  <text x="110" y="254" text-anchor="middle" font-size="11" fill="#155E75">Partial Rollouts &amp;</text>
+  <text x="110" y="272" text-anchor="middle" font-size="11" fill="#155E75">Long2short 蒸馏压缩</text>
+  <text x="110" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#155E75">Moonlight 16B 验 Muon</text>
+
+  <!-- 2: Kimi K2 -->
+  <circle cx="300" cy="108" r="9" fill="#EA580C"/>
+  <text x="300" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">2025.07 / 11</text>
+  <rect x="208" y="130" width="184" height="226" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="300" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#9A3412">Kimi K2 &amp; K2-Thinking</text>
+  <text x="300" y="176" text-anchor="middle" font-size="11" fill="#7C2D12">1.04T / 32.6B Active</text>
+  <text x="300" y="196" text-anchor="middle" font-size="11" fill="#7C2D12">384E/8A (Sparsity=48)</text>
+  <text x="300" y="216" text-anchor="middle" font-size="11" fill="#7C2D12">64H MLA (减半省算力)</text>
+  <text x="300" y="236" text-anchor="middle" font-size="11" fill="#7C2D12">MuonClip + 逐头 QK-Clip</text>
+  <text x="300" y="256" text-anchor="middle" font-size="11" fill="#7C2D12">15.5T 语料 (含知识改写)</text>
+  <text x="300" y="276" text-anchor="middle" font-size="11" fill="#7C2D12">Thinking 扩展 256K+QAT</text>
+  <text x="300" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#9A3412">KV: 68.62 KiB / tok</text>
+
+  <!-- 3: Kimi Linear -->
+  <circle cx="495" cy="108" r="9" fill="#2563EB"/>
+  <text x="495" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">2025.10</text>
+  <rect x="408" y="130" width="174" height="226" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="495" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#1D4ED8">Kimi Linear (48B-A3B)</text>
+  <text x="495" y="176" text-anchor="middle" font-size="11" fill="#1E3A8A">27L (20 KDA + 7 MLA)</text>
+  <text x="495" y="196" text-anchor="middle" font-size="11" fill="#1E3A8A">细粒度通道遗忘门 Diag(α_t)</text>
+  <text x="495" y="216" text-anchor="middle" font-size="11" fill="#1E3A8A">特化 DPLR 提速 100%</text>
+  <text x="495" y="236" text-anchor="middle" font-size="11" fill="#1E3A8A">NoPE MLA (3:1 黄金配比)</text>
+  <text x="495" y="256" text-anchor="middle" font-size="11" fill="#1E3A8A">首次跨全场景超越全 MLA</text>
+  <text x="495" y="276" text-anchor="middle" font-size="11" fill="#1E3A8A">1M TPOT 快 6.3×，KV 省75%</text>
+  <text x="495" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#1D4ED8">KV: 7.0 KiB + 20 MiB</text>
+
+  <!-- 4: Kimi K2.5 / 2.6 / 2.7-Code -->
+  <circle cx="690" cy="108" r="9" fill="#16A34A"/>
+  <text x="690" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">2026.01–06</text>
+  <rect x="598" y="130" width="184" height="226" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="690" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">K2.5 / K2.6 / K2.7-Code</text>
+  <text x="690" y="176" text-anchor="middle" font-size="11" fill="#14532D">1T / 32B + MoonViT 400M</text>
+  <text x="690" y="196" text-anchor="middle" font-size="11" fill="#14532D">K2.5: 15T 图文继续预训练</text>
+  <text x="690" y="216" text-anchor="middle" font-size="11" fill="#14532D">Agent Swarm 并行蜂群调度</text>
+  <text x="690" y="236" text-anchor="middle" font-size="11" fill="#14532D">K2.6: 扩至 300 代理 4000 步</text>
+  <text x="690" y="256" text-anchor="middle" font-size="11" fill="#14532D">K2.7-Code: 降思考 Token 30%</text>
+  <text x="690" y="276" text-anchor="middle" font-size="11" fill="#14532D">原生 INT4 / 256K 上下文</text>
+  <text x="690" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">同底座全栈多模态演进</text>
+
+  <!-- 5: Kimi K3 & K3.1-Pro -->
+  <circle cx="930" cy="108" r="9" fill="#7C3AED"/>
+  <text x="930" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">2026.07 – 2026.11</text>
+  <rect x="798" y="130" width="294" height="226" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="945" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">Kimi K3 &amp; K3.1-Pro (2.8T / 104B)</text>
+  <text x="945" y="176" text-anchor="middle" font-size="11" fill="#4C1D95">93L (69 KDA + 24 Gated MLA / K3.1 升级 DSA)</text>
+  <text x="945" y="196" text-anchor="middle" font-size="11" fill="#4C1D95">Block AttnRes (12L/块, 1.25×算力收益)</text>
+  <text x="945" y="216" text-anchor="middle" font-size="11" fill="#4C1D95">Stable LatentMoE (896E/16A + l=3584 + SiTU-GLU)</text>
+  <text x="945" y="236" text-anchor="middle" font-size="11" fill="#4C1D95">Quantile Balancing + Per-Head Muon + MoonViT-V2</text>
+  <text x="945" y="256" text-anchor="middle" font-size="11" fill="#4C1D95">9 专家 MOPD + EAGLE-3 MTP + MXFP4/8 QAT</text>
+  <text x="945" y="276" text-anchor="middle" font-size="11" fill="#4C1D95">MoonEP 完美负载均衡 + 1M 原生上下文</text>
+  <text x="945" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">2.5× 综合缩放效率 · 3T 级开源新纪元</text>
+
+  <!-- Bottom Summary Strip -->
+  <rect x="28" y="378" width="1064" height="170" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="48" y="404" font-size="14" font-weight="700" fill="#1E293B">月之暗面四大工程与算法基因</text>
+  <text x="48" y="428" font-size="12" fill="#334155">1. 算法-硬件联合设计：KDA 特化 DPLR、下界衰减对齐 Tensor Core、Per-Head Muon、LatentMoE 与 MoonEP 动态冗余专家零同步调度。</text>
+  <text x="48" y="452" font-size="12" fill="#334155">2. Muon 优化器生态引领：从 Moonlight 系统验证一致 RMS 缩放，到 K2 提出逐头 QK-Clip，再到 K3 升级 Per-Head Muon 与 P2P 正交通信。</text>
+  <text x="48" y="476" font-size="12" fill="#334155">3. 三维信息流统一扩增（K3）：时间维 KDA+Gated MLA/DSA (NoPE 1M)、深度维 Block AttnRes、宽度维 Stable LatentMoE (Sparsity=56)。</text>
+  <text x="48" y="500" font-size="12" fill="#334155">4. 极简可扩展 RL 底座：从 k1.5 抛弃 MCTS/PRM 与 Partial Rollouts，到 K2 Checkpoint Engine，到 K3 9 专家 MOPD + Reasoning Effort 控制。</text>
+
+  <text x="560" y="578" text-anchor="middle" font-size="11" fill="#64748B">资料来源: Kimi k1.5 / K2 / Kimi Linear / AttnRes / Kimi K3 arXiv 论文、K2.5–K3.1-Pro 官方 HF 仓库 | 检索日期: 2026-12-03</text>
+</svg>

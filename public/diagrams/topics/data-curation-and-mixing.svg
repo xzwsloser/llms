@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="474" viewBox="0 0 1000 474" role="img" aria-labelledby="title desc">
+  <title id="title">大模型预训练数据工程</title>
+  <desc id="desc">资料经过抽取、去重和评分，部分文本分块改写并校验，随后按领域和阶段采样并装箱训练。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="472" rx="20" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <g font-family="system-ui, 'Noto Sans CJK SC', sans-serif" fill="#0F172A">
+    <text x="44" y="57" font-size="26" font-weight="700">从原始来源到分阶段训练</text>
+    <path d="M44 76H956" stroke="#CBD5E1"/>
+    <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <path d="M318 161H354"/>
+      <path d="M638 161H674"/>
+      <path d="M820 218V260"/>
+      <path d="M682 326H646"/>
+      <path d="M362 326H326"/>
+      <path d="M684 201H659V244H500V260" stroke-dasharray="5 5"/>
+    </g>
+    <rect x="44" y="105" width="272" height="112" rx="12" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+    <text x="61" y="139" font-size="18" font-weight="700">来源登记与正文抽取</text>
+    <text x="61" y="167" font-size="14" fill="#334155">记录快照、长度与来源</text>
+    <text x="61" y="193" font-size="14" font-weight="600" fill="#475569">文档清单 [N]</text>
+    <rect x="364" y="105" width="272" height="112" rx="12" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+    <text x="381" y="139" font-size="18" font-weight="700">精确去重与 MinHash</text>
+    <text x="381" y="167" font-size="14" fill="#334155">分带召回 → 相似度复核</text>
+    <text x="381" y="193" font-size="14" font-weight="600" fill="#0891B2">签名 [N, b, r]</text>
+    <rect x="684" y="105" width="272" height="112" rx="12" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+    <text x="701" y="139" font-size="18" font-weight="700">分类器评分与去污染</text>
+    <text x="701" y="167" font-size="14" fill="#334155">分域筛选，记录保留率</text>
+    <text x="701" y="193" font-size="14" font-weight="600" fill="#EA580C">分数 [N]</text>
+    <rect x="684" y="270" width="272" height="112" rx="12" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+    <text x="701" y="304" font-size="18" font-weight="700">分块改写与保真校验</text>
+    <text x="701" y="332" font-size="14" fill="#334155">按需改写，沿用来源关系</text>
+    <text x="701" y="358" font-size="14" font-weight="600" fill="#EA580C">候选块 [N_c]</text>
+    <rect x="364" y="270" width="272" height="112" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+    <text x="381" y="304" font-size="18" font-weight="700">领域配比与分阶段排程</text>
+    <text x="381" y="332" font-size="14" fill="#334155">参考 / 代理模型与预算</text>
+    <text x="381" y="358" font-size="14" font-weight="600" fill="#7C3AED">阶段权重 [H, K]</text>
+    <rect x="44" y="270" width="272" height="112" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+    <text x="61" y="304" font-size="18" font-weight="700">装箱与上下文扩展</text>
+    <text x="61" y="332" font-size="14" fill="#334155">采样、边界掩码与训练</text>
+    <text x="61" y="358" font-size="14" font-weight="600" fill="#2563EB">token ID [B, L]</text>
+    <path d="M44 409H956" stroke="#CBD5E1"/>
+    <text x="44" y="439" font-size="14" fill="#475569">资料来源  FineWeb §3–4 · DoReMi §2 · Kimi K2 §2.2 · GLM-5 §2.3</text>
+    <text x="956" y="439" text-anchor="end" font-size="14" fill="#475569">虚线表示无需改写时的路径</text>
+  </g>
+</svg>
