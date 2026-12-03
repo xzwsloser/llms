@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 700" role="img" aria-labelledby="gpt-evo-title gpt-evo-desc">
+  <title id="gpt-evo-title">OpenAI GPT 系列模型技术演进全景图 (GPT-1 至 GPT-6.2 &amp; gpt-oss)</title>
+  <desc id="gpt-evo-desc">按时间顺序展示 OpenAI 从 GPT-1/2/3、InstructGPT、GPT-4/4o/4.5、o1/o3 推理线、gpt-oss 开源 MoE、GPT-5 路由统一体到 GPT-6 Astra/6.2 的架构、对齐范式与风险评估演进。</desc>
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 22px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .sub { font: 400 13px system-ui, -apple-system, sans-serif; fill: #475569; }
+      .yr { font: 700 12px system-ui, -apple-system, sans-serif; fill: #64748B; }
+      .hd { font: 700 14px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .bd { font: 400 11.5px system-ui, -apple-system, sans-serif; fill: #1E293B; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, monospace; fill: #334155; }
+      .closed { font: 600 11px system-ui, -apple-system, sans-serif; fill: #991B1B; }
+      .box-attn { fill: #DBEAFE; stroke: #2563EB; stroke-width: 2; rx: 10; }
+      .box-mlp { fill: #DCFCE7; stroke: #16A34A; stroke-width: 2; rx: 10; }
+      .box-moe { fill: #EDE9FE; stroke: #7C3AED; stroke-width: 2; rx: 10; }
+      .box-router { fill: #FFEDD5; stroke: #EA580C; stroke-width: 2; rx: 10; }
+      .box-mem { fill: #CFFAFE; stroke: #0891B2; stroke-width: 2; rx: 10; }
+      .box-norm { fill: #F1F5F9; stroke: #475569; stroke-width: 2; rx: 10; }
+      .box-gpu { fill: #FEE2E2; stroke: #DC2626; stroke-width: 2; rx: 10; }
+      .arrow { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#arr); }
+      .arrow-dash { stroke: #EA580C; stroke-width: 2; stroke-dasharray: 5,4; fill: none; marker-end: url(#arr-o); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+    </marker>
+  </defs>
+
+  <rect width="1180" height="700" class="bg"/>
+  <text x="32" y="38" class="title">OpenAI GPT 系列技术演进：Scaling 范式、原生多模态、测试时推理与开源回归</text>
+  <text x="32" y="60" class="sub">统计口径：严格区分开源/早期已披露规格 (GPT-1~3 / gpt-oss) 与闭源未披露架构/参数 (标记未公开，依据 System Cards 至 2026-12-03)</text>
+
+  <!-- Row 1: Pretraining Scaling & Alignment Foundation (2018-2023) -->
+  <text x="32" y="92" class="yr">第一阶段：无监督预训练 Scaling 与 RLHF 对齐奠基 (2018 – 2023)</text>
+
+  <rect x="32" y="104" width="215" height="122" class="box-attn"/>
+  <text x="46" y="128" class="hd">GPT-1 / GPT-2 (2018–2019)</text>
+  <text x="46" y="148" class="mono">117M (12L) → 1.5B (48L, H=1600)</text>
+  <text x="46" y="168" class="bd">• Decoder-Only 自回归 + Byte BPE</text>
+  <text x="46" y="186" class="bd">• GPT-2 引入 Pre-LN 残差稳定化</text>
+  <text x="46" y="204" class="bd">• 零样本多任务迁移实证</text>
+
+  <line x1="247" y1="165" x2="274" y2="165" class="arrow"/>
+
+  <rect x="276" y="104" width="225" height="122" class="box-mlp"/>
+  <text x="290" y="128" class="hd">GPT-3 (2020.05)</text>
+  <text x="290" y="148" class="mono">175B Dense (96L, H=12288, 96H)</text>
+  <text x="290" y="168" class="bd">• 交替 Dense / Locally Banded Sparse</text>
+  <text x="290" y="186" class="bd">• 300B Tokens 语料 | 2048 上下文</text>
+  <text x="290" y="204" class="bd">• 揭示 In-Context Learning 涌现</text>
+
+  <line x1="501" y1="165" x2="528" y2="165" class="arrow"/>
+
+  <rect x="530" y="104" width="235" height="122" class="box-router"/>
+  <text x="544" y="128" class="hd">InstructGPT (2022.03)</text>
+  <text x="544" y="148" class="mono">1.3B / 6B / 175B + RLHF PPO</text>
+  <text x="544" y="168" class="bd">• 三步法：SFT → Bradley-Terry RM</text>
+  <text x="544" y="186" class="bd">• PPO-ptx 混入预训练损失防遗忘</text>
+  <text x="544" y="204" class="bd">• 1.3B 对齐模型人类偏好超 175B 基座</text>
+
+  <line x1="765" y1="165" x2="792" y2="165" class="arrow"/>
+
+  <rect x="794" y="104" width="354" height="122" class="box-moe"/>
+  <text x="808" y="128" class="hd">GPT-4 (2023.03) → GPT-4o (2024.05)</text>
+  <text x="808" y="148" class="closed">架构 / 参数 / 训练数据量：官方均未公开</text>
+  <text x="808" y="168" class="bd">• GPT-4：可预测 Scaling (10,000× 小模型预测)</text>
+  <text x="808" y="186" class="bd">• GPT-4o：单端到端模型原生 Text/Vision/Audio</text>
+  <text x="808" y="204" class="bd">• 词表升级 cl100k → o200k (多语压缩显著提升)</text>
+
+  <!-- Row 2: Two Divergent Axes -> Reasoning RL & Unsupervised Scale + Open Weight (2024-2025) -->
+  <text x="32" y="264" class="yr">第二阶段：测试时推理 RL、无监督规模拓展与开放权重回归 (2024.09 – 2025.08)</text>
+
+  <rect x="32" y="276" width="285" height="140" class="box-mem"/>
+  <text x="46" y="300" class="hd">GPT-4.5 "Orion" (2025.02)</text>
+  <text x="46" y="320" class="closed">参数量与具体结构：未公开 (非推理模型)</text>
+  <text x="46" y="340" class="bd">• 验证无监督预训练 Scaling 仍在延续</text>
+  <text x="46" y="358" class="bd">• 重点提升世界知识广度、写作直觉与低幻觉</text>
+  <text x="46" y="376" class="bd">• 作为高计算无 CoT 预训练探索支线</text>
+  <text x="46" y="394" class="mono">定位：高知识密度非思考模型标杆</text>
+
+  <path d="M 970 226 L 970 250 L 535 250 L 535 276" class="arrow"/>
+
+  <rect x="350" y="276" width="380" height="140" class="box-gpu"/>
+  <text x="364" y="300" class="hd">OpenAI o1 (2024.09/12) → o3 / o4-mini (2025.04)</text>
+  <text x="364" y="320" class="closed">参数规模与详细结构：未公开</text>
+  <text x="364" y="340" class="bd">• 大规模 CoT 强化学习：训练算力 + 测试时推理双 Scaling</text>
+  <text x="364" y="358" class="bd">• o3 原生工具调用 (搜索/Python/文件/图像推理)</text>
+  <text x="364" y="376" class="bd">• Deliberative Alignment：推理链内显式对照安全策略</text>
+  <text x="364" y="394" class="mono">Preparedness v2：首次系统评估 Agentic 工具与生物/网络门槛</text>
+
+  <line x1="730" y1="346" x2="762" y2="346" class="arrow-dash"/>
+
+  <rect x="764" y="276" width="384" height="140" class="box-moe"/>
+  <text x="778" y="300" class="hd">gpt-oss-120b / 20b (2025.08 · Apache 2.0)</text>
+  <text x="778" y="320" class="mono">116.83B/5.13B Act (36L) · 20.91B/3.61B Act (24L)</text>
+  <text x="778" y="340" class="bd">• 继承 GPT-3 交替 SWA-128 / Full GQA-8 + YaRN 131K</text>
+  <text x="778" y="358" class="bd">• Attention Sink 偏置 + 截断 SwiGLU (limit=7, α=1.702)</text>
+  <text x="778" y="376" class="bd">• 128E/32E Top-4 MoE + MXFP4 (60.8GiB 单卡80G)</text>
+  <text x="778" y="394" class="mono">CoT RL + Harmony 格式 + Variable Effort (low/med/high)</text>
+
+  <!-- Row 3: Unified GPT-5 Routing System to GPT-6 Critical Capabilities (2025.08 - 2026.12) -->
+  <text x="32" y="454" class="yr">第三阶段：双轨融合路由、三档算力谱系与 Critical 级能力治理 (2025.08 – 2026.12)</text>
+
+  <rect x="32" y="466" width="365" height="148" class="box-router"/>
+  <text x="46" y="490" class="hd">GPT-5 (2025.08) → 5.1 / 5.2 / 5.3-Codex / 5.4 / 5.5</text>
+  <text x="46" y="510" class="closed">底层权重与结构：未公开</text>
+  <text x="46" y="530" class="bd">• 统一系统：gpt-5-main + gpt-5-thinking + 实时路由器</text>
+  <text x="46" y="548" class="bd">• 安全训练由二元硬拒绝转为 Safe-Completions</text>
+  <text x="46" y="566" class="bd">• 5.3-Codex (2026.02) / 5.4 Thinking 触发网安 High 预设防护</text>
+  <text x="46" y="584" class="bd">• 5.5 (2026.04) 强化多工具协同与少提示自主长程执行</text>
+
+  <line x1="397" y1="540" x2="427" y2="540" class="arrow"/>
+
+  <rect x="429" y="466" width="320" height="148" class="box-norm"/>
+  <text x="443" y="490" class="hd">GPT-5.6 家族 (2026.07)</text>
+  <text x="443" y="510" class="closed">底层参数与结构：未公开</text>
+  <text x="443" y="530" class="bd">• 三档命名落地：Sol (旗舰) / Terra / Luna</text>
+  <text x="443" y="548" class="bd">• 2026.08 起提供推理 Effort 滑动调节器</text>
+  <text x="443" y="566" class="bd">• 全系按网安 &amp; 生化 High 能力部署防护</text>
+  <text x="443" y="584" class="bd">• 引入内部 Codex 流量重采样防对齐漂移评估</text>
+
+  <line x1="749" y1="540" x2="779" y2="540" class="arrow"/>
+
+  <rect x="781" y="466" width="367" height="148" class="box-gpu"/>
+  <text x="795" y="490" class="hd">GPT-6 Astra (2026.09) → 6.1 Sol / 6.2 (2026.11)</text>
+  <text x="795" y="510" class="closed">底层参数与结构：未公开 (闭源旗舰)</text>
+  <text x="795" y="530" class="bd">• 6 Astra 首次突破 Preparedness 网安 Critical 阈值</text>
+  <text x="795" y="548" class="bd">• 6.1 Sol / Terra 向下普及旗舰能力与成本平衡</text>
+  <text x="795" y="566" class="bd">• 6 Cyber 专攻授权漏洞挖掘/验证，抑制过度拒绝</text>
+  <text x="795" y="584" class="bd">• 6.2 (2026.11) 强化对抗越狱、AI 自我改进评估与蒸馏防护</text>
+
+  <!-- Cross-row connection arrows -->
+  <path d="M 175 416 L 175 466" class="arrow"/>
+  <path d="M 540 416 L 540 442 L 260 442 L 260 466" class="arrow"/>
+
+  <!-- Legend / Source footer -->
+  <rect x="32" y="632" width="1116" height="48" class="box-norm"/>
+  <text x="48" y="652" class="hd">颜色图例 &amp; 资料来源（检索日期：2026-12-03）</text>
+  <text x="48" y="670" class="bd">蓝=注意力/基础架构 · 绿=大规模预训练 · 橙=RLHF/路由统一 · 紫=多模态/开源MoE · 青=无监督扩展 · 红=推理RL/Critical风险 · 灰=闭源谱系/未公开规格</text>
+</svg>

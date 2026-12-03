@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="920" viewBox="0 0 1200 920" role="img" aria-labelledby="title desc">
+  <title id="title">gpt-oss 120B 与 20B 架构</title>
+  <desc id="desc">从 Harmony token 到全词表 logits 的主干，以及交替注意力、Sink、Clamped-SwiGLU 和 MXFP4 MoE 的张量流。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, "Noto Sans CJK SC", sans-serif; fill: #0f172a; }
+      .title { font-size: 34px; font-weight: 750; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .label { font-size: 16px; font-weight: 650; }
+      .note { font-size: 14px; fill: #334155; }
+      .panel { fill: #fff; stroke: #cbd5e1; }
+      .node { stroke-width: 1.5; }
+      .attn { fill: #DBEAFE; stroke: #2563EB; }
+      .ffn { fill: #DCFCE7; stroke: #16A34A; }
+      .moe { fill: #EDE9FE; stroke: #7C3AED; }
+      .router { fill: #FFEDD5; stroke: #EA580C; }
+      .memory { fill: #CFFAFE; stroke: #0891B2; }
+      .norm { fill: #F1F5F9; stroke: #475569; }
+      .gpu { fill: #FEE2E2; stroke: #DC2626; }
+      .flow { fill: none; stroke: #475569; stroke-width: 1.5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1200" height="920" fill="#f8fafc"/>
+  <text x="36" y="57" class="title">gpt-oss 120B / 20B</text>
+  <text x="37" y="87" class="note">36 / 24 层 · H = I = 2880 · GQA 64 Q / 8 KV · 128 / 32 专家，Top-4</text>
+
+  <rect class="panel" x="32" y="110" width="1136" height="205" rx="14"/>
+  <text x="54" y="144" class="heading">自回归 Transformer 主干</text>
+  <g text-anchor="middle">
+    <rect class="node norm" x="54" y="174" width="175" height="69" rx="9"/>
+    <text x="142" y="201" class="label">Harmony token IDs</text>
+    <text x="142" y="223" class="note">[B, L]</text>
+    <path class="flow" d="M229 209H253"/>
+    <rect class="node memory" x="255" y="174" width="158" height="69" rx="9"/>
+    <text x="334" y="201" class="label">Embedding</text>
+    <text x="334" y="223" class="note">[B, L, 2880]</text>
+    <path class="flow" d="M413 209H437"/>
+    <rect class="node attn" x="439" y="174" width="214" height="69" rx="9"/>
+    <text x="546" y="201" class="label">RMSNorm → Attention</text>
+    <text x="546" y="223" class="note">加残差 · [B, L, 2880]</text>
+    <path class="flow" d="M653 209H677"/>
+    <rect class="node moe" x="679" y="174" width="193" height="69" rx="9"/>
+    <text x="775" y="201" class="label">RMSNorm → MoE</text>
+    <text x="775" y="223" class="note">加残差 · [B, L, 2880]</text>
+    <path class="flow" d="M872 209H897"/>
+    <rect class="node norm" x="899" y="174" width="246" height="69" rx="9"/>
+    <text x="1022" y="201" class="label">RMSNorm → Unembedding</text>
+    <text x="1022" y="223" class="note">logits [B, L, 201088]</text>
+    <path class="flow" d="M775 244V283H546V246"/>
+    <rect x="598" y="270" width="125" height="24" fill="#fff"/>
+    <text x="660" y="287" class="note">重复 36 / 24 层</text>
+  </g>
+
+  <rect class="panel" x="32" y="335" width="550" height="514" rx="14"/>
+  <text x="54" y="370" class="heading">GQA、交替 SWA / Full 与 Attention Sink</text>
+  <rect class="node attn" x="55" y="397" width="504" height="70" rx="9"/>
+  <text x="72" y="424" class="label">带偏置 QKV 投影 → Q、K 应用 YaRN</text>
+  <text x="72" y="449" class="note">Q [B, L, 8, 8, 64]；K / V 各 [B, L, 8, 64]</text>
+  <path class="flow" d="M307 467V485"/>
+  <rect class="node attn" x="55" y="487" width="504" height="96" rx="9"/>
+  <text x="72" y="514" class="label">缩放点积 + 每层因果掩码</text>
+  <text x="72" y="540" class="note">偶数层 SWA：当前 token 与此前最多 127 个</text>
+  <text x="72" y="562" class="note">奇数层 Full：可见全部历史，最大上下文 131,072</text>
+  <path class="flow" d="M307 583V601"/>
+  <rect class="node attn" x="55" y="603" width="504" height="91" rx="9"/>
+  <text x="72" y="631" class="label">拼接每头可学习 Sink [64] → Softmax</text>
+  <text x="72" y="655" class="note">Sink 概率不乘 V，真实 token 的概率和可低于 1</text>
+  <text x="72" y="678" class="note">合并 64 个头 [B, L, 4096] → 输出 [B, L, 2880]</text>
+  <rect class="node memory" x="55" y="719" width="504" height="102" rx="9"/>
+  <text x="72" y="748" class="label">BF16 KV Cache（每层 K、V 各 [B, nₖᵥ, 8, 64]）</text>
+  <text x="72" y="777" class="note">Full 保留 n 个位置；SWA 保留 min(n, 128) 个位置</text>
+  <text x="72" y="801" class="note">每层每位置 2 KiB；Sink 无 KV 槽位</text>
+
+  <rect class="panel" x="602" y="335" width="566" height="514" rx="14"/>
+  <text x="624" y="370" class="heading">Top-4 MXFP4 MoE 与 Clamped-SwiGLU</text>
+  <rect class="node router" x="624" y="397" width="521" height="70" rx="9"/>
+  <text x="641" y="424" class="label">带偏置 Router → Top-4 → Softmax</text>
+  <text x="641" y="449" class="note">输入 [T, 2880] → logits [T, E] → 索引和权重各 [T, 4]</text>
+  <path class="flow" d="M885 467V485"/>
+  <rect class="node ffn" x="624" y="487" width="521" height="96" rx="9"/>
+  <text x="641" y="514" class="label">聚集 → 第一投影 → Clamped-SwiGLU</text>
+  <text x="641" y="540" class="note">交错 gate / up [T, 4, 5760] → 激活 [T, 4, 2880]</text>
+  <text x="641" y="562" class="note">gate 仅截上界 7；up 截到 [−7, 7] 后加 1；α = 1.702</text>
+  <path class="flow" d="M885 583V601"/>
+  <rect class="node moe" x="624" y="603" width="521" height="91" rx="9"/>
+  <text x="641" y="631" class="label">第二投影 → 按路由权重散射归并</text>
+  <text x="641" y="655" class="note">[T, 4, 2880] → [T, 2880]，T = B × L</text>
+  <text x="641" y="678" class="note">两级专家矩阵：每 32 个 FP4 元素共享 8-bit scale</text>
+  <rect class="node gpu" x="624" y="719" width="521" height="102" rx="9"/>
+  <text x="641" y="748" class="label">参考实现的执行路径</text>
+  <text x="641" y="777" class="note">Triton：分组矩阵乘法，可融合第一投影和激活</text>
+  <text x="641" y="801" class="note">PyTorch 多 rank：按中间维切分，第二投影部分和 AllReduce</text>
+  <text x="36" y="886" class="note">来源：OpenAI Model Card §2.1–2.2、两模型配置与官方 model.py / moe.py · 2026-12-03</text>
+</svg>

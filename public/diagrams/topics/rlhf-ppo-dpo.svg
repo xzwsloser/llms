@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="750" viewBox="0 0 1120 750" role="img" aria-labelledby="title desc">
+  <title id="title">从偏好标注到在线 PPO 与离线偏好优化</title>
+  <desc id="desc">偏好对可用于训练奖励模型，也可直接优化策略。在线 PPO 路径展示 Actor、Ref、Critic 的逐 token 张量和 RM 的序列标量如何进入优势估计。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#475569"/>
+    </marker>
+    <style>
+      text {font-family:system-ui,"Noto Sans CJK SC",sans-serif;fill:#0f172a}
+      .heading {font-size:26px;font-weight:700}
+      .section {font-size:18px;font-weight:700}
+      .label {font-size:16px;font-weight:650;text-anchor:middle}
+      .shape {font-size:14px;text-anchor:middle;fill:#334155}
+      .note {font-size:14px;fill:#475569}
+      .box {stroke-width:1.5}
+      .policy {fill:#DBEAFE;stroke:#2563EB}
+      .state {fill:#CFFAFE;stroke:#0891B2}
+      .score {fill:#DCFCE7;stroke:#16A34A}
+      .math {fill:#F1F5F9;stroke:#475569}
+      .flow {fill:none;stroke:#475569;stroke-width:1.7;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1120" height="750" rx="20" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="36" y="47" class="heading">从偏好标注到在线 PPO 与离线偏好优化</text>
+
+  <rect x="410" y="75" width="300" height="64" rx="10" class="box math"/>
+  <text x="560" y="101" class="label">同一提示下的胜负回答</text>
+  <text x="560" y="123" class="shape">回答 token [2P, T]</text>
+
+  <rect x="28" y="174" width="738" height="494" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="786" y="174" width="306" height="494" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="50" y="207" class="section">在线 RLHF / PPO</text>
+  <text x="808" y="207" class="section">离线偏好优化</text>
+
+  <path d="M477 139V156H137V230" class="flow"/>
+  <path d="M639 139V156H940V230" class="flow"/>
+  <rect x="52" y="230" width="170" height="62" rx="9" class="box score"/>
+  <text x="137" y="256" class="label">Bradley–Terry 损失</text>
+  <text x="137" y="278" class="shape">成对分差 [P]</text>
+  <rect x="270" y="230" width="440" height="62" rx="9" class="box policy"/>
+  <text x="490" y="256" class="label">Actor 旧策略采样并缓存动作 log-prob</text>
+  <text x="490" y="278" class="shape">回答 token 与旧 log-prob [B, T]</text>
+
+  <path d="M137 292V332" class="flow"/>
+  <path d="M490 292V310H173V332" class="flow"/>
+  <path d="M490 292V310H389V332" class="flow"/>
+  <path d="M490 292V310H610V332" class="flow"/>
+  <rect x="52" y="332" width="190" height="64" rx="9" class="box score"/>
+  <text x="147" y="359" class="label">冻结 RM</text>
+  <text x="147" y="382" class="shape">终止分数 [B]</text>
+  <rect x="294" y="332" width="190" height="64" rx="9" class="box state"/>
+  <text x="389" y="359" class="label">冻结 Ref</text>
+  <text x="389" y="382" class="shape">参考 log-prob [B, T]</text>
+  <rect x="515" y="332" width="190" height="64" rx="9" class="box score"/>
+  <text x="610" y="359" class="label">Critic</text>
+  <text x="610" y="382" class="shape">旧状态价值 [B, T]</text>
+
+  <path d="M147 396V433H228V451" class="flow"/>
+  <path d="M389 396V434H358V451" class="flow"/>
+  <path d="M710 261H738V422H426V451" class="flow"/>
+  <path d="M610 396V451" class="flow"/>
+  <rect x="156" y="451" width="295" height="68" rx="9" class="box math"/>
+  <text x="303" y="480" class="label">逐步 KL 惩罚与末端 RM 分数</text>
+  <text x="303" y="504" class="shape">奖励 [B, T]</text>
+  <path d="M451 485H501" class="flow"/>
+  <rect x="501" y="451" width="217" height="68" rx="9" class="box math"/>
+  <text x="610" y="480" class="label">GAE 反向递推</text>
+  <text x="610" y="504" class="shape">优势与回归目标 [B, T]</text>
+
+  <path d="M610 519V548H481V575" class="flow"/>
+  <path d="M738 422V547H690V575" class="flow"/>
+  <rect x="177" y="575" width="528" height="66" rx="9" class="box policy"/>
+  <text x="441" y="603" class="label">PPO 裁剪更新 Actor，价值回归更新 Critic</text>
+  <text x="441" y="627" class="shape">用旧 log-prob 构造新旧比值 [B, T]</text>
+
+  <rect x="807" y="230" width="264" height="78" rx="9" class="box policy"/>
+  <text x="939" y="259" class="label">策略前向与回答 mask</text>
+  <text x="939" y="283" class="shape">token log-prob [2P, T]</text>
+  <path d="M939 308V355" class="flow"/>
+  <rect x="807" y="355" width="264" height="83" rx="9" class="box math"/>
+  <text x="939" y="384" class="label">DPO：策略与参考的分差</text>
+  <text x="939" y="409" class="shape">策略和冻结参考各 [2P]</text>
+  <path d="M939 438V484" class="flow"/>
+  <rect x="807" y="484" width="264" height="76" rx="9" class="box policy"/>
+  <text x="939" y="513" class="label">成对损失更新策略</text>
+  <text x="939" y="538" class="shape">偏好 logit [P] → 标量损失</text>
+  <text x="810" y="601" class="note">SimPO / ORPO 采用各自的无参考目标。</text>
+  <text x="810" y="627" class="note">KTO 采用单条二元标签与参考模型。</text>
+
+  <text x="36" y="703" class="note">B：rollout 数　 T：回答 token 槽位数　 P：偏好对数</text>
+  <text x="36" y="727" class="note">来源：InstructGPT §3、PPO §3/§5、DPO §4、TRL v0.19.1。检索日期 2026-12-03。</text>
+</svg>

@@ -56,8 +56,13 @@
 - **MiniMax-M3 & M3.1-Flash**: https://huggingface.co/MiniMaxAI/MiniMax-M3-VL / https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash
 
 ## 6. GPT (OpenAI)
-- **Research & News**: https://openai.com/research/ | https://deploymentsafety.openai.com/
+- **Research & Deployment Safety Hub**: https://openai.com/research/ | https://deploymentsafety.openai.com/
+- **GPT-3 (arXiv:2005.14165)** & **InstructGPT (arXiv:2203.02155)**: https://arxiv.org/abs/2005.14165 | https://arxiv.org/abs/2203.02155
+- **GPT-4 (arXiv:2303.08774)** & **GPT-4o (arXiv:2410.21276)**: https://arxiv.org/abs/2303.08774 | https://arxiv.org/abs/2410.21276
+- **OpenAI o1 (arXiv:2412.16720)** & **Deliberative Alignment (arXiv:2412.16339)**: https://arxiv.org/abs/2412.16720 | https://arxiv.org/abs/2412.16339
+- **gpt-oss (arXiv:2508.10925 · Apache 2.0)**: https://arxiv.org/abs/2508.10925 | https://github.com/openai/gpt-oss
 - **Hugging Face (`gpt-oss`)**: https://huggingface.co/openai/gpt-oss-120b | https://huggingface.co/openai/gpt-oss-20b
+- **GPT-5 ~ GPT-6.2 System Cards**: https://deploymentsafety.openai.com/gpt-5 | https://deploymentsafety.openai.com/gpt-6-astra | https://deploymentsafety.openai.com/gpt-6-2-astra-sol
 
 ## 7. Llama (Meta)
 - **Official Site / GitHub**: https://ai.meta.com/ | https://github.com/meta-llama
