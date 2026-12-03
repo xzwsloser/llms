@@ -10,6 +10,8 @@ sidebar:
 
 ![MiniMax-01 / M1 混合架构与 Lightning Attention 分块机制](/llms/diagrams/minimax/minimax-01-lightning.svg)
 
+图 1。MiniMax-Text-01 的混合层序与 Lightning Attention 分块计算。与 [MiniMax-01 论文原图 3](https://arxiv.org/html/2501.08313v1#S2.F3) 对照，层数来自模型配置。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 模型概览：商用百亿级 MoE 率先跑通 1M–4M 线性混合架构

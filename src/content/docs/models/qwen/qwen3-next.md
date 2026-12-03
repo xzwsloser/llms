@@ -41,18 +41,23 @@ sidebar:
 
 ## 2. 模型架构
 
-![Qwen3-Next 与 Qwen3.5 3:1 GDN 混合架构图](/llms/diagrams/qwen/qwen3-next-hybrid.svg)
+![Qwen3-Next-80B-A3B 层序、注意力状态与 MoE 张量流](/llms/diagrams/qwen/qwen3-next-hybrid.svg)
 
-*图 1：3:1 周期性 Gated DeltaNet + Gated Attention 混合布局、GDN 擦除-写回状态递推、Zero-Centered RMSNorm 及高稀疏 512 专家 MoE 架构。资料来源：Qwen3-Next `config.json`、`README.md` 与 `arXiv:2608.30320 §2.1.1`（检索日期 `2026-12-03`）。*
+*图 1：3:1 周期性 Gated DeltaNet + Gated Attention 混合布局、GDN 擦除-写回状态递推、Zero-Centered RMSNorm 及高稀疏 512 专家 MoE 架构。依据 Qwen3-Next 官方模型卡与配置绘制，递推形式参见 Qwen3.8-Next 技术报告 §2.1.1（检索日期 `2026-12-03`）。 [官方模型卡的架构图](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct#model-overview) · [官方原始图片](https://qianwen-res.oss-accelerate.aliyuncs.com/Qwen3-Next/model_architecture.png)。*
 
 ### 2.1 3:1 混合注意力：Gated DeltaNet + Gated Attention
 
 1. **为什么不用纯线性注意力或纯 SWA？** 纯线性递归受限于固定大小状态矩阵无法精确按内容检索任意历史孤立 Token；而全注意力 KV Cache 呈 $\mathcal{O}(L)$ 线性膨胀。将 **`3` 层 Gated DeltaNet 与 `1` 层 Gated Attention** 按 `3:1` 周期交织（48 层中 36 层 GDN + 12 层全注意力），既让 75% 的层维持常数级解码访存，又在每 4 层保留一次全局直达检索汇聚能力。
 2. **Gated DeltaNet (GDN) 核心递推**：将每个注意力头视作快速权重键值联想记忆矩阵 $\mathbf{S}_t \in \mathbb{R}^{d_k \times d_v}$（`128×128`），先通过 `kernel=4` 短因果深度卷积注入局部偏置并对 $\mathbf{q}_t, \mathbf{k}_t$ 执行 **$\ell_2$ 归一化**（约束算子半径保稳定），再通过**衰减门** $\alpha_t \in (0,1)$ 与**写入门** $\beta_t \in (0,1)$ 执行擦除-写回递推（详见 `arXiv:2608.30320` 式 1–5）：
 
-$$
-\widetilde{\mathbf{S}}_{t-1} = \alpha_t \mathbf{S}_{t-1}, \qquad \mathbf{e}_t = \mathbf{v}_t - \widetilde{\mathbf{S}}_{t-1}^{\top}\mathbf{k}_t, \qquad \mathbf{S}_t = \widetilde{\mathbf{S}}_{t-1} + \beta_t \mathbf{k}_t \mathbf{e}_t^{\top}, \qquad \mathbf{y}_t = \mathbf{S}_t^{\top}\mathbf{q}_t
-$$
+   $$
+   \begin{aligned}
+   \widetilde{\mathbf{S}}_{t-1} &= \alpha_t \mathbf{S}_{t-1} \\
+   \mathbf{e}_t &= \mathbf{v}_t - \widetilde{\mathbf{S}}_{t-1}^{\top}\mathbf{k}_t \\
+   \mathbf{S}_t &= \widetilde{\mathbf{S}}_{t-1} + \beta_t \mathbf{k}_t \mathbf{e}_t^{\top} \\
+   \mathbf{y}_t &= \mathbf{S}_t^{\top}\mathbf{q}_t
+   \end{aligned}
+   $$
 
    其中写入残差 $\mathbf{e}_t$ 保证重复键仅修正差值而非像传统线性注意力一样无限累加外积；末尾对各头输出先做 **RMSNorm** 再乘以输出门控 $\operatorname{Gate}(\mathbf{W}_z \mathbf{x}_t)$ 投影回残差流。
 3. **Gated Softmax Attention（全局层）**：在 12 个全注意力层中应用高头维（`d_h = 256`）与 **Partial RoPE**（仅旋转 25% 即前 `64` 维），并在 Attention 输出端乘以可学习 Sigmoid 门控抑制 Attention Sink 与异常大激活。
@@ -74,7 +79,7 @@ $$
 | MoE FFN 全部 (48L) | `48 × (512×3×2048×512 + 3×2048×512 + 2048×512)` | **`77.51 B`** |
 | **单 Token 激活 MoE (10+1)** | `48 × (11 × 3×2048×512 + 2048×512)` | **`1.71 B`** |
 | Attention (36L GDN + 12L Attn) + MTP | 含 Conv1d、门控、Norm 及 1 层 MTP | **~`1.6 B`**（总计 **80 B** / 激活 **3 B**） |
-| **Full-Attn BF16 KV Cache / Token** | 仅 12 个全注意力层 × `2` KV × `256` 维 × `2 B` | **`24.0 KiB / token`**（仅为 Qwen3-235B 的 `12.8%`） |
+| **Full-Attn BF16 KV Cache / Token** | `12` 个全注意力层 × `2`（K 与 V）× `2` KV 头 × `256` 维 × `2 B` | **`24.0 KiB / token`**（仅为 Qwen3-235B 的 `12.8%`） |
 | **GDN 恒定状态显存 (FP32)** | `36L × 32 V_heads × 128 × 128 × 4 B` | **`72.00 MiB / 并发序列`**（**与序列长度无关**） |
 
 ---

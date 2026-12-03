@@ -10,6 +10,8 @@ sidebar:
 
 [![大模型后训练与强化学习演进路线图](/llms/diagrams/synthesis/posttraining-evolution.svg)](/llms/diagrams/synthesis/posttraining-evolution.svg)
 
+图 1。强化学习目标、奖励机制与 Agent 后训练的演进。来源为正文所引各方法原论文和模型报告。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 一、范式总览：从“教语言风格”走向“激发搜索与工程执行”

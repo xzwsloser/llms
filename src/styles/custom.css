@@ -1,108 +1,148 @@
 :root {
   --sl-font: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
   --sl-font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  --sl-content-width: 52rem;
 }
 
-.sl-markdown-content img {
+.sl-markdown-content .diagram-figure {
+  margin-block: 1.5rem;
+  margin-inline: 0;
+}
+
+.diagram-open {
   display: block;
-  margin: 1.25rem auto;
-  max-width: 100%;
-  border-radius: 0.65rem;
   border: 1px solid var(--sl-color-gray-5);
-  background: #ffffff;
-  padding: 0.5rem;
+  border-radius: 0.65rem;
+  background: #fff;
+  padding: clamp(0.25rem, 1.5vw, 0.75rem);
   cursor: zoom-in;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.sl-markdown-content img:hover {
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+.diagram-open:hover {
+  border-color: var(--sl-color-accent);
 }
 
-.diagram-figure {
-  margin: 1.5rem 0;
-  text-align: center;
+.diagram-open img {
+  display: block;
+  margin-inline: auto;
 }
 
 .diagram-figure figcaption {
-  margin-top: 0.5rem;
+  margin-top: 0.6rem;
   font-size: 0.875rem;
-  color: var(--sl-color-gray-3);
-  line-height: 1.5;
+  color: var(--sl-color-gray-2);
+  line-height: 1.6;
 }
 
-.sl-markdown-content table {
-  display: block;
-  overflow-x: auto;
-  width: max-content;
+.sl-markdown-content .report-table,
+.sl-markdown-content .katex-display {
   max-width: 100%;
+  overflow: auto;
+}
+
+.sl-markdown-content .report-table > table {
+  display: table;
+  width: 100%;
+  margin: 0;
   font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.katex-display {
-  overflow-x: auto;
+.sl-markdown-content .report-table-wide > table {
+  min-width: 38rem;
+}
+
+.sl-markdown-content .report-table :is(th, td) {
+  vertical-align: top;
+}
+
+.sl-markdown-content .report-table th {
+  background: var(--sl-color-gray-6);
+}
+
+.sl-markdown-content .katex-display {
+  padding-block: 0.4rem;
   overflow-y: hidden;
-  padding: 0.5rem 0;
 }
 
-/* Lightbox modal */
-.llms-lightbox {
-  display: none;
+.sl-markdown-content .katex-display > .katex {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  padding-inline: 0.35rem;
+}
+
+:is(.diagram-open, .report-table, .katex-display, .diagram-viewer-image):focus-visible {
+  outline: 2px solid var(--sl-color-accent-high);
+  outline-offset: 2px;
+}
+
+.diagram-viewer {
   position: fixed;
   inset: 0;
-  z-index: 9999;
-  background: rgba(15, 23, 42, 0.88);
-  backdrop-filter: blur(4px);
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-}
-
-.llms-lightbox.open {
-  display: flex;
-}
-
-.llms-lightbox-inner {
-  max-width: 94vw;
-  max-height: 92vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.llms-lightbox-inner img {
-  max-width: 92vw;
-  max-height: 82vh;
-  background: #ffffff;
+  height: fit-content;
+  width: min(96vw, 88rem);
+  max-width: none;
+  max-height: 96dvh;
+  margin: auto;
+  padding: clamp(0.6rem, 2vw, 1rem);
+  border: 1px solid var(--sl-color-gray-5);
   border-radius: 0.75rem;
-  padding: 0.75rem;
-  object-fit: contain;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  color: var(--sl-color-white);
+  background: var(--sl-color-bg);
 }
 
-.llms-lightbox-caption {
-  color: #e2e8f0;
-  margin-top: 0.75rem;
-  font-size: 0.92rem;
-  text-align: center;
-  max-width: 72ch;
+.diagram-viewer::backdrop {
+  background: rgb(15 23 42 / 80%);
 }
 
-.llms-lightbox-close {
-  position: fixed;
-  top: 1rem;
-  right: 1.5rem;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 9999px;
-  width: 2.5rem;
-  height: 2.5rem;
-  font-size: 1.5rem;
-  line-height: 1;
+.diagram-viewer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.diagram-viewer-controls a {
+  color: var(--sl-color-accent-high);
+}
+
+.diagram-viewer-controls button {
   cursor: pointer;
+  color: inherit;
+  background: var(--sl-color-gray-6);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.55rem;
 }
 
-.llms-lightbox-close:hover {
-  background: rgba(255, 255, 255, 0.28);
+.diagram-viewer-image {
+  overflow: auto;
+  max-height: 75dvh;
+  background: #fff;
+  border-radius: 0.35rem;
+}
+
+.diagram-viewer-image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 75dvh;
+  margin-inline: auto;
+}
+
+.diagram-viewer-image.is-zoomed img {
+  width: max(135%, 75rem);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+
+.diagram-viewer-caption {
+  margin-block: 0.75rem 0;
+  color: var(--sl-color-gray-2);
+  font-size: 0.875rem;
 }

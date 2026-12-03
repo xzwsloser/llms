@@ -27,6 +27,8 @@ sidebar:
 
 [![Llama 4 原生多模态与 iRoPE-MoE 架构图](/llms/diagrams/llama/llama-4-irope-moe.svg)](/llms/diagrams/llama/llama-4-irope-moe.svg)
 
+图 1。Llama 4 的视觉输入融合、局部分块与全局注意力，以及专家分支。来源为 [Meta 官方发布](https://ai.meta.com/blog/llama-4-multimodal-intelligence/)、公开配置与 Transformers 的 `modeling_llama4.py`。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 二、模型架构解析（基于 `modeling_llama4.py` 与 `config.json`）

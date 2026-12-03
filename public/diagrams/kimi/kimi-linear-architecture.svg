@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="750" viewBox="0 0 1120 750" role="img" aria-labelledby="title description">
+  <title id="title">Kimi Linear-48B-A3B</title>
+  <desc id="description">B 为批大小，L 为本次输入长度，T 为有效历史长度。层号从 1 开始。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: system-ui, "Noto Sans SC", "Microsoft YaHei", sans-serif; fill: #0F172A; }
+    .title { font-size: 31px; font-weight: 750; }
+    .section { font-size: 22px; font-weight: 700; }
+    .label { font-size: 19px; font-weight: 650; }
+    .detail { font-size: 16px; fill: #334155; }
+    .edge { fill: none; stroke: #475569; stroke-width: 1.8; marker-end: url(#arrow); }
+    .memory { stroke-dasharray: 5 4; }
+  </style>
+  <rect width="1120" height="750" rx="20" fill="#FFFFFF"/>
+  <text class="title" x="30" y="44">Kimi Linear-48B-A3B</text>
+  <text class="detail" x="30" y="72">B 为批大小，L 为本次输入长度，T 为有效历史长度。层号从 1 开始。</text>
+  <rect x="20" y="94" width="1080" height="167" rx="13" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text class="section" x="39" y="127">27 层主干 · 20 个 KDA 层与 7 个 NoPE MLA 层</text>
+  <rect x="42" y="145" width="322" height="65" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.7"/>
+  <text class="label" x="203" y="171" text-anchor="middle">第 1–24 层</text>
+  <text class="detail" x="203" y="194" text-anchor="middle">6 × (KDA → KDA → KDA → MLA)</text>
+  <rect x="399" y="145" width="305" height="65" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.7"/>
+  <text class="label" x="551" y="171" text-anchor="middle">第 25–27 层</text>
+  <text class="detail" x="551" y="194" text-anchor="middle">KDA → KDA → MLA</text>
+  <rect x="741" y="145" width="336" height="65" rx="9" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.7"/>
+  <text class="label" x="909" y="171" text-anchor="middle">前馈子层</text>
+  <text class="detail" x="909" y="194" text-anchor="middle">第 1 层 Dense，其余 Top-8 + 共享专家</text>
+  <path class="edge" d="M364 177 H399"/>
+  <text class="detail" x="42" y="238">每个 Token Mixer 与前馈子层各自接收归一化输入，输出加回 [B,L,2304] 残差流。</text>
+  <rect x="20" y="279" width="1080" height="243" rx="13" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text class="section" x="39" y="312">KDA · 逐通道衰减、擦除与写回</text>
+  <rect x="42" y="337" width="252" height="68" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.7"/>
+  <text class="label" x="168" y="365" text-anchor="middle">Q/K/V 短卷积（k=4）</text>
+  <text class="detail" x="168" y="388" text-anchor="middle">各 [B,L,32,128]，Q/K 做 L2Norm</text>
+  <rect x="42" y="426" width="252" height="68" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.7"/>
+  <text class="label" x="168" y="454" text-anchor="middle">遗忘门 α 与写入门 β</text>
+  <text class="detail" x="168" y="477" text-anchor="middle">[B,L,32,128] 与 [B,L,32]</text>
+  <rect x="342" y="360" width="376" height="112" rx="9" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.7"/>
+  <text class="label" x="530" y="398" text-anchor="middle">更新 Sₜ · [B,32,128,128]</text>
+  <text class="detail" x="530" y="421" text-anchor="middle">S̄ = diag(αₜ) Sₜ₋₁，e = vₜ − S̄ᵀ kₜ</text>
+  <text class="detail" x="530" y="444" text-anchor="middle">Sₜ = S̄ + βₜ kₜ eᵀ，推进到下一个 token</text>
+  <rect x="766" y="360" width="311" height="112" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.7"/>
+  <text class="label" x="921" y="398" text-anchor="middle">用 qₜ 读取状态</text>
+  <text class="detail" x="921" y="421" text-anchor="middle">RMSNorm 后乘 Sigmoid 输出门</text>
+  <text class="detail" x="921" y="444" text-anchor="middle">拼接 32 头并投影回 [B,L,2304]</text>
+  <path class="edge" d="M294 371 H316 V394 H342"/>
+  <path class="edge" d="M294 460 H316 V438 H342"/>
+  <path class="edge" d="M718 416 H766"/>
+  <rect x="20" y="539" width="1080" height="166" rx="13" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text class="section" x="39" y="572">NoPE MLA · 只有全局层随历史增长</text>
+  <rect x="42" y="596" width="278" height="69" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.7"/>
+  <text class="label" x="181" y="624" text-anchor="middle">Q 与 KV 投影</text>
+  <text class="detail" x="181" y="647" text-anchor="middle">输入 [B,L,2304]，无 RoPE</text>
+  <rect x="371" y="596" width="305" height="69" rx="9" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.7"/>
+  <text class="label" x="523" y="624" text-anchor="middle">主 KV 潜向量缓存</text>
+  <text class="detail" x="523" y="647" text-anchor="middle">[B,T,512]，无额外位置键</text>
+  <rect x="724" y="596" width="353" height="69" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.7"/>
+  <text class="label" x="900" y="624" text-anchor="middle">32 头全局因果注意力</text>
+  <text class="detail" x="900" y="647" text-anchor="middle">内容检索 → 输出 [B,L,2304]</text>
+  <path class="edge" d="M320 630 H371"/>
+  <path class="edge" d="M676 630 H724"/>
+  <path class="edge" d="M320 614 H343 V583 H900 V596"/>
+  <text class="detail" x="30" y="734">依据：Kimi Linear 图 3、§§3–4 与 Kimi-Linear-48B-A3B 官方配置。检索日期 2026-12-03。</text>
+</svg>

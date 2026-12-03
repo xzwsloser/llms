@@ -40,7 +40,7 @@ sidebar:
 | Vocabulary Size | `129280`（`tie_word_embeddings = false`） | `config.json` L59, L66 |
 | 预训练 Token 数 | `14.8 T`（文档级 PSM 格式 FIM 应用率 `0.1`） | §4.1–4.2 |
 | 训练精度 | FP8 细粒度混合精度（FP8 GEMM 均用 E4M3；1×128 激活 / 128×128 权重；Attention 后激活缓存用定制 E5M6；CUDA Core FP32 累加） | §3.3, `config.json` L37–45 |
-| 训练资源与耗时 | 2048 × NVIDIA H800 GPU，正式训练总计 **2.788M GPU 小时**（按 \$2/h 计约 \$5.576M，不含前期消融研究） | §1 Table 1, §3.1 |
+| 训练资源与耗时 | 2048 × NVIDIA H800 GPU，正式训练总计 **2.788M GPU 小时**（按每 GPU 小时 2 USD 计约 557.6 万 USD，不含前期消融研究） | §1 Table 1, §3.1 |
 
 ---
 
@@ -50,7 +50,7 @@ sidebar:
 
 ![DeepSeek-V3 端到端模型架构图](/llms/diagrams/deepseek/deepseek-v3-arch.svg)
 
-*图 1：DeepSeek-V3 端到端架构与张量流（含 Layers 0–2 Dense、Layers 3–60 MoE 与深度 $D=1$ 的 MTP 模块）。资料来源：arXiv:2412.19437 Fig. 2–3、`config.json` 与 `official_model.py`（检索日期 `2026-12-03`）。*
+*图 1：DeepSeek-V3 端到端架构与张量流（含 Layers 0–2 Dense、Layers 3–60 MoE 与深度 $D=1$ 的 MTP 模块）。资料来源：arXiv:2412.19437 Fig. 2–3、`config.json` 与 `official_model.py`（检索日期 `2026-12-03`）。 论文原图：[图 2，主干、MLA 与 DeepSeekMoE](https://arxiv.org/html/2412.19437v2#S2.F2) · [图 3，MTP 因果链](https://arxiv.org/html/2412.19437v2#S2.F3)。*
 
 设批大小为 $B$、当前输入序列长度为 $L$、写入当前输入后的总有效 KV 长度为 $T = \text{start\_pos} + L$（历史已缓存长度为 $\text{start\_pos}$）、张量并行/分布式进程数为 $P = \text{world\_size}$、单卡本地头数为 $H_p = 128 / P$。对照官方推理代码 `deepseek-ai/DeepSeek-V3/inference/model.py`（下称 `official_model.py`）的 `Transformer.forward`（L773–798）与 `Block.forward`（L720–735），完整计算流如下：
 
@@ -78,44 +78,55 @@ sidebar:
 1. **模块作用与设计动机**：标准 MHA 的 KV Cache 随层数与头数线性膨胀（128 头 × 128 维 × 2 需 `32,768` 元素/层/token），成为长上下文与大并发推理的显存带宽瓶颈；而单纯使用 GQA 会损失多头表达容量。MLA 的核心思想是**将 Key 与 Value 联合投影到低维潜在空间（Latent Space, $d_c = 512$）进行存储，并通过线性投影矩阵的结合律在推理时避免展开 KV**。
 2. **为什么需要解耦 RoPE（Decoupled RoPE）**：若对压缩后的潜向量上投影键直接施加随位置 $j$ 变化的旋转矩阵 $R_j$，则内容分支点积会变为
 
-$$
-(\mathbf{c}_t^Q)^\top (W_h^{UQ})^\top R_t^\top R_j W_h^{UK} \mathbf{c}_j^{KV}
-$$
+   $$
+   (\mathbf{c}_t^Q)^\top (W_h^{UQ})^\top R_t^\top R_j W_h^{UK} \mathbf{c}_j^{KV}
+   $$
 
-由于相对位置旋转矩阵 $R_{j-t} = R_t^\top R_j$ 夹在 $W_h^{UQ}$ 与 $W_h^{UK}$ 之间，导致 $W_h^{UK}$ 无法跨时间步提前吸收到 $W_h^{UQ}$ 或 Query 中。因此 DeepSeek-V2/V3 将 Query 和 Key 拆分为**无位置编码的内容分支（`nope`, 128 维）**与**携带 RoPE 的位置分支（`rope`, 64 维）**。
+   由于相对位置旋转矩阵 $R_{j-t} = R_t^\top R_j$ 夹在 $W_h^{UQ}$ 与 $W_h^{UK}$ 之间，导致 $W_h^{UK}$ 无法跨时间步提前吸收到 $W_h^{UQ}$ 或 Query 中。因此 DeepSeek-V2/V3 将 Query 和 Key 拆分为**无位置编码的内容分支（`nope`, 128 维）**与**携带 RoPE 的位置分支（`rope`, 64 维）**。
 3. **数学计算与矩阵吸收等价推导**（论文 §2.1.1 式 (1)–(11) & §4.2）：
    - **KV 联合压缩与解耦位置键**（输入 $\mathbf{h}_t \in \mathbb{R}^{7168}$）：
 
-$$
-\mathbf{c}_t^{KV} = \operatorname{RMSNorm}(W^{DKV} \mathbf{h}_t) \in \mathbb{R}^{512}, \qquad \mathbf{k}_t^R = \operatorname{RoPE}(W^{KR}\mathbf{h}_t) \in \mathbb{R}^{64}
-$$
+     $$
+     \begin{aligned}
+     \mathbf{c}_t^{KV} &= \operatorname{RMSNorm}(W^{DKV} \mathbf{h}_t) \in \mathbb{R}^{512} \\
+     \mathbf{k}_t^R &= \operatorname{RoPE}(W^{KR}\mathbf{h}_t) \in \mathbb{R}^{64}
+     \end{aligned}
+     $$
 
-   其中 $W^{DKV} \in \mathbb{R}^{512 \times 7168}$，$W^{KR} \in \mathbb{R}^{64 \times 7168}$（`k_pe` 跨所有 128 个头共享，即 MQA 式位置键）。
+     其中 $W^{DKV} \in \mathbb{R}^{512 \times 7168}$，$W^{KR} \in \mathbb{R}^{64 \times 7168}$（`k_pe` 跨所有 128 个头共享，即 MQA 式位置键）。
    - **Query 低秩压缩**（用于降低训练期激活显存）：
 
-$$
-\mathbf{c}_t^Q = \operatorname{RMSNorm}(W^{DQ}\mathbf{h}_t) \in \mathbb{R}^{1536}, \qquad \mathbf{q}_{t,h}^C = W_h^{UQ}\mathbf{c}_t^Q \in \mathbb{R}^{128}, \qquad \mathbf{q}_{t,h}^R = \operatorname{RoPE}(W_h^{QR}\mathbf{c}_t^Q) \in \mathbb{R}^{64}
-$$
+     $$
+     \begin{aligned}
+     \mathbf{c}_t^Q &= \operatorname{RMSNorm}(W^{DQ}\mathbf{h}_t) \in \mathbb{R}^{1536} \\
+     \mathbf{q}_{t,h}^C &= W_h^{UQ}\mathbf{c}_t^Q \in \mathbb{R}^{128} \\
+     \mathbf{q}_{t,h}^R &= \operatorname{RoPE}(W_h^{QR}\mathbf{c}_t^Q) \in \mathbb{R}^{64}
+     \end{aligned}
+     $$
 
    - **标准（`naive` / 训练）注意力分数与缩放**：
 
-$$
-\mathbf{k}_{j,h}^C = W_h^{UK}\mathbf{c}_j^{KV}, \quad \mathbf{v}_{j,h}^C = W_h^{UV}\mathbf{c}_j^{KV}, \quad s_{t,j,h} = \left((\mathbf{q}_{t,h}^C)^\top \mathbf{k}_{j,h}^C + (\mathbf{q}_{t,h}^R)^\top \mathbf{k}_j^R\right) \cdot \text{softmax\_scale}
-$$
+     $$
+     \begin{aligned}
+     \mathbf{k}_{j,h}^C &= W_h^{UK}\mathbf{c}_j^{KV} \\
+     \mathbf{v}_{j,h}^C &= W_h^{UV}\mathbf{c}_j^{KV} \\
+     s_{t,j,h} &= \left((\mathbf{q}_{t,h}^C)^\top \mathbf{k}_{j,h}^C + (\mathbf{q}_{t,h}^R)^\top \mathbf{k}_j^R\right) \cdot \text{softmax\_scale}
+     \end{aligned}
+     $$
 
-   当配置中 `max_seq_len > original_seq_len` 时，按 `official_model.py` L434–437，基准缩放 $\frac{1}{\sqrt{128+64}} = \frac{1}{\sqrt{192}}$ 会额外乘以 YaRN 温度系数平方 $(1 + 0.1 \cdot \texttt{args.mscale} \ln \texttt{rope\_factor})^2$（在本配置下为 $(1 + 0.1\ln 40)^2 \approx 1.8739$）。
+     当配置中 `max_seq_len > original_seq_len` 时，按 `official_model.py` L434–437，基准缩放 $\frac{1}{\sqrt{128+64}} = \frac{1}{\sqrt{192}}$ 会额外乘以 YaRN 温度系数平方 $(1 + 0.1 \cdot \texttt{args.mscale} \ln \texttt{rope\_factor})^2$（在本配置下为 $(1 + 0.1\ln 40)^2 \approx 1.8739$）。
    - **推理矩阵吸收（`absorb` 模式）等价证明**：
      利用矩阵乘法的结合律，将 $W_h^{UK} \in \mathbb{R}^{128 \times 512}$ 从历史每个 Key 位置 $j$ 移到当前 Query 位置 $t$：
 
-$$
-(\mathbf{q}_{t,h}^C)^\top (W_h^{UK} \mathbf{c}_j^{KV}) = \big((W_h^{UK})^\top \mathbf{q}_{t,h}^C\big)^\top \mathbf{c}_j^{KV} \triangleq (\tilde{\mathbf{q}}_{t,h}^C)^\top \mathbf{c}_j^{KV}
-$$
+     $$
+     (\mathbf{q}_{t,h}^C)^\top (W_h^{UK} \mathbf{c}_j^{KV}) = \big((W_h^{UK})^\top \mathbf{q}_{t,h}^C\big)^\top \mathbf{c}_j^{KV} \triangleq (\tilde{\mathbf{q}}_{t,h}^C)^\top \mathbf{c}_j^{KV}
+     $$
 
-   对于 Value 投影 $W_h^{UV} \in \mathbb{R}^{128 \times 512}$，令 $a_{t,j,h} = \operatorname{Softmax}_j(s_{t,j,h})$，则输出可先在 512 维潜空间加权后再统一恢复：
+     对于 Value 投影 $W_h^{UV} \in \mathbb{R}^{128 \times 512}$，令 $a_{t,j,h} = \operatorname{Softmax}_j(s_{t,j,h})$，则输出可先在 512 维潜空间加权后再统一恢复：
 
-$$
-\mathbf{u}_t = \sum_{h=1}^{128} W_h^O \left(\sum_{j=1}^t a_{t,j,h} W_h^{UV} \mathbf{c}_j^{KV}\right) = \sum_{h=1}^{128} W_h^O W_h^{UV} \left(\sum_{j=1}^t a_{t,j,h} \mathbf{c}_j^{KV}\right)
-$$
+     $$
+     \mathbf{u}_t = \sum_{h=1}^{128} W_h^O \left(\sum_{j=1}^t a_{t,j,h} W_h^{UV} \mathbf{c}_j^{KV}\right) = \sum_{h=1}^{128} W_h^O W_h^{UV} \left(\sum_{j=1}^t a_{t,j,h} \mathbf{c}_j^{KV}\right)
+     $$
 
 4. **工程实现关键细节（`official_model.py` vs 理论合并 vs HF 实现）**：
    - **为何 `official_model.py` 不预乘合并 $W_h^O W_h^{UV}$？** 若将 $\widetilde{W}_h^O = W_h^O W_h^{UV} \in \mathbb{R}^{7168 \times 512}$ 提前合并，输入总维度会从 $128 \times 128 = 16{,}384$ 膨胀到 $128 \times 512 = 65{,}536$（每 token 每层输出投影需 `939.52M FLOPs`）；而 `MLA.forward` L494–496 先算 `scores @ kv_cache` 得到 `[B, L, H_p, 512]`，再分别执行 `W^{UV}` 与 `wo`，仅需 `251.66M FLOPs`（节省 3.73×）。
@@ -130,15 +141,15 @@ $$
 1. **模块结构与残差路径**（论文 §2.1.2 式 (12)–(16) & `official_model.py` `Block.forward` L733–735）：
    DeepSeek-V3 在第 4–61 层（索引 3–60）采用细粒度专家分割与共享专家隔离：每层设 $N_s = 1$ 个常驻激活的共享专家和 $N_r = 256$ 个路由专家，单个专家中间维从 Dense 层的 `18,432` 细分为 `2,048`（约 1/9），每 token 选择 $K_r = 8$ 个路由专家。按照 `Block.forward` 的 Pre-RMSNorm 实现，Attention 输出残差流 $\mathbf{u}_t$ 先经 $\mathbf{x}_t = \operatorname{RMSNorm}(\mathbf{u}_t)$ 后送入 Gate 与专家，再与旁路残差 $\mathbf{u}_t$ 相加：
 
-$$
-\mathbf{h}_t' = \mathbf{u}_t + \operatorname{FFN}^{(s)}(\mathbf{x}_t) + \sum_{i=1}^{256} g_{i,t}\operatorname{FFN}_i^{(r)}(\mathbf{x}_t)
-$$
+   $$
+   \mathbf{h}_t' = \mathbf{u}_t + \operatorname{FFN}^{(s)}(\mathbf{x}_t) + \sum_{i=1}^{256} g_{i,t}\operatorname{FFN}_i^{(r)}(\mathbf{x}_t)
+   $$
 
    门控亲和度采用 **Sigmoid** 而非 V2 的 Softmax：
 
-$$
-s_{i,t} = \operatorname{Sigmoid}(\mathbf{x}_t^\top \mathbf{e}_i)
-$$
+   $$
+   s_{i,t} = \operatorname{Sigmoid}(\mathbf{x}_t^\top \mathbf{e}_i)
+   $$
 
 2. **Group-Limited Routing 与 Auxiliary-Loss-Free 动态偏置**（`Gate.forward` L576–598；HF `MoEGate.forward` L422–473）：
    - **设计动机**：传统 MoE 依赖较大的辅助均衡损失（Auxiliary Loss）防止路由坍缩，但强行在单序列或小局部强制均衡会迫使专家接收不相关 token，损害主任务困惑度与专家特化（论文 §4.5.3）。
@@ -146,9 +157,9 @@ $$
      1. **组过滤（Group-Limited / 训练期 Node-Limited）**：将 256 个专家均分为 8 个逻辑组（对应训练集群的 8 个节点，每组 32 专家）；计算每组中最高的 2 个校正得分 $a_{i,t}$ 之和作为组得分，选出得分最高的 4 个组（`topk_group = 4`，保留 128 个候选专家，屏蔽其余组为 $-\infty$）。
      2. **组内全局 Top-8 与权重还原**：在保留的 128 个候选中按 $a_{i,t}$ 选出 Top-8 专家集合 $S_t$；**随后取回不含 bias 的原始亲和度 $s_{i,t}$** 做归一化并乘以 `routed_scaling_factor = 2.5`（HF 实现在分母加上 `1e-20` 防除零）：
 
-$$
-g_{i,t} = \begin{cases} 2.5 \times \dfrac{s_{i,t}}{\sum_{j \in S_t} s_{j,t}}, & i \in S_t \\ 0, & i \notin S_t \end{cases}
-$$
+        $$
+        g_{i,t} = \begin{cases} 2.5 \times \dfrac{s_{i,t}}{\sum_{j \in S_t} s_{j,t}}, & i \in S_t \\ 0, & i \notin S_t \end{cases}
+        $$
 
    - **步末动态更新规则**：每个训练 step 统计整个全局 batch 的专家负载，过载专家 $b_i \leftarrow b_i - \gamma$，欠载专家 $b_i \leftarrow b_i + \gamma$。前 `14.3T` tokens 设 $\gamma = 0.001$，最后 `500B` tokens 设 $\gamma = 0.0$ 冻结偏置更新以稳定收敛（§4.2 L791）。
    - **极弱序列级补充损失**：为防止极端单序列内所有 token 挤向同一专家，附加 $\mathcal{L}_{\text{Bal}} = \alpha \sum_{i=1}^{256} f_i P_i$，系数设为极小的 $\alpha = 0.0001$（式 (17)–(20), §4.2 L792）。注意训练框架将 8 个逻辑组直接映射到 8 个物理节点以限制跨节点流量，而单机推理源码（`official_model.py` L584–593）中的 `n_groups=8` 仅作为等价的逻辑分组掩码实现。配合高效负载均衡，DeepSeek-V3 在训练和推理全过程实现 **No Token-Dropping（零丢弃 Token）**。
@@ -160,17 +171,20 @@ $$
 1. **模块结构与因果链保持**（论文 §2.2 式 (21)–(25)）：
    不同于 Gloeckle et al. (2024) 用多个独立输出头并行预测未来词元，DeepSeek-V3 设置深度 $D=1$ 的顺序因果 MTP 模块，确保在预测 $t_{i+2}$ 时能够看到真值（或候选）$t_{i+1}$ 的表征。第 $k$ 层 MTP（$k=1$）先将主模型输出 $\mathbf{h}_i^0$ 与下一词元嵌入 $\operatorname{Emb}(t_{i+1})$ 分别归一化后拼接，经线性投影 $M_1 \in \mathbb{R}^{7168 \times 14336}$ 降回 `7168` 维，再通过一个完整的单层 Transformer Block（MLA + DeepSeekMoE）和**与主干物理共享的 LM Head** 输出 $P_{i+2}^1$：
 
-$$
-\mathbf{h}_i^{\prime 1} = M_1 \left[\operatorname{RMSNorm}(\mathbf{h}_i^0); \operatorname{RMSNorm}(\operatorname{Emb}(t_{i+1}))\right], \qquad \mathbf{h}_{1:T-1}^1 = \operatorname{TRM}_1(\mathbf{h}_{1:T-1}^{\prime 1})
-$$
+   $$
+   \begin{aligned}
+   \mathbf{h}_i^{\prime 1} &= M_1 \left[\operatorname{RMSNorm}(\mathbf{h}_i^0); \operatorname{RMSNorm}(\operatorname{Emb}(t_{i+1}))\right] \\
+   \mathbf{h}_{1:T-1}^1 &= \operatorname{TRM}_1(\mathbf{h}_{1:T-1}^{\prime 1})
+   \end{aligned}
+   $$
 
 2. **训练目标与调度**：交叉熵损失为
 
-$$
-\mathcal{L}_{\text{MTP}} = \frac{\lambda}{D} \sum_{k=1}^D \mathcal{L}_{\text{MTP}}^k
-$$
+   $$
+   \mathcal{L}_{\text{MTP}} = \frac{\lambda}{D} \sum_{k=1}^D \mathcal{L}_{\text{MTP}}^k
+   $$
 
-其中前 `10T` tokens 设 $\lambda = 0.3$，后 `4.8T` tokens 降为 $\lambda = 0.1$（§4.2 L793）。
+   其中前 `10T` tokens 设 $\lambda = 0.3$，后 `4.8T` tokens 降为 $\lambda = 0.1$（§4.2 L793）。
 3. **收益与推理用法**：
    - **提升基座表征能力**：论文 §4.5.1 Table 4 在 15.7B 和 228.7B 模型上的消融实验表明，即便推理期直接丢弃 MTP 模块，训练期加入 MTP 仍使大模型的 HumanEval 从 `44.5` 跃升至 `53.7`，GSM8K 从 `72.3` 升至 `74.0`。
    - **投机采样加速（Speculative Decoding）**：若保留 MTP 模块用于推理验证，论文 §5.4.3 报告第二 token 接受率稳定在 **85%–90%**，**解码吞吐达到 1.8× TPS**。（注：开源 `official_model.py` 与 `hf_modeling_deepseek.py` 主干 `forward` 均未接通 MTP 分支）。
@@ -258,12 +272,12 @@ $$
 2. **GRPO 目标函数**（§5.2.2 式 (26)–(28)）：
    省去独立 Critic（Value）模型，对每个问题 $q$ 从旧策略 $\pi_{\theta_{\text{old}}}$ 采样一组输出 $\{o_1, \dots, o_G\}$，用组内标准化奖励计算优势 $A_i = \frac{r_i - \operatorname{mean}(\{r_j\})}{\operatorname{std}(\{r_j\})}$：
 
-$$
-\begin{aligned}
-\mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}\Bigg[\frac{1}{G}\sum_{i=1}^G \Bigg(&\min\left(\frac{\pi_\theta(o_i|q)}{\pi_{\theta_{\text{old}}}(o_i|q)}A_i,\ \operatorname{clip}\left(\frac{\pi_\theta(o_i|q)}{\pi_{\theta_{\text{old}}}(o_i|q)}, 1-\epsilon, 1+\epsilon\right)A_i\right) \\
-&- \beta \mathbb{D}_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})\Bigg)\Bigg]
-\end{aligned}
-$$
+   $$
+   \begin{aligned}
+   \mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}\Bigg[\frac{1}{G}\sum_{i=1}^G \Bigg(&\min\left(\frac{\pi_\theta(o_i|q)}{\pi_{\theta_{\text{old}}}(o_i|q)}A_i,\ \operatorname{clip}\left(\frac{\pi_\theta(o_i|q)}{\pi_{\theta_{\text{old}}}(o_i|q)}, 1-\epsilon, 1+\epsilon\right)A_i\right) \\
+   &- \beta \mathbb{D}_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})\Bigg)\Bigg]
+   \end{aligned}
+   $$
 
 其中逐样本非负散度估计量为 $\rho_i^{\text{ref}} - \log \rho_i^{\text{ref}} - 1$（令 $\rho_i^{\text{ref}} = \frac{\pi_{\text{ref}}(o_i|q)}{\pi_\theta(o_i|q)}$，该估计量逐样本非负，且当采样分布为 $\pi_\theta$ 时其期望等于 $\mathbb{D}_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$）。
 
@@ -302,6 +316,6 @@ $$
 
 | 阶段 / 场景 | 资源规模与并行切分 | 核心工程策略 | 来源依据 |
 | :--- | :--- | :--- | :--- |
-| **正式训练总成本** | 2048 H800 · 合计 **2.788M GPU·h** | 预训练 2.664M h (180K h / 1T tokens) + 上下文扩展 119K h + 后训练 5K h（约 \$5.576M @ \$2/h） | §1 Table 1 |
+| **正式训练总成本** | 2048 H800 · 合计 **2.788M GPU·h** | 预训练 2.664M h (180K h / 1T tokens) + 上下文扩展 119K h + 后训练 5K h（按每 GPU 小时 2 USD 计约 557.6 万 USD） | §1 Table 1 |
 | **线上 Prefill** | 最小 4 节点 32 卡：**TP4+SP+DP8 / EP32** | 每卡 8 原专家 + 1 热冗余专家（共 32 冗余）；双微批交替重叠计算与 All-to-All/TP 通信 | §3.4.1 |
 | **线上 Decode** | 最小 40 节点 320 卡：**TP4+SP+DP80 / EP320** | 每卡仅存 1 专家（256 卡路由 + 64 卡共享/冗余）；共享专家视为必选路由（Top-9）；IBGDA 点对点低延迟通信 | §3.4.2 |

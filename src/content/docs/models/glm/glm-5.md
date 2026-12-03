@@ -10,6 +10,8 @@ sidebar:
 
 ![GLM-5 全流程后训练与 Slime 异步解耦 RL 架构](/llms/diagrams/glm/glm-5-slime-rl.svg)
 
+图 1。GLM-5 后训练与 Slime 的 rollout 和训练更新流程。来源为 [GLM-5 技术报告图 5 及 §§3–4](https://arxiv.org/abs/2602.15763) 与 [Slime 官方仓库](https://github.com/THUDM/slime)。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 系列定位与版本矩阵：从“Vibe Coding”走向“Agentic Engineering”

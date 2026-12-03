@@ -42,16 +42,16 @@ sidebar:
 
 ![Qwen3.8-Flash-Next QSA、GR 与离线 N-gram 架构图](/llms/diagrams/qwen/qwen3-8-next-qsa.svg)
 
-*图 1：Qwen3.8-Flash-Next（`qwen4_exp`）的三大支柱——Gated Residual 四分支门控读取与 H_res 消去、QSA 微块压缩索引器、Layer-2 离线 N-gram 查表及 Muon+Canzona 协同优化。资料来源：arXiv:2608.30320 §2–§3、`config.json`（检索日期 `2026-12-03`）。*
+*图 1：Qwen3.8-Flash-Next（`qwen4_exp`）的三大支柱——Gated Residual 四分支门控读取与 H_res 消去、QSA 微块压缩索引器、Layer-2 离线 N-gram 查表及 Muon+Canzona 协同优化。资料来源：arXiv:2608.30320 §2–§3、`config.json`（检索日期 `2026-12-03`）。 论文原图：[图 1，Flash-Next 总体架构及图 2–3，GDN 与 QSA](https://arxiv.org/html/2608.30320v1)。*
 
 ### 2.1 Qwen Sparse Attention (QSA §2.1.2)：微块压缩的轻量索引器
 
 针对 DeepSeek DSA 索引器本身仍保留 $\mathcal{O}(n^2)$ 复杂度以及 Cross-layer IndexShare 在混合架构（相邻全注意力层间隔 3 层 GDN 导致相似度低，Fig. 5a）上表现不佳的问题，QSA 在层内对索引器执行**微块级序列压缩**：
 1. **压缩顺序铁律（先池化再 RoPE，式 12–14）**：先对非重叠微块（`indexer_compress_ratio` $r = 4$）做平均池化并做 RMSNorm 得 $\widehat{\mathbf{k}}_b$，再以块起始位置 $p_b = b\cdot r$ 施加 64 维 Partial RoPE（避免不同旋转相位的 Token 在平均池化中相互抵消）：
 
-$$
-\widehat{\mathbf{k}}_b = \operatorname{RMSNorm}\!\left(\operatorname{AvgPool}(\mathbf{k}_{p_b:p_b+r-1})\right), \qquad \mathbf{q}_i^h = \operatorname{PRoPE}(\widehat{\mathbf{q}}_i^h, i), \qquad \bar{\mathbf{k}}_b = \operatorname{PRoPE}(\widehat{\mathbf{k}}_b, p_b)
-$$
+   $$
+   \widehat{\mathbf{k}}_b = \operatorname{RMSNorm}\!\left(\operatorname{AvgPool}(\mathbf{k}_{p_b:p_b+r-1})\right), \qquad \mathbf{q}_i^h = \operatorname{PRoPE}(\widehat{\mathbf{q}}_i^h, i), \qquad \bar{\mathbf{k}}_b = \operatorname{PRoPE}(\widehat{\mathbf{k}}_b, p_b)
+   $$
 
 2. **块因果打分与 Top-512 展开（式 15–16）**：采用 4 头 Query / 1 共享 Key 的 MQA 索引器（$d^I = 128$），仅对完整观测块（$p_b + r - 1 \le i$）计算 $\sum_{h=1}^4 \operatorname{ReLU}(\langle \mathbf{q}_i^h, \bar{\mathbf{k}}_b \rangle)$，按预算 `K = 2048` 选出 **Top-512** 个微块展开并强制拼入当前尾部未满块。多步 MTP 直接复用主干 Top-K 索引。
 3. **1M 实测加速与精度反超**：在 `1M` 上下文核级实测中，QSA 相对 FlashInfer Paged GQA 取得 **Prefill 7.6× / Decode 4.9×** 加速（§2.1.2 Fig. 6），且平均基准分由 `75.9` **反升至 `76.8`**（MRCR-512K 由 `30.66 → 40.53`）。
@@ -61,9 +61,9 @@ $$
 Qwen3.8-Flash-Next 对标 DeepSeek `mHC` 与 Kimi `AttnRes` 后发现：在 4 分支流（$n_r = 4$）上，**细粒度逐元素门控读取才是核心，而 $n_r \times n_r$ 的残差流互混矩阵 $H_{\text{res}}$ 不仅毫无增益，还迫使每层多读取一整遍残差流且引入额外的双随机约束风险**。GR 设计如下（式 30–34）：
 1. **独立组归一化与低秩门控读取（$r = d/8 = 320$）**：
 
-$$
-\widehat{\mathbf{R}}_i = \operatorname{RMSNorm}(\mathbf{R}_i; \boldsymbol{\gamma}_i), \qquad \mathbf{G} = \operatorname{unvec}\,\sigma\!\left(\mathbf{W}_u \operatorname{SiLU}\!\left(\tfrac{1}{n_r}\mathbf{W}_d \operatorname{vec}(\widehat{\mathbf{R}})\right)\right) \in \mathbb{R}^{4 \times d}, \qquad \mathbf{x} = \frac{1}{4}\sum_{i=1}^4 \mathbf{G}_i \odot \widehat{\mathbf{R}}_i
-$$
+   $$
+   \widehat{\mathbf{R}}_i = \operatorname{RMSNorm}(\mathbf{R}_i; \boldsymbol{\gamma}_i), \qquad \mathbf{G} = \operatorname{unvec}\,\sigma\!\left(\mathbf{W}_u \operatorname{SiLU}\!\left(\tfrac{1}{n_r}\mathbf{W}_d \operatorname{vec}(\widehat{\mathbf{R}})\right)\right) \in \mathbb{R}^{4 \times d}, \qquad \mathbf{x} = \frac{1}{4}\sum_{i=1}^4 \mathbf{G}_i \odot \widehat{\mathbf{R}}_i
+   $$
 
    因读取操作本身已含组 RMSNorm 与门控缩放，**子层入口原有的 Pre-Norm 被直接移除**。
 2. **仅标量写回，取消 $H_{\text{res}}$**：$\mathbf{R}'_i = \mathbf{R}_i + s_i \mathbf{y}$，其中 $s = 2\sigma(\tfrac{1}{4}\mathbf{W}_w \operatorname{vec}(\widehat{\mathbf{R}})) \in \mathbb{R}^4$。

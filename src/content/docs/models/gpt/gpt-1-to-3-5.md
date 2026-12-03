@@ -50,8 +50,11 @@ OpenAI 在 GPT-1 至 GPT-3.5 阶段奠定了当今几乎所有自回归大语言
 在标准的 Pre-LN GPT-2/3 单层内，给定输入张量 $X^{(l)} \in \mathbb{R}^{B \times L \times H}$：
 
 $$
-U^{(l)} = X^{(l)} + \mathrm{MHA}_{\text{causal}}\!\left(\mathrm{LN}_1\!\left(X^{(l)}\right)\right), \qquad
-X^{(l+1)} = U^{(l)} + W_2\,\mathrm{GELU}\!\left(W_1\,\mathrm{LN}_2\!\left(U^{(l)}\right) + b_1\right) + b_2
+\begin{aligned}
+U^{(l)} &= X^{(l)} + \mathrm{MHA}_{\rm causal}\bigl(\mathrm{LN}_1(X^{(l)})\bigr),\\
+A^{(l)} &= \mathrm{GELU}\bigl(\mathrm{LN}_2(U^{(l)})W_1 + b_1\bigr),\\
+X^{(l+1)} &= U^{(l)} + A^{(l)}W_2 + b_2.
+\end{aligned}
 $$
 
 其中 $W_1 \in \mathbb{R}^{H \times 4H}$，$W_2 \in \mathbb{R}^{4H \times H}$，传统标准 MLP 仍使用双矩阵 `GELU(xW_1)` 而非后来流行的三矩阵门控 `SwiGLU`。输出 Logits 通过共享的权重绑定（Weight Tying）映射产生：$Z = \mathrm{LN}_f(X^{(L)}) W_E^\top \in \mathbb{R}^{B \times L \times V}$。
@@ -64,37 +67,37 @@ $$
 
 1. **Embedding（含 Weight Tying 与可学习位置编码）**：
 
-$$
-P_{\text{emb}} = V \cdot H + L_{\max} \cdot H = 50257 \times 12288 + 2048 \times 12288 \approx 0.643\text{B}
-$$
+   $$
+   P_{\text{emb}} = V \cdot H + L_{\max} \cdot H = 50257 \times 12288 + 2048 \times 12288 \approx 0.643\text{B}
+   $$
 
 2. **单层 Attention（MHA，$W_Q, W_K, W_V, W_O$ 均含 Bias）**：
 
-$$
-P_{\text{attn}}^{(1)} = 4 H^2 + 4H = 4 \times 12288^2 + 4 \times 12288 \approx 0.604\text{B}
-$$
+   $$
+   P_{\text{attn}}^{(1)} = 4 H^2 + 4H = 4 \times 12288^2 + 4 \times 12288 \approx 0.604\text{B}
+   $$
 
 3. **单层标准 GELU FFN（$I = 4H$）**：
 
-$$
-P_{\text{ffn}}^{(1)} = 2 \cdot H \cdot (4H) + (4H + H) = 8H^2 + 5H = 8 \times 12288^2 + 61440 \approx 1.208\text{B}
-$$
+   $$
+   P_{\text{ffn}}^{(1)} = 2 \cdot H \cdot (4H) + (4H + H) = 8H^2 + 5H = 8 \times 12288^2 + 61440 \approx 1.208\text{B}
+   $$
 
 4. **96 层总参数校验**：
 
-$$
-P_{\text{total}} = P_{\text{emb}} + 96 \times (0.604\text{B} + 1.208\text{B} + 4H) + 2H \approx 0.643\text{B} + 173.95\text{B} \approx 174.6\text{B}
-$$
+   $$
+   P_{\text{total}} = P_{\text{emb}} + 96 \times (0.604\text{B} + 1.208\text{B} + 4H) + 2H \approx 0.643\text{B} + 173.95\text{B} \approx 174.6\text{B}
+   $$
 
-与论文 `175B`（精确 `174.6B`）完全一致。
+   与论文 `175B`（精确 `174.6B`）完全一致。
 
 5. **推理期 KV Cache 占用（FP16 基准，按 Full Attention 统计）**：由于采用标准 **96 头 MHA** 且无 GQA/MQA，单 token KV Cache 高达：
 
-$$
-\text{KV}_{\text{per-token}} = 2 \times L \times n_{kv} \times d_h \times 2\text{ B} = 2 \times 96 \times 96 \times 128 \times 2\text{ B} = 4,718,592\text{ B} = 4.50\text{ MiB/token}
-$$
+   $$
+   \text{KV}_{\text{per-token}} = 2 \times L \times n_{kv} \times d_h \times 2\text{ B} = 2 \times 96 \times 96 \times 128 \times 2\text{ B} = 4,718,592\text{ B} = 4.50\text{ MiB/token}
+   $$
 
-即在仅 `2048` 上下文窗口下，单条序列就需要约 `9.0 GiB` KV Cache，这直接揭示了为何后续大模型必须引入 MQA/GQA、MLA 与滑动窗口混合设计。
+   即在仅 `2048` 上下文窗口下，单条序列就需要约 `9.0 GiB` KV Cache，这直接揭示了为何后续大模型必须引入 MQA/GQA、MLA 与滑动窗口混合设计。
 
 ---
 
@@ -124,15 +127,15 @@ $$
 1. **阶段 1 — SFT（有监督微调）**：约 `13K` 条人工编写的示范 Prompt-Response 对微调 GPT-3 基座（16 epochs，cosine decay，最终发现少量过拟合对后续 RM/RL 反而有利）。
 2. **阶段 2 — Reward Model（RM）**：采用 `6B` 参数模型去掉 unembedding 层加标量头，基于同一 Prompt 下 `K = 4 ~ 9` 个候选回复构成的 $\binom{K}{2}$ 人工排序对训练 **Bradley-Terry** 成对排名损失：
 
-$$
-\mathcal{L}_{\text{RM}}(\theta) = -\frac{1}{\binom{K}{2}} \mathbb{E}_{(x, y_w, y_l)} \left[ \log \sigma\!\left(r_\theta(x, y_w) - r_\theta(x, y_l)\right) \right]
-$$
+   $$
+   \mathcal{L}_{\text{RM}}(\theta) = -\frac{1}{\binom{K}{2}} \mathbb{E}_{(x, y_w, y_l)} \left[ \log \sigma\!\left(r_\theta(x, y_w) - r_\theta(x, y_l)\right) \right]
+   $$
 
 3. **阶段 3 — PPO-ptx 强化学习**：以 KL 散度约束防止策略偏离 SFT 基座导致“奖励黑客（Reward Hacking）”，同时按比例 $\gamma$ 混入预训练语言建模梯度防止通用 NLP 能力退化（Alignment Tax）：
 
-$$
-\mathcal{J}_{\text{PPO-ptx}}(\phi) = \mathbb{E}_{(x,y)\sim D_{\pi_\phi^{\text{RL}}}} \left[ r_\theta(x,y) - \beta \log \frac{\pi_\phi^{\text{RL}}(y|x)}{\pi^{\text{SFT}}(y|x)} \right] + \gamma \mathbb{E}_{x\sim D_{\text{pretrain}}} \left[ \log \pi_\phi^{\text{RL}}(x) \right]
-$$
+   $$
+   \mathcal{J}_{\text{PPO-ptx}}(\phi) = \mathbb{E}_{(x,y)\sim D_{\pi_\phi^{\text{RL}}}} \left[ r_\theta(x,y) - \beta \log \frac{\pi_\phi^{\text{RL}}(y|x)}{\pi^{\text{SFT}}(y|x)} \right] + \gamma \mathbb{E}_{x\sim D_{\text{pretrain}}} \left[ \log \pi_\phi^{\text{RL}}(x) \right]
+   $$
 
 **核心实证结论**：在盲测人类偏好评估中，**`1.3B` 参数的 InstructGPT（RLHF）显著击败了未对齐的 `175B` GPT-3（135× 参数差异）**；同时 `PPO-ptx` 在保留 SQuAD / TriviaQA 等基准性能的前提下将真实性（TruthfulQA）提升近一倍。
 

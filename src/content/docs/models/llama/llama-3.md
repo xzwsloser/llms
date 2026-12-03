@@ -32,6 +32,8 @@ sidebar:
 
 Llama 3 团队在 `arXiv:2407.21783` §3.2 明确指出：**特意放弃激进的 MoE 或非主流注意力变体，转而采用极简且极度稳定的标准 Dense Transformer**，以最大限度降低在 `16,384` 张 H100 上冲刺 `3.8 × 10^25 FLOPs` 时的集群故障风险与数值不稳定性。
 
+Llama 3 的语言主干、视觉适配和训练阶段见 [The Llama 3 Herd of Models，论文图 1](https://arxiv.org/pdf/2407.21783)（检索日期 2026-12-03）。
+
 1. **全系标配 GQA-8 与 `128K` Tiktoken 词表**：
    - 将所有尺寸（从 `8B` 到 `405B`）统一切换至 **8-head GQA**；其中 `405B` 的 Q/KV 压缩比高达 **`128 : 8 = 16 : 1`**；
    - 词表从 Llama 2 的 `32,000` 扩增 4 倍至 **`128,256`**（复用 `100K` OpenAI `tiktoken` + 新增 `28K` 多语言词元），将英文压缩率由 `3.17` 提升至 `3.94 chars/token`，不仅减少 `~20%` 序列长度与计算量，而且在多语言词元上避免退化成零碎字节流。
@@ -51,27 +53,27 @@ Llama 3 团队在 `arXiv:2407.21783` §3.2 明确指出：**特意放弃激进�
 
 1. **Embedding &amp; Unembedding（独立参数）**：
 
-$$
-P_{\text{emb+head}} = 2 \times 128256 \times 16384 = 4.203\text{B}
-$$
+   $$
+   P_{\text{emb+head}} = 2 \times 128256 \times 16384 = 4.203\text{B}
+   $$
 
 2. **单层 Attention（GQA 16:1，无 Bias）**：
 
-$$
-P_{\text{attn}}^{(1)} = H(n_q d_h) + 2H(n_{kv} d_h) + (n_q d_h)H = 2H^2 + \frac{1}{8}H^2 = 2.125 \times 16384^2 = 570.43\text{M}
-$$
+   $$
+   P_{\text{attn}}^{(1)} = H(n_q d_h) + 2H(n_{kv} d_h) + (n_q d_h)H = 2H^2 + \frac{1}{8}H^2 = 2.125 \times 16384^2 = 570.43\text{M}
+   $$
 
 3. **单层 SwiGLU FFN**：
 
-$$
-P_{\text{ffn}}^{(1)} = 3 \times 16384 \times 53248 = 2,617.25\text{M} \approx 2.617\text{B}
-$$
+   $$
+   P_{\text{ffn}}^{(1)} = 3 \times 16384 \times 53248 = 2,617.25\text{M} \approx 2.617\text{B}
+   $$
 
 4. **126 层总量校验**：
 
-$$
-P_{\text{total}} = 4.203 + 126 \times (0.57043 + 2.61725 + 3.28\times 10^{-5}) \approx 405.853\text{B}
-$$
+   $$
+   P_{\text{total}} = 4.203 + 126 \times (0.57043 + 2.61725 + 3.28\times 10^{-5}) \approx 405.853\text{B}
+   $$
 
 5. **BF16 KV Cache 对比**：
    - **Llama-3.1-8B**：`32L × 2 × 8 × 128 × 2B = 128.00 KiB/token`（128K 下约 `15.63 GiB`）；

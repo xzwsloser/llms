@@ -126,15 +126,13 @@ $$
 
 ## 5. 算法流程（含 SVG 流程图）
 
-<figure class="diagram-figure">
-  <img src="/llms/diagrams/topics/moe-ep-flow.svg" alt="专家路由、FP8 分组量化、跨节点分发、Grouped GEMM 和聚合的流程图" />
-  <figcaption>图 1．EP 前向数据路径及张量形状。基于 DeepSeek-V3 §3.2.2、图 7 和 DeepEP 的 expanded expert layout 绘制。</figcaption>
-</figure>
+![专家路由、FP8 分组量化、跨节点分发、Grouped GEMM 和聚合的流程图](/llms/diagrams/topics/moe-ep-flow.svg)
 
-<figure class="diagram-figure">
-  <img src="/llms/diagrams/deepseek/dualpipe-schedule.svg" alt="DualPipe 双向微批流水线与计算通信重叠" />
-  <figcaption>图 2．仓库中的 DualPipe 示意图。来源为 DeepSeek-V3 §3.2.1–3.2.2、图 4–5 与表 2。</figcaption>
-</figure>
+图 1．EP 前向数据路径及张量形状。基于 DeepSeek-V3 §3.2.2、图 7 和 DeepEP 的 expanded expert layout 绘制。（资料检索日期 2026-12-03）。
+
+![DualPipe 双向微批流水线与计算通信重叠](/llms/diagrams/deepseek/dualpipe-schedule.svg)
+
+图 2．仓库中的 DualPipe 示意图。来源为 DeepSeek-V3 §3.2.1–3.2.2、图 4–5 与表 2。（资料检索日期 2026-12-03）。
 
 同一专家 token 段必须在 dispatch 已完成后才能被 GEMM 消费，combine 只能读已完成的专家输出。把前向 dispatch 写成复制与置换算子 D，把路由权重写入对角算子 G，则 combine 可写成 DᵀG。反向先按 GᵀD 将上游梯度加权派发给专家，专家输入梯度再按 Dᵀ 回送并累加；对路由权重的梯度则是对应专家输出与原 token 上游梯度的内积。异步执行的收益来自让独立 chunk 的阶段并发，同时让这些依赖由事件或更细粒度的就绪标记强制执行。
 

@@ -10,6 +10,8 @@ sidebar:
 
 ![Kimi K2 架构与 MuonClip (QK-Clip) 稳定优化机制](/llms/diagrams/kimi/kimi-k2-muonclip.svg)
 
+图 1。Kimi K2 主干与 QK-Clip 的更新路径。来源为 [Kimi K2 技术报告 §2](https://arxiv.org/abs/2507.20534) 与公开配置。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 模型概览：Sparsity=48 的 1T Agentic MoE 底座
@@ -42,15 +44,15 @@ Muon 在每一步将梯度动量矩矩阵通过 5 步 Newton-Schulz 正交化变
 
 1. **逐头监控最大 Logit**：不修改当前步前向/反向数值，仅统计每个头 $h$ 在本 Batch 的最大原始分数：
 
-$$
-S_{\max}^h = \frac{1}{\sqrt{d}}\max_{\mathbf{X}\in B}\max_{i,j}\left(\mathbf{Q}_i^h {\mathbf{K}_j^h}^\top\right), \qquad \gamma_h = \min\left(1, \frac{\tau}{S_{\max}^h}\right) \quad (\tau = 100)
-$$
+   $$
+   S_{\max}^h = \frac{1}{\sqrt{d}}\max_{\mathbf{X}\in B}\max_{i,j}\left(\mathbf{Q}_i^h {\mathbf{K}_j^h}^\top\right), \qquad \gamma_h = \min\left(1, \frac{\tau}{S_{\max}^h}\right) \quad (\tau = 100)
+   $$
 
 2. **MLA 解耦不对称逐头权重裁切（仅在超阈值时触发）**：
 
-$$
-\mathbf{W}_{qc}^h \leftarrow \sqrt{\gamma_h}\,\mathbf{W}_{qc}^h, \qquad \mathbf{W}_{kc}^h \leftarrow \sqrt{\gamma_h}\,\mathbf{W}_{kc}^h, \qquad \mathbf{W}_{qr}^h \leftarrow \gamma_h\,\mathbf{W}_{qr}^h, \qquad \mathbf{k}^R \text{ 保持不变}
-$$
+   $$
+   \mathbf{W}_{qc}^h \leftarrow \sqrt{\gamma_h}\,\mathbf{W}_{qc}^h, \qquad \mathbf{W}_{kc}^h \leftarrow \sqrt{\gamma_h}\,\mathbf{W}_{kc}^h, \qquad \mathbf{W}_{qr}^h \leftarrow \gamma_h\,\mathbf{W}_{qr}^h, \qquad \mathbf{k}^R \text{ 保持不变}
+   $$
 
 - **核心洞见**：在 MLA 中，内容分量（$\mathbf{q}^C, \mathbf{k}^C$）是逐头独立的，因此按 $\alpha=0.5$ 平摊 $\sqrt{\gamma_h}$；而位置分支 $\mathbf{k}^R$ 是全头共享的，**不能让单个过热头连累全体头的 RoPE 位置键**，因此把全部收缩系数 $\gamma_h$ 独自压在私有 $\mathbf{W}_{qr}^h$ 上。更妙的是，**训练至 ~30% 进度后，各头最大 Logit 会自然回落至 $\tau=100$ 以下，QK-Clip 自动“退场失活”而不损伤最终精度**。
 

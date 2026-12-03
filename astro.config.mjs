@@ -3,6 +3,7 @@ import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import reportLayout from './src/plugins/report-layout.mjs';
 
 export default defineConfig({
   site: 'https://xzwsloser.github.io',
@@ -10,7 +11,7 @@ export default defineConfig({
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath],
-      rehypePlugins: [rehypeKatex],
+      rehypePlugins: [rehypeKatex, reportLayout],
     }),
   },
   integrations: [
@@ -34,34 +35,7 @@ export default defineConfig({
       head: [
         {
           tag: 'script',
-          attrs: { defer: true },
-          content: `
-            document.addEventListener('DOMContentLoaded', () => {
-              const modal = document.createElement('div');
-              modal.id = 'llms-lightbox';
-              modal.className = 'llms-lightbox';
-              modal.innerHTML = '<button class="llms-lightbox-close" aria-label="关闭">&times;</button><div class="llms-lightbox-inner"><img alt="" /><p class="llms-lightbox-caption"></p></div>';
-              document.body.appendChild(modal);
-              const imgEl = modal.querySelector('img');
-              const capEl = modal.querySelector('.llms-lightbox-caption');
-              const closeModal = () => modal.classList.remove('open');
-              modal.addEventListener('click', (e) => {
-                if (e.target === modal || e.target.classList.contains('llms-lightbox-close')) closeModal();
-              });
-              document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') closeModal();
-              });
-              document.addEventListener('click', (e) => {
-                const target = e.target.closest('.sl-markdown-content img, .diagram-figure img');
-                if (!target) return;
-                imgEl.src = target.currentSrc || target.src;
-                imgEl.alt = target.alt || '';
-                const figCap = target.closest('figure')?.querySelector('figcaption')?.innerText || target.alt || '';
-                capEl.textContent = figCap;
-                modal.classList.add('open');
-              });
-            });
-          `,
+          attrs: { type: 'module', src: '/llms/scripts/diagram-viewer.js' },
         },
       ],
       sidebar: [

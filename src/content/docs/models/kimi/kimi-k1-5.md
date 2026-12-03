@@ -10,6 +10,8 @@ sidebar:
 
 ![Kimi 家族技术演进图](/llms/diagrams/kimi/kimi-evolution.svg)
 
+图 1。图中左侧为 k1.5 的多模态强化学习与长短思维链节点。来源为 [Kimi k1.5 技术报告](https://arxiv.org/abs/2501.12599) 与本文其余各代报告。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 模型概览：k1.5（闭源推理里程碑）与 Moonlight-16B（开源 MoE+Muon 验证）

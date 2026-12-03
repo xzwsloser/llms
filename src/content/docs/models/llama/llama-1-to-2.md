@@ -37,9 +37,9 @@ LLaMA-1 并非率先发明某个孤立算子，而是首次将学术界分散验
 1. **Pre-RMSNorm（源自 Zhang &amp; Sennrich, 2019）**：去掉均值中心化偏置，仅用均方根缩放输入激活 $x \in \mathbb{R}^{B \times L \times H}$，在保留训练稳定性的同时节省约 `10%~15%` 归一化内核访存时间。
 2. **SwiGLU 无偏置前馈层（源自 Shazeer, 2020）**：将传统两矩阵 FFN 替换为三矩阵门控结构，隐藏维按 $\frac{2}{3} \cdot 4H$ 对齐并凑整至硬件友好倍数（如 7B 取 `11,008`、65B 取 `22,016`，Llama-2-70B 增至 `28,672`）：
 
-$$
-\mathrm{FFN}_{\text{SwiGLU}}(x) = \left( \mathrm{SiLU}(x W_{\text{gate}}) \odot (x W_{\text{up}}) \right) W_{\text{down}}
-$$
+   $$
+   \mathrm{FFN}_{\text{SwiGLU}}(x) = \left( \mathrm{SiLU}(x W_{\text{gate}}) \odot (x W_{\text{up}}) \right) W_{\text{down}}
+   $$
 
 3. **RoPE（旋转位置编码，基础基频 $\theta = 10,000$）**：将相对位置差编码在复平面的正交旋转角度之中，使注意力内积自然呈现相对位置依赖，为 Llama 3/4 的长上下文扩展预留了数理接口。
 
@@ -58,9 +58,9 @@ $$
 
 1. **Embedding &amp; Unembedding（均不共享权重 `tie_word_embeddings=false`）**：
 
-$$
-P_{\text{emb+head}} = 2 \times V \cdot H = 2 \times 32000 \times 8192 = 0.524\text{B}
-$$
+   $$
+   P_{\text{emb+head}} = 2 \times V \cdot H = 2 \times 32000 \times 8192 = 0.524\text{B}
+   $$
 
 2. **单层 Attention（无 Bias）**：
    - `LLaMA-1-65B (MHA, n_kv=64)`：$4 H^2 = 268.44\text{M}$；
@@ -105,9 +105,9 @@ Llama 2-Chat（`arXiv:2307.09288` §3）罕见全面公开了工业级对齐迭�
 1. **高质量少样本 SFT**：仅精选 **`27,540` 条高质量人工标注对话**（淘汰数百万低质开源指令，证实“少而精”的 SFT 远胜海量低质微调）。
 2. **双奖励模型（Helpfulness RM + Safety RM）**：累计采集超 `1,000,000` 对人类二元偏好对比（含 4 档偏好强度 margin，损失函数引入动态边界阈值 $m(r)$ 区分“略优”与“压倒性更优”）：
 
-$$
-\mathcal{L}_{\text{ranking}} = -\log \sigma\!\left(r_\theta(x, y_c) - r_\theta(x, y_r) - m(r)\right)
-$$
+   $$
+   \mathcal{L}_{\text{ranking}} = -\log \sigma\!\left(r_\theta(x, y_c) - r_\theta(x, y_r) - m(r)\right)
+   $$
 
 3. **迭代式 Rejection Sampling → RLHF (PPO)**：
    - 第 1~4 轮（`RLHF v1–v4`）：先在 Prompt 上采样 $K$ 个候选由 RM 挑出最高分执行微调（Rejection Sampling Fine-Tuning），快速推高分布均值并拓宽探索空间；

@@ -10,6 +10,8 @@ sidebar:
 
 ![MiniMax CISPO 算法核心思想与 M2 Forge 智能体强化学习系统](/llms/diagrams/minimax/minimax-m1-cispo.svg)
 
+图 1。左侧为 CISPO 的采样权重裁剪，右侧是后续 M2 Forge 的系统实现。来源为 MiniMax-M1 §3.1 与 MiniMax-M2 Forge 技术报告。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 模型概览：将测试时算力（Test-Time Compute）带入线性复杂度时代

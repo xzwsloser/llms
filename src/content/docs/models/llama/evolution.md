@@ -10,6 +10,8 @@ sidebar:
 
 [![Meta Llama 家族四代演进路线图](/llms/diagrams/llama/llama-evolution.svg)](/llms/diagrams/llama/llama-evolution.svg)
 
+图 1。Llama 各代公开的架构与训练变更。来源为本文所列 Meta 论文、模型卡与官方发布。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 一、全代际技术坐标对比表

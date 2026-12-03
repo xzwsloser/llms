@@ -8,7 +8,9 @@ sidebar:
 > **资料检索日期**：`2026-12-03`  
 > **官方定位与代码区分**：本报告基于官方技术报告 [`arXiv:2510.26692v2`](https://arxiv.org/abs/2510.26692)、官方开源内核库 [`fla-org/flash-linear-attention` (`fla/ops/kda`)](https://github.com/fla-org/flash-linear-attention/tree/main/fla/ops/kda) 与 Hugging Face 仓库 [`moonshotai/Kimi-Linear-48B-A3B-Instruct`](https://huggingface.co/moonshotai/Kimi-Linear-48B-A3B-Instruct) 的 `config.json` 编写。
 
-![Kimi Linear (KDA + 3:1 NoPE MLA) 与 Kimi K3 (AttnRes + Stable LatentMoE) 架构图](/llms/diagrams/kimi/kimi-linear-kda.svg)
+![Kimi Linear 的层序、KDA 更新及 NoPE MLA 缓存](/llms/diagrams/kimi/kimi-linear-architecture.svg)
+
+图 1。Kimi Linear-48B-A3B 的实际层序、KDA 单步状态更新与 NoPE MLA 缓存。依据 [技术报告图 3、§§3–4](https://arxiv.org/html/2510.26692v1#S3.F3) 和[官方模型配置](https://huggingface.co/moonshotai/Kimi-Linear-48B-A3B-Instruct/blob/main/config.json) 绘制。（资料检索日期 2026-12-03）。
 
 ---
 
@@ -21,12 +23,12 @@ sidebar:
 | **发布时间** | `2025-10` (`arXiv:2510.26692`) | 开源 KDA 算子、vLLM 集成与 Base/Instruct 权重 |
 | **官方类名** | `KimiLinearForCausalLM` | 前 1 层 Dense + 26 层 MoE |
 | **总参数 / 激活参数** | `48B` / `3B` Active (`MoE 总 47.31B / 激活 1.67B`) | 与 `Moonlight-16B` 同宽风格扩专家稀疏度至 32 |
-| **层数 $L$ 与混布比例** | **`27` 层 = `20` KDA + `7` NoPE MLA** | 严格 `3:1` 周期（MLA 位于 `4, 8, 12, 16, 20, 24, 27`） |
+| **层数 $L$ 与混布比例** | **`27` 层 = `20` KDA + `7` NoPE MLA** | 前 24 层为六组 `3:1`，末尾为 `2 KDA + 1 MLA`（按官方配置从 1 编号） |
 | **Hidden Size / 词表** | `2,304` / `163,840` | `intermediate_size = 9,216` |
 | **KDA 层配置** | `32` Heads, $d_h=128$, `ShortConv(k=4)` | **定长状态矩阵 `20.00 MiB / seq` (BF16)** |
 | **MLA 全局层配置** | `32` Heads, $d_c=512$, `mla_use_nope=true` | **NoPE MLA 仅存 512 维潜向量 → `7.00 KiB / tok`** |
 | **MoE 专家设计** | `256` Routed + `1` Shared, `Top-8` ($d_m=1024$) | Sigmoid 无辅助损失路由 (`scale=2.446`) |
-| **Context Length** | **`1,048,576` (`1M`)** | RoPE 基础彻底从 MLA 移除，无缝外推 |
+| **Context Length** | **`1,048,576` (`1M`)** | MLA 使用 NoPE，1M 为模型配置上限 |
 
 ---
 
@@ -53,7 +55,12 @@ $$
 在 Chunk 大小 $C$ 的并行化计算中，通用 DPLR 需要构造 4 个独立的二阶分块矩阵以避开连续矩阵求逆及浮点除法溢出，无法充分利用 GPU 半精度 Tensor Core。而 KDA 利用 $\mathbf{a}_t=\mathbf{b}_t=\mathbf{k}_t$ 带来的对称性，将累积对角衰减矩阵记为 $\bm{\Gamma}_{[t]}^{1\to C}$（第 $r$ 行为 $\prod_{i=1}^r \bm{\alpha}_{[t]}^i$），通过 **UT Transform** 构造伪值 $\widetilde{\mathbf{V}}_{[t]} = \mathbf{U}_{[t]} - \mathbf{W}_{[t]}\mathbf{S}_{[t]}$，把整个块的前向压缩为：
 
 $$
-\mathbf{O}_{[t]} = \underbrace{\left(\bm{\Gamma}_{[t]}^{1\to C}\odot\mathbf{Q}_{[t]}\right)\mathbf{S}_{[t]}}_{\text{Inter-Chunk (状态读取)}} + \underbrace{\operatorname{Tril}\!\left[\left(\bm{\Gamma}_{[t]}^{1\to C}\odot\mathbf{Q}_{[t]}\right)\left(\mathbf{K}_{[t]}/\bm{\Gamma}_{[t]}^{1\to C}\right)^\top\right]\widetilde{\mathbf{V}}_{[t]}}_{\text{Intra-Chunk (局部注意力)}}
+\begin{aligned}
+\mathbf{Q}' &= \bm{\Gamma}_{[t]}^{1\to C}\odot\mathbf{Q}_{[t]},\\
+\mathbf{K}' &= \mathbf{K}_{[t]} / \bm{\Gamma}_{[t]}^{1\to C},\\
+\mathbf{O}_{[t]} &= \underbrace{\mathbf{Q}'\mathbf{S}_{[t]}}_{\text{跨块状态读取}}
+ + \underbrace{\operatorname{Tril}(\mathbf{Q}'\mathbf{K}'^\top)\,\widetilde{\mathbf{V}}_{[t]}}_{\text{块内因果计算}}.
+\end{aligned}
 $$
 
 由此 **将二阶分块矩阵乘法次数从 4 次砍半至 2 次，并直接省去额外 3 个大矩阵乘法**，使算子运行效率比通用 DPLR 提升 **约 `100%`**。

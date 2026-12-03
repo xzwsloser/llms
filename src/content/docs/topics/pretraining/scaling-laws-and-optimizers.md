@@ -164,7 +164,7 @@ Qwen 的优化器混合分配以参数语义为边界。Attention、GDN、专家
 
 ## 5. 算法流程（含 SVG 流程图）
 
-<a href="/llms/diagrams/topics/scaling-laws-and-optimizers.svg"><img src="/llms/diagrams/topics/scaling-laws-and-optimizers.svg" alt="等算力拟合、宽度迁移、矩阵优化与注意力稳定性流程图，标注隐藏状态、动量、分头投影和 logits 形状" /></a>
+![等算力拟合、宽度迁移、矩阵优化与注意力稳定性流程图，标注隐藏状态、动量、分头投影和 logits 形状](/llms/diagrams/topics/scaling-laws-and-optimizers.svg)
 
 *图 1　预算拟合、参数组配置、Muon 更新与 K2 更新后稳定性控制。点击图片可放大。图源依据为 Chinchilla §3、μP §3、Kimi K2 §2.1、GLM-5 表 1、Qwen3.8-Next §3.1 与 DeepSeek-V4.1-Flash §2.5，检索日期 2026-12-03。*
 

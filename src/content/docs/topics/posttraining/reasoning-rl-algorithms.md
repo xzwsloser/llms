@@ -188,10 +188,9 @@ $$
 
 ## 5. 算法流程（含 SVG 流程图）
 
-<figure class="diagram-figure">
-  <img src="/llms/diagrams/topics/reasoning-rl-flow.svg" alt="从同题采样、验证与优势估计到策略更新" />
-  <figcaption>图 1．分组 rollout、验证与策略学习。基于 DeepSeekMath §4.1、DAPO §3、GSPO §4 与 MiniMax-M1 §3.1 绘制。</figcaption>
-</figure>
+![从同题采样、验证与优势估计到策略更新](/llms/diagrams/topics/reasoning-rl-flow.svg)
+
+图 1．分组 rollout、验证与策略学习。基于 DeepSeekMath §4.1、DAPO §3、GSPO §4 与 MiniMax-M1 §3.1 绘制。（资料检索日期 2026-12-03）。
 
 冻结并记录行为策略版本，生成时保存行为 log-prob。验证、可选筛组、计算优势后，在学习器对响应做 teacher forcing。必须核对温度、top-p 与 EOS 的概率语义，采用截断采样后还需注意目标策略和行为策略的支持集差异。每次复用同批 rollout，分母继续对应原策略。
 

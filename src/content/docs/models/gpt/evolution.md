@@ -10,6 +10,8 @@ sidebar:
 
 [![OpenAI GPT 系列技术演进全景图](/llms/diagrams/gpt/gpt-evolution.svg)](/llms/diagrams/gpt/gpt-evolution.svg)
 
+图 1。GPT 各代公开技术节点与训练方法。来源为本文所列 OpenAI 论文、模型卡及官方发布。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 一、八年四次范式跃迁

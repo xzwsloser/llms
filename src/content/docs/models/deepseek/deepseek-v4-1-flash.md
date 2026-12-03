@@ -46,7 +46,7 @@ DeepSeek-V4.1-Flash 针对智能体时代“超长输入、重 Prefill 与海量
 
 ![DeepSeek-V4.1-Flash CED 与 CSA2 架构总览](/llms/diagrams/deepseek/deepseek-v4-1-ced.svg)
 
-*图 1：DeepSeek-V4.1-Flash 端到端架构：DeepSeek-ViT、L1/L14 Engram、20+20 CED、CSA2 三模态共享与层次化索引器、FP4 Main KV 及 DSpark 投机解码。资料来源：Tech Report §2–§3、`config.json`（检索日期 `2026-12-03`）。*
+*图 1：DeepSeek-V4.1-Flash 端到端架构：DeepSeek-ViT、L1/L14 Engram、20+20 CED、CSA2 三模态共享与层次化索引器、FP4 Main KV 及 DSpark 投机解码。资料来源：Tech Report §2–§3、`config.json`（检索日期 `2026-12-03`）。 [官方报告原图 3（整体架构）及图 4–5（CSA2 与索引器）](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/DeepSeek_V41_Tech_Report.pdf)。*
 
 ### 2.1 Causal Encoder-Decoder (CED)：Prefill 计算减半（§2.2）
 

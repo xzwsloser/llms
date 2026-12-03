@@ -38,11 +38,11 @@ description: "从雅可比、参数预算和频域推导现代 Transformer 的�
 
 $$
 \begin{aligned}
-v&=Px,\quad \rho_L=\sqrt{v^\top v/d+\epsilon},&
-N_L(x)&=D_\gamma v/\rho_L+\beta,&
-J_L&=D_\gamma\left(P/\rho_L-vv^\top/(d\rho_L^3)\right),\\
-\rho_R&=\sqrt{x^\top x/d+\epsilon},&
-N_R(x)&=D_\gamma x/\rho_R,&
+v&=Px,\qquad \rho_L=\sqrt{v^\top v/d+\epsilon},\\
+N_L(x)&=D_\gamma v/\rho_L+\beta,\\
+J_L&=D_\gamma\left(P/\rho_L-vv^\top/(d\rho_L^3)\right),\\[0.35em]
+\rho_R&=\sqrt{x^\top x/d+\epsilon},\\
+N_R(x)&=D_\gamma x/\rho_R,\\
 J_R&=D_\gamma\left(I/\rho_R-xx^\top/(d\rho_R^3)\right).
 \end{aligned}
 $$
@@ -64,15 +64,14 @@ $$
 将 Sandwich-Norm 定义为 **分支内** 前后各做一次归一化，再加回主路，这是 NormFormer 的分支控制思路和 Gemma 2 双侧 RMSNorm 的抽象。若实现把外层归一化移到加法之后，应按 Post-Norm 的外层链式因子计算。令 `A=J_F`，`P_N=J_{N_in}`，`Q_N=J_{N_out}`，各因子在对应的前向输入处取值。指向下一层的梯度记为 `g_+`。
 
 $$
-\begin{array}{c|c|c}
- & x_+ & g\\ \hline
-\mathrm{Pre} & x+F(N_{\mathrm{in}}(x))
-  & g_+ + P_N^\top A^\top g_+\\
-\mathrm{Post} & N_{\mathrm{out}}(x+F(x))
-  & (I+A)^\top Q_N^\top g_+\\
-\mathrm{Sandwich} & x+N_{\mathrm{out}}(F(N_{\mathrm{in}}(x)))
-  & g_+ + P_N^\top A^\top Q_N^\top g_+
-\end{array}
+\begin{aligned}
+x_+^{\rm Pre}&=x+F(N_{\rm in}(x)),\\
+g^{\rm Pre}&=g_+ + P_N^\top A^\top g_+,\\[0.35em]
+x_+^{\rm Post}&=N_{\rm out}(x+F(x)),\\
+g^{\rm Post}&=(I+A)^\top Q_N^\top g_+,\\[0.35em]
+x_+^{\rm Sandwich}&=x+N_{\rm out}(F(N_{\rm in}(x))),\\
+g^{\rm Sandwich}&=g_+ + P_N^\top A^\top Q_N^\top g_+.
+\end{aligned}
 $$
 
 对 `D` 个子层，列向量梯度为 `J₀ᵀ J₁ᵀ … J_(D−1)ᵀ g_D`。Pre 与上述 Sandwich 的展开中都有纯恒等项，但其余路径仍可能叠加或抵消它，且最终输出归一化仍影响 `g_D`。若各层分支雅可比 `E_l` 满足 `‖ E_l‖_2<1`，每层 `I+E_l` 的奇异值落在 `[1-‖ E_l‖_2,1+‖ E_l‖_2]`，跨层上下界是对应端点的乘积，深层稳定仍取决于分支大小。Post 的纯跳连路径则包含每层的 `Q_N^ᵀ`，其 LayerNorm 因子具有平移零方向。Xiong 等人在 §3 的初始化分析进一步发现，Post-LN 靠近输出的参数存在较大的期望梯度，并据此解释学习率 warmup 的作用。这个结论讨论参数梯度，和上面的状态梯度公式互补。
@@ -165,9 +164,10 @@ $$
 Qwen3 §2 的 QK-Norm 在 Q/K 投影并拆头后，分别沿最后一维做 RMSNorm。Qwen3-32B 的 Q、K 形状分别为 `[B,L,64,128]` 和 `[B,L,8,128]`。各有一组长度为 128 的增益，在各自的头和 token 间广播，V 走原有投影。随后施加 RoPE，再按 GQA 的 8:1 分组计算注意力。
 
 $$
-\hat q_h=D_{\gamma_q}q_h/\sqrt{\lVert q_h\rVert_2^2/d_h+\epsilon},
-\qquad
-\ell_{pq,h}=\frac{\langle R_p\hat q_{p,h},R_q\hat k_{q,g(h)}\rangle}{\sqrt{d_h}}.
+\begin{aligned}
+\hat q_h &= D_{\gamma_q}q_h/\sqrt{\lVert q_h\rVert_2^2/d_h+\epsilon},\\
+\ell_{pq,h} &= \frac{\langle R_p\hat q_{p,h},R_q\hat k_{q,g(h)}\rangle}{\sqrt{d_h}}.
+\end{aligned}
 $$
 
 由正交性与 Cauchy–Schwarz，有 `|ℓ|≤√d_h‖γ_q‖_∞‖γ_k‖_∞`。因此固定增益时，单纯增大投影向量的幅度无法任意放大 logit；可学习增益仍会改变上界。Henry 等人的 Query-Key Normalization 使用 L2 单位向量与可学习打分尺度，Qwen3 使用带增益的 RMSNorm，并保留标准头宽缩放。归一化先于旋转也影响语义：非均匀的 `D_γ` 一般与 `R_p` 不交换。
@@ -200,7 +200,7 @@ $$
 
 [![Transformer 子层的归一化、注意力、SwiGLU 与多路残差读写](/llms/diagrams/topics/transformer-fundamentals.svg)](/llms/diagrams/topics/transformer-fundamentals.svg)
 
-*图 1。A 区展示 Qwen3 的 Q/K 路径与通用 SwiGLU 分支；B 区展示 Qwen3.8-Flash-Next 的 GR 读写。两区独立示意，B 区的子层可为注意力或 MoE。依据 Qwen3 技术报告 §2、Qwen3.8-Next 技术报告 §2.2 式 (30)–(34)、DeepSeek-V3 官方 `MLP.forward`。点击放大。*
+*图 1。A 区展示 Qwen3 的 Q/K 路径与通用 SwiGLU 分支；B 区展示 Qwen3.8-Flash-Next 的 GR 读写。两区独立示意，B 区的子层可为注意力或 MoE。依据 Qwen3 技术报告 §2、Qwen3.8-Next 技术报告 §2.2 式 (30)–(34)、DeepSeek-V3 官方 `MLP.forward`。点击放大。 原始编码器–解码器布局见 [Attention Is All You Need，论文图 1](https://papers.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf)（检索日期 2026-12-03）。*
 
 1. 单路残差读取先按子层选定的顺序执行归一化；GR 则独立归一化各支路，再聚合为单个宽度 `d` 的子层输入。
 2. Attention 将输入投影为 Q/K/V。启用 QK-Norm 时先处理 Q/K，随后在指定通道施加 RoPE。打分时将因果 mask 与 softmax 作用到相应的 Q/K 头组。

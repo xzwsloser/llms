@@ -10,6 +10,8 @@ sidebar:
 
 ![GLM-5.4 Loop Transformer 深度循环与混合 KV 机制](/llms/diagrams/glm/glm-5-4-loop.svg)
 
+图 1。以三段布局展示重复执行的 Loop Core、逐轮门控与混合 KV。来源为 [GLM-5.4 官方技术说明](https://z.ai/blog/glm-5.4)。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 模型概览：从堆叠参数转向循环加深计算

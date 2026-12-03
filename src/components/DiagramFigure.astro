@@ -14,7 +14,9 @@ const resolvedSrc = src.startsWith('http') || src.startsWith(base + '/')
 ---
 
 <figure class="diagram-figure">
-  <img src={resolvedSrc} alt={alt} loading="lazy" />
+  <a class="diagram-open" href={resolvedSrc} aria-label={`放大查看：${alt}`}>
+    <img src={resolvedSrc} alt={alt} loading="lazy" decoding="async" />
+  </a>
   {(caption || source) && (
     <figcaption>
       {caption && <span>{caption}</span>}

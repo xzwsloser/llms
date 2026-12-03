@@ -10,6 +10,8 @@ sidebar:
 
 [![七大家族大模型架构核心演进谱系](/llms/diagrams/synthesis/architecture-evolution.svg)](/llms/diagrams/synthesis/architecture-evolution.svg)
 
+图 1。七个家族的注意力、专家和残差结构演进。来源为正文各家族报告与文末参考资料。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 一、宏观收敛主线：为什么 2026 年的前沿架构殊途同归？

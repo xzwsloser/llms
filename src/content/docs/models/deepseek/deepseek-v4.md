@@ -46,7 +46,7 @@ DeepSeek-V4 系列将上下文窗口原生推至 **1M (1,048,576) tokens**，在
 
 ![DeepSeek-V4 架构图：mHC、CSA/HCA 与 Hash-MoE](/llms/diagrams/deepseek/deepseek-v4-architecture.svg)
 
-*图 1：DeepSeek-V4 的三大核心支柱——mHC 四流双随机残差连接、CSA(m=4)+HCA(m'=128)+SWA(128) 混合压缩注意力与全层 Hash/NoAux-TC DeepSeekMoE。资料来源：arXiv:2606.19348 §2–§5、`config_pro.json`（检索日期 `2026-12-03`）。*
+*图 1：DeepSeek-V4 的三大核心支柱——mHC 四流双随机残差连接、CSA(m=4)+HCA(m'=128)+SWA(128) 混合压缩注意力与全层 Hash/NoAux-TC DeepSeekMoE。资料来源：arXiv:2606.19348 §2–§5、`config_pro.json`（检索日期 `2026-12-03`）。 [论文原图 2，DeepSeek-V4 总体架构](https://arxiv.org/html/2606.19348v1#S1.F2)。*
 
 ### 2.1 Manifold-Constrained Hyper-Connections (mHC §2.2)
 
@@ -62,7 +62,7 @@ $$
 B_l \in \mathcal{M} \coloneq \left\{ M \in \mathbb{R}^{n \times n} \;\middle|\; M\mathbf{1}_n = \mathbf{1}_n,\;\; \mathbf{1}_n^T M = \mathbf{1}_n^T,\;\; M \ge 0 \right\}
 $$
 
-由于任何双随机矩阵均满足谱范数 $\|B_l\|_2 \le 1$ 且集合 $\mathcal{M}$ 对矩阵乘法封闭，多层连乘保证前向非扩张与反向梯度恒定传播；$A_l = \sigma(\tilde{A}_l)$ 与 $C_l = 2\sigma(\tilde{C}_l)$ 保证非负有界不抵消。实现上对 $\tilde{B}_l$ 取指数得 $M^{(0)} = \exp(\tilde{B}_l)$ 后运行 $t_{\max} = 20$ 步 **Sinkhorn-Knopp** 交替行列归一化收敛至 $B_l$（§2.2 式 2–8）。
+由于任何双随机矩阵均满足谱范数 $\|B_l\|_2 \le 1$ 且集合 $\mathcal{M}$ 对矩阵乘法封闭，理想双随机矩阵的连乘使残差混合主路在二范数下非扩张，部分方向仍可能衰减。有限步投影、输入依赖的门与子层分支也会影响整网雅可比。$A_l = \sigma(\tilde{A}_l)$ 与 $C_l = 2\sigma(\tilde{C}_l)$ 保证非负有界不抵消。实现上对 $\tilde{B}_l$ 取指数得 $M^{(0)} = \exp(\tilde{B}_l)$ 后运行 $t_{\max} = 20$ 步 **Sinkhorn-Knopp** 交替行列归一化收敛至 $B_l$（§2.2 式 2–8）。
 
 ### 2.2 混合注意力：CSA ⊕ HCA ⊕ SWA（§2.3）
 

@@ -10,6 +10,8 @@ sidebar:
 
 ![MiniMax CISPO 算法核心思想与 M2 Forge 智能体强化学习系统](/llms/diagrams/minimax/minimax-m1-cispo.svg)
 
+图 1。右侧为 M2 Forge 的交互、训练与更新流程，左侧给出 CISPO 算法背景。来源为 MiniMax-M2 Forge 技术报告与 MiniMax-M1 §3.1。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 系列定位：“Mini Activations, Max Real-World Intelligence”

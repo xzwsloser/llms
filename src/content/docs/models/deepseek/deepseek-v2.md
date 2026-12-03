@@ -45,25 +45,31 @@ DeepSeek 在 2024 上半年用三步完成从标准稠密模型到“MLA + 细�
 
 ## 2. 模型架构
 
+论文原图：[图 2，DeepSeek-V2 主干](https://arxiv.org/html/2405.04434v5#S1.F2) · [图 3，注意力机制对照](https://arxiv.org/html/2405.04434v5#S2.F3)（检索日期 2026-12-03）。
+
 ### 2.1 Multi-Head Latent Attention (MLA) 的诞生与核心推导（§2.1）
 
-标准 MHA 需为每个 token 缓存 $2 n_h d_h L$ 个元素，GQA/MQA 虽通过跨头共享 K/V 降低显存，但在 DeepSeek-V2 的消融实验中（Appendix D.1）精度明显落后于 MHA。MLA 通过**低秩键值联合压缩 + 解耦旋转位置编码（Decoupled RoPE）**实现“显存低如 GQA-2.25 组、效果强于完整 MHA”的突破（Table 1, §2.1.2–§2.1.3）：
+标准 MHA 需为长度 $L$ 的序列在每层缓存 $2 n_h d_h L$ 个元素，GQA/MQA 虽通过跨头共享 K/V 降低显存，但在 DeepSeek-V2 的消融实验中（Appendix D.1）精度明显落后于 MHA。MLA 通过**低秩键值联合压缩 + 解耦旋转位置编码（Decoupled RoPE）**实现“显存低如 GQA-2.25 组、效果强于完整 MHA”的突破（Table 1, §2.1.2–§2.1.3）：
 
 1. **键值低秩联合压缩与矩阵吸收**：
-   对于注意力输入 $\mathbf{h}_t \in \mathbb{R}^{5120}$，下投影矩阵 $W^{DKV} \in \mathbb{R}^{512 \times 5120}$ 将其压缩为单个联合潜向量 $\mathbf{c}_t^{KV} \in \mathbb{R}^{512}$，推理时**仅缓存 $\mathbf{c}_t^{KV}$**（同时训练期也压缩 Query 至 $\mathbf{c}_t^Q \in \mathbb{R}^{1536}$ 以节省激活显存）：
+   对于注意力输入 $\mathbf{h}_t \in \mathbb{R}^{5120}$，下投影矩阵 $W^{DKV} \in \mathbb{R}^{512 \times 5120}$ 将其压缩为单个联合潜向量 $\mathbf{c}_t^{KV} \in \mathbb{R}^{512}$，推理时缓存 $\mathbf{c}_t^{KV}$ 作为内容分支，位置键单独缓存（同时训练期也压缩 Query 至 $\mathbf{c}_t^Q \in \mathbb{R}^{1536}$ 以节省激活显存）：
 
-$$
-\mathbf{c}_t^{KV} = W^{DKV} \mathbf{h}_t, \qquad \mathbf{k}_t^C = W^{UK} \mathbf{c}_t^{KV}, \qquad \mathbf{v}_t^C = W^{UV} \mathbf{c}_t^{KV}
-$$
+   $$
+   \mathbf{c}_t^{KV} = W^{DKV} \mathbf{h}_t, \qquad \mathbf{k}_t^C = W^{UK} \mathbf{c}_t^{KV}, \qquad \mathbf{v}_t^C = W^{UV} \mathbf{c}_t^{KV}
+   $$
 
    在自回归解码阶段，$W^{UK}$ 可被左乘吸收进各 Query 头投影矩阵 $W^Q$，$W^{UV}$ 可被右乘吸收进输出矩阵 $W^O$，从而无需把 KV 展开回 `128 × 128 = 16384` 维。
 
 2. **解耦 RoPE（Decoupled RoPE）解决位置矩阵不可交换问题（§2.1.3 式 14–19）**：
    若直接在 $\mathbf{k}_t^C$ 上施加 RoPE，位置旋转矩阵 $R_\Theta$ 会夹在 $W^Q$ 与 $W^{UK}$ 之间，破坏矩阵吸收的结合律。因此 V2 为位置信息开辟独立的低维通道 $d_h^R = 64$：多头 $\mathbf{q}_{t,i}^R \in \mathbb{R}^{64}$ 与**所有头共享的单个键** $\mathbf{k}_t^R \in \mathbb{R}^{64}$：
 
-$$
-\mathbf{q}_{t,i}^R = \operatorname{RoPE}(W^{QR} \mathbf{c}_t^Q)_i, \qquad \mathbf{k}_t^R = \operatorname{RoPE}(W^{KR} \mathbf{h}_t), \qquad \mathbf{q}_{t,i} = [\mathbf{q}_{t,i}^C;\, \mathbf{q}_{t,i}^R], \quad \mathbf{k}_{t,i} = [\mathbf{k}_{t,i}^C;\, \mathbf{k}_t^R]
-$$
+   $$
+   \begin{aligned}
+   \mathbf{q}_{t,i}^R &= \operatorname{RoPE}(W^{QR} \mathbf{c}_t^Q)_i \\
+   \mathbf{k}_t^R &= \operatorname{RoPE}(W^{KR} \mathbf{h}_t) \\
+   \mathbf{q}_{t,i} &= [\mathbf{q}_{t,i}^C;\, \mathbf{q}_{t,i}^R], \quad \mathbf{k}_{t,i} = [\mathbf{k}_{t,i}^C;\, \mathbf{k}_t^R]
+   \end{aligned}
+   $$
 
    由此每个 token 每层只需缓存 $(d_c + d_h^R) = 512 + 64 = 576$ 个元素（$= 4.5\, d_h$，等效 2.25 组 GQA 的缓存体量），且由于引入低秩瓶颈，在训练中还于压缩潜向量后加设了额外 RMSNorm 与缩放因子保障数值稳定（§3.1.2）。
 
@@ -71,9 +77,9 @@ $$
 
 - **细粒度切分 + 共享专家隔离（式 20–22）**：将 60 层中除 L0 稠密层外的所有 FFN 替换为 $N_s = 2$ 个常驻共享专家（捕捉跨语境共性知识）+ $N_r = 160$ 个细粒度路由专家（`moe_intermediate_size = 1536`），每次通过 **Softmax 门控**选出 $K_r = 6$ 个专家，激活缩放因子 `routed_scaling_factor = 16.0`：
 
-$$
-\mathbf{h}_t' = \mathbf{u}_t + \sum_{i=1}^{2} \operatorname{FFN}_i^{(s)}(\mathbf{u}_t) + \sum_{i=1}^{160} g_{i,t} \operatorname{FFN}_i^{(r)}(\mathbf{u}_t)
-$$
+  $$
+  \mathbf{h}_t' = \mathbf{u}_t + \sum_{i=1}^{2} \operatorname{FFN}_i^{(s)}(\mathbf{u}_t) + \sum_{i=1}^{160} g_{i,t} \operatorname{FFN}_i^{(r)}(\mathbf{u}_t)
+  $$
 
 - **设备受限路由（Device-Limited Routing，§2.2.2）**：所有 160 路由专家均匀分布在 $D = 8$ 张卡（节点）上，强制每个 Token 最多路由到 $M = 3$ 个设备（`topk_group = 3`, `n_group = 8`），将 All-to-All 通信目的地上限锁定在 3 台设备内。
 - **三路辅助负载均衡损失（§2.2.3）**：与后续 DeepSeek-V3 取消辅助损失不同，V2 仍依赖三项可微惩罚（$\alpha_1 = 0.003$ 专家均衡、$\alpha_2 = 0.05$ 设备均衡、$\alpha_3 = 0.02$ 接收通信量均衡），并在训练期辅以设备容量因子 $1.0$ 的 **Token-Dropping** 策略（同时保证 ~10% 序列永不丢弃，§2.2.4）。

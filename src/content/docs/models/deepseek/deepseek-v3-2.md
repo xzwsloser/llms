@@ -38,9 +38,9 @@ sidebar:
 
 ## 2. 模型架构：MLA 上的 DeepSeek Sparse Attention (DSA)
 
-![DeepSeek-V3.2 DSA 架构与 Scaling GRPO 总览](/llms/diagrams/deepseek/deepseek-v3-2-dsa.svg)
+![DeepSeek-V3.2 的 DSA 索引器与 MLA 稀疏读取](/llms/diagrams/deepseek/deepseek-v3-2-dsa.svg)
 
-*图 1：DeepSeek-V3.2 在 MLA MQA 模式下实例化 DSA（Lightning Indexer + Top-2048 选择）、两阶段继续预训练及 Scaling GRPO 四大稳定策略。资料来源：arXiv:2512.02556 §2–§3、`config.json`（检索日期 `2026-12-03`）。*
+*图 1：DeepSeek-V3.2 先用独立索引器选择位置，再在 MLA 的 MQA 视图下读取被选中的主 KV。依据技术报告 §2.1、§2.3、附录 A 与 `config.json`（检索日期 `2026-12-03`）。 [论文原图 2，MLA 与 DSA 的数据流](https://arxiv.org/html/2512.02556v1#S2.F2)。*
 
 ### 2.1 Lightning Indexer 与细粒度 Token 选择（§2.1）
 
@@ -48,17 +48,20 @@ DeepSeek-V3.2（与实验版 V3.2-Exp 架构完全相同）仅在原 DeepSeek-V3
 
 1. **Lightning Indexer（轻量级索引器）**：计算当前查询位置 $t$ 的隐状态 $\mathbf{h}_t \in \mathbb{R}^{7168}$ 与历史位置 $s \le t$ 之间的标量相关性索引分数 $I_{t,s}$（arXiv:2512.02556 式 1）：
 
-$$
-I_{t,s} = \sum_{j=1}^{H^I} w_{t,j}^I \cdot \operatorname{ReLU}\!\left( \mathbf{q}_{t,j}^I \cdot \mathbf{k}_s^I \right)
-$$
+   $$
+   I_{t,s} = \sum_{j=1}^{H^I} w_{t,j}^I \cdot \operatorname{ReLU}\!\left( \mathbf{q}_{t,j}^I \cdot \mathbf{k}_s^I \right)
+   $$
 
-其中官方配置 `index_n_heads` $H^I = 64$，`index_head_dim` $d^I = 128$，$\mathbf{q}_{t,j}^I \in \mathbb{R}^{128}$、$w_{t,j}^I \in \mathbb{R}$ 由 $\mathbf{h}_t$ 投影得到，$\mathbf{k}_s^I \in \mathbb{R}^{128}$ 由 $\mathbf{h}_s$ 得到。**采用 ReLU 而非 Softmax** 是为了极致的吞吐率与可 FP8 实现；虽然索引器自身仍遍历 $\mathcal{O}(L^2)$ 位置，但因 $H^I=64$ 远小于主注意力计算且全以 FP8 运行，其耗时极低。
+   其中官方配置 `index_n_heads` $H^I = 64$，`index_head_dim` $d^I = 128$，$\mathbf{q}_{t,j}^I \in \mathbb{R}^{128}$、$w_{t,j}^I \in \mathbb{R}$ 由 $\mathbf{h}_t$ 投影得到，$\mathbf{k}_s^I \in \mathbb{R}^{128}$ 由 $\mathbf{h}_s$ 得到。**采用 ReLU 而非 Softmax** 是为了极致的吞吐率与可 FP8 实现；虽然索引器自身仍遍历 $\mathcal{O}(L^2)$ 位置，但使用单个跨头共享的键、较小的索引维度以及可用 FP8 的实现，索引器的计算开销低于原本的稠密 MLA（§2.1、§2.3）。
 
-2. **Fine-grained Token Selection（细粒度 Top-k 选择）**：选出 $I_{t,:}$ 中最大的 `index_topk = 2048` 个历史位置的潜向量 $\mathbf{c}_s \in \mathbb{R}^{576}$（512 压缩 KV + 64 解耦 RoPE Key），再计算主注意力输出（式 2）：
+2. **Fine-grained Token Selection（细粒度 Top-k 选择）**：选出有效因果前缀中分数最高的 $\min(t,2048)$ 个位置（含当前位置，位置从 1 计数）的潜向量 $\mathbf{c}_s \in \mathbb{R}^{576}$（512 压缩 KV + 64 解耦 RoPE Key），再计算主注意力输出（式 2）：
 
-$$
-\mathbf{u}_t = \operatorname{Attn}\!\left( \mathbf{h}_t,\; \left\{ \mathbf{c}_s \;\middle|\; I_{t,s} \in \operatorname{Top\text{-}k}(I_{t,:}) \right\} \right)
-$$
+   $$
+   \begin{aligned}
+   \mathcal{S}_t &= \operatorname{TopKIndices}_{\min(t,2048)}\bigl((I_{t,s})_{s=1}^{t}\bigr),\\
+   \mathbf{u}_t &= \operatorname{Attn}\!\left(\mathbf{h}_t,\;\{\mathbf{c}_s:s\in\mathcal{S}_t\}\right).
+   \end{aligned}
+   $$
 
 3. **为何必须实例化在 MLA 的 MQA 模式下（§2.1 &amp; Appendix A）**：内核级效率要求同一个被选中的 KV 潜向量 $\mathbf{c}_s$ 必须**被该 Token 的全部 128 个 Query 头共享读取**（避免每个头分散读取不同稀疏子集引发非合并访存）。因此 DSA 基于 MLA 的 MQA（矩阵吸收）视图实现。在极短序列 Prefill 场景下，官方实现会切换为 Masked MHA 模式以获得更高算子利用率（§2.3）。
 
@@ -90,9 +93,9 @@ $$
    - **冻结主干全部参数**，保持完整稠密注意力，仅优化 Lightning Indexer。
    - 目标对齐：先将当前 Query 在所有注意力头上的注意力权重相加并沿序列维度 $L_1$ 归一化得到稠密目标分布 $p_{t,:} \in \mathbb{R}^t$，最小化 KL 散度（式 3）：
 
-$$
-\mathcal{L}^I = \sum_t \mathbb{D}_{\text{KL}}\!\left( p_{t,:} \;\middle\|\; \operatorname{Softmax}(I_{t,:}) \right)
-$$
+     $$
+     \mathcal{L}^I = \sum_t \mathbb{D}_{\text{KL}}\!\left( p_{t,:} \;\middle\|\; \operatorname{Softmax}(I_{t,:}) \right)
+     $$
 
    - 超参：学习率 `1e-3`，训练 `1,000` 步 × `16` 条 `128K` 序列 = **`2.1B` tokens**。
 
@@ -100,9 +103,9 @@ $$
    - 启用 `Top-2048` 稀疏掩码，解冻全部参数。
    - **计算图梯度解耦（Detach）**：关键工程与优化技巧——索引器输入从主干计算图中 `detach`，索引器仅受 $\mathcal{L}^I$（式 4，仅在选中的 $\mathcal{S}_t$ 集合上计算 KL）驱动，而主模型仅受标准语言建模损失驱动：
 
-$$
-\mathcal{L}^I = \sum_t \mathbb{D}_{\text{KL}}\!\left( p_{t,\mathcal{S}_t} \;\middle\|\; \operatorname{Softmax}(I_{t,\mathcal{S}_t}) \right)
-$$
+     $$
+     \mathcal{L}^I = \sum_t \mathbb{D}_{\text{KL}}\!\left( p_{t,\mathcal{S}_t} \;\middle\|\; \operatorname{Softmax}(I_{t,\mathcal{S}_t}) \right)
+     $$
 
    - 超参：学习率 `7.3e-6`，每步 `480` 条 `128K` 序列 × `15,000` 步 = **`943.7B` tokens**。
 
@@ -114,11 +117,17 @@ DeepSeek-V3.2 沿用专家蒸馏 + **单一混合 RL 阶段**（避免多阶段�
 
 ### 5.1 Scaling GRPO 四大稳定核心机制（§3.1）
 
-1. **Unbiased KL Estimate（无偏 KL 估计，式 7）**：针对标准 K3 估计器在 $\pi_\theta \ll \pi_{\text{ref}}$ 时产生有偏且方差爆炸梯度的问题，在 K3 项外乘以重要性采样比 $\frac{\pi_\theta}{\pi_{\text{old}}}$ 使其梯度严格无偏（对数学等领域可进一步减弱或移除 KL）：
+1. **Unbiased KL Estimate（无偏 KL 估计，式 7）**：针对标准 K3 估计器在 $\pi_\theta \ll \pi_{\text{ref}}$ 时产生有偏且方差爆炸梯度的问题，论文在 K3 项外乘以重要性采样比。记 $a=o_{i,t}$、$x=(q,o_{i,<t})$，单样本估计为：
 
-$$
-\mathbb{D}_{\text{KL}}\!\left(\pi_\theta(o_{i,t}) \parallel \pi_{\text{ref}}(o_{i,t})\right) = \frac{\pi_\theta(o_{i,t} \mid q, o_{i,<t})}{\pi_{\text{old}}(o_{i,t} \mid q, o_{i,<t})} \left( \frac{\pi_{\text{ref}}(o_{i,t} \mid q, o_{i,<t})}{\pi_\theta(o_{i,t} \mid q, o_{i,<t})} - \log \frac{\pi_{\text{ref}}(o_{i,t} \mid q, o_{i,<t})}{\pi_\theta(o_{i,t} \mid q, o_{i,<t})} - 1 \right)
-$$
+   $$
+   \begin{aligned}
+   r_{i,t} &= \frac{\pi_\theta(a\mid x)}{\pi_{\mathrm{old}}(a\mid x)}, \\
+   u_{i,t} &= \frac{\pi_{\mathrm{ref}}(a\mid x)}{\pi_\theta(a\mid x)}, \\
+   \widehat D_{i,t} &= r_{i,t}\bigl(u_{i,t}-\log u_{i,t}-1\bigr).
+   \end{aligned}
+   $$
+
+   在固定前缀上，若行为策略覆盖目标策略所需的支持集，对 `r` 和 K3 项一同求导，对行为策略采样取期望即可恢复对应的条件 KL 梯度。
 
 2. **Off-Policy Sequence Masking（离策略负样本序列屏蔽，式 8–9）**：大 Batch 多 Mini-batch 更新与推理/训练框架差异会引入离策略度。仅当整条样本具有**负优势**（$\hat{A}_{i,t} < 0$）且推理策略与当前训练策略平均对数比 KL 超过阈值 $\delta$ 时，屏蔽该序列损失 $M_{i,t} = 0$（保留正样本和低偏离错误样本）。
 3. **Keep Routing（MoE 路由路径冻结复用）**：自 DeepSeek-V3-0324 起引入的关键技巧——**记录推理框架 Rollout 采样时每个 token 激活的路由专家索引**，在训练更新前向中强制使用完全相同的路由路径，防止激活子空间突变引发训练崩溃。

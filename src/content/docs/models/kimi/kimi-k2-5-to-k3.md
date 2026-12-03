@@ -10,6 +10,8 @@ sidebar:
 
 ![Kimi Linear (KDA + 3:1 NoPE MLA) 与 Kimi K3 (AttnRes + Stable LatentMoE) 架构图](/llms/diagrams/kimi/kimi-linear-kda.svg)
 
+图 1。图中 K3 部分展示 AttnRes 与 Stable LatentMoE，Kimi Linear 用作机制对照。来源为 Kimi Linear §4、Kimi K3 §2 与公开配置。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 系列概览：从 1T K2 多模态演进到 2.8T 三维缩放新底座

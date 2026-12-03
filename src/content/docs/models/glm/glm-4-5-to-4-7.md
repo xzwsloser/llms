@@ -10,6 +10,8 @@ sidebar:
 
 ![GLM-4.5 到 GLM-5 / GLM-5.3-Flash 核心架构演进](/llms/diagrams/glm/glm-4-5-to-5-arch.svg)
 
+图 1。GLM-4.5 至 GLM-5.3-Flash 的注意力与专家布局对照。来源为 GLM-4.5、GLM-5 技术报告与公开配置。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 模型概览：统一 ARC 能力与代际参数谱系

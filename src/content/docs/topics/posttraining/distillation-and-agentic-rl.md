@@ -139,10 +139,9 @@ DeepSeek-V3.2 §3.2.1 和图 4 的策略是在同一用户请求的工具循环�
 
 ## 5. 算法流程（含 SVG 流程图）
 
-<figure class="diagram-figure">
-  <a href="/llms/diagrams/topics/distillation-and-agentic-rl.svg"><img src="/llms/diagrams/topics/distillation-and-agentic-rl.svg" alt="离线蒸馏、全词表在策略蒸馏与多轮工具强化学习的数据流" /></a>
-  <figcaption>图 1．固定示范提供 token 监督，学生轨迹触发教师全词表打分，工具轨迹由隔离的验证器打分。依据 Qwen3 §4.5、DeepSeek-V4 §5.1.2 与 §5.2.2、DeepSeek-V3.2 §3.2 绘制。点击查看原图。</figcaption>
-</figure>
+![离线蒸馏、全词表在策略蒸馏与多轮工具强化学习的数据流](/llms/diagrams/topics/distillation-and-agentic-rl.svg)
+
+图 1．固定示范提供 token 监督，学生轨迹触发教师全词表打分，工具轨迹由隔离的验证器打分。依据 Qwen3 §4.5、DeepSeek-V4 §5.1.2 与 §5.2.2、DeepSeek-V3.2 §3.2 绘制（检索日期 2026-12-03）。
 
 1. **预备环境**。将实例定义成环境快照、工具、任务和验证器。用参考解做正例，另外检查空操作、约束违规与部分完成的负例。DeepSeek-V3.2 §3.2.3 的合成通用任务从数据库和工具集出发，参考解只能通过工具接口操作，最终保留 1,827 个环境、4,417 道任务。其代码环境用修复前失败、修复后通过的测试和无回归条件筛选可执行实例。
 2. **采样与执行**。为每条 rollout 创建独立环境实例，记录快照、任务、策略版本和每个模型 token 的行为 log-prob。工具结果带角色与调用标识回填。超时、预算用尽、基础设施故障和任务失败应有独立事件，防止把运行故障误标为模型失败。

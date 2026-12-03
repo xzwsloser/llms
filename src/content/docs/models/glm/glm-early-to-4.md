@@ -10,6 +10,8 @@ sidebar:
 
 ![GLM 家族架构与训练范式代际演进图](/llms/diagrams/glm/glm-evolution.svg)
 
+图 1。GLM 早期架构位于图的左侧。来源为 GLM-130B 与 GLM-4 技术报告。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 家族代际概览与历史坐标

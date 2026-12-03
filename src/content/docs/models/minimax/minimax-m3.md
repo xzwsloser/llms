@@ -10,6 +10,8 @@ sidebar:
 
 ![MiniMax-M3 / M3.1-Flash 核心机制：MiniMax Sparse Attention (MSA)](/llms/diagrams/minimax/minimax-m3-msa.svg)
 
+图 1。MSA 的分块索引、Top-K 选择和稀疏注意力。来源为本文所引 MSA 论文、MiniMax-M3 模型卡及配置。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 模型概览：以块稀疏架构兼得 GQA 精度与百万级推理速度

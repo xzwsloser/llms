@@ -10,6 +10,8 @@ sidebar:
 
 ![MiniMax 家族注意力钟摆与强化学习演进图](/llms/diagrams/minimax/minimax-evolution.svg)
 
+图 1。MiniMax 各代注意力与后训练方法的演进。来源为本文所列官方论文、模型卡与配置。（资料检索日期 2026-12-03）。
+
 ---
 
 ## 1. 四代技术参数与效率演进总览
