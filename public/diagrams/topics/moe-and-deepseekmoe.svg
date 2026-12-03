@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="340" viewBox="0 0 920 340" role="img" aria-labelledby="title desc">
+<title id="title">DeepSeekMoE 路由与专家并行</title><desc id="desc">T 为有效 token 数，K 为每 token 的路由槽数，Tₑ 为本地专家入站 token 数。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#475569"/></marker></defs>
+<rect width="920" height="340" rx="18" fill="#fff" stroke="#CBD5E1"/>
+<g font-family="system-ui, sans-serif" fill="#0F172A">
+<text x="30" y="37" font-size="22" font-weight="700">DeepSeekMoE 路由与专家并行</text>
+<text x="30" y="62" font-size="14" fill="#475569">T 为有效 token 数，K 为每 token 的路由槽数，Tₑ 为本地专家入站 token 数。</text>
+<rect x="30" y="95" width="196" height="65" rx="11" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+<text x="128" y="121" text-anchor="middle" font-size="16" font-weight="650">输入隐藏状态</text>
+<text x="128" y="144" text-anchor="middle" font-size="14" fill="#334155">[T, d]</text>
+<rect x="250" y="95" width="196" height="65" rx="11" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+<text x="348" y="121" text-anchor="middle" font-size="16" font-weight="650">选择专家、聚合权重</text>
+<text x="348" y="144" text-anchor="middle" font-size="14" fill="#334155">[T, K]</text>
+<rect x="470" y="95" width="196" height="65" rx="11" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+<text x="568" y="121" text-anchor="middle" font-size="16" font-weight="650">专家并行分发</text>
+<text x="568" y="144" text-anchor="middle" font-size="14" fill="#334155">[Tₑ, d] / 专家</text>
+<rect x="690" y="95" width="196" height="65" rx="11" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+<text x="788" y="121" text-anchor="middle" font-size="16" font-weight="650">本地路由专家</text>
+<text x="788" y="144" text-anchor="middle" font-size="14" fill="#334155">[Tₑ, d] / 专家</text>
+<rect x="30" y="230" width="196" height="65" rx="11" fill="#DCFCE7" stroke="#16A34A" stroke-width="2"/>
+<text x="128" y="256" text-anchor="middle" font-size="16" font-weight="650">共享专家</text>
+<text x="128" y="279" text-anchor="middle" font-size="14" fill="#334155">[T, d]</text>
+<rect x="250" y="230" width="196" height="65" rx="11" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+<text x="348" y="256" text-anchor="middle" font-size="16" font-weight="650">路由记录供合并使用</text>
+<text x="348" y="279" text-anchor="middle" font-size="14" fill="#334155">[T, K]</text>
+<rect x="470" y="230" width="196" height="65" rx="11" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+<text x="568" y="256" text-anchor="middle" font-size="16" font-weight="650">路由与共享输出相加</text>
+<text x="568" y="279" text-anchor="middle" font-size="14" fill="#334155">[T, d]</text>
+<rect x="690" y="230" width="196" height="65" rx="11" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+<text x="788" y="256" text-anchor="middle" font-size="16" font-weight="650">加权回传与归并</text>
+<text x="788" y="279" text-anchor="middle" font-size="14" fill="#334155">[T, d]</text>
+<path d="M228 127H247" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M448 127H467" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M668 127H687" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M128 162V226" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M348 162V226" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M128 297V318H568V299" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M788 162V226" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M688 262H669" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><path d="M348 228V202H754V226" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/></g></svg>

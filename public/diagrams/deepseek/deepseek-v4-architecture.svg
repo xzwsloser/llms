@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arr-sl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-bl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arr-pu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED"/>
+    </marker>
+    <marker id="arr-or" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+    </marker>
+    <marker id="arr-cy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="720" fill="#FFFFFF" rx="12"/>
+  <text x="600" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">DeepSeek-V4 核心架构图：mHC 残差流、CSA/HCA 混合注意力与 Hash-MoE</text>
+  <text x="600" y="56" text-anchor="middle" font-size="13" fill="#475569">来源：DeepSeek-V4 Technical Report (arXiv:2606.19348) &amp; 官方 config_pro.json / config_flash.json | 1M 上下文窗口</text>
+
+  <!-- Left: mHC Residual Flow -->
+  <rect x="28" y="80" width="315" height="600" rx="12" fill="#F8FAFC" stroke="#475569" stroke-width="1.6"/>
+  <text x="185" y="106" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1E293B">1. mHC 流形约束超连接 (§2.2)</text>
+
+  <rect x="52" y="124" width="266" height="64" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+  <text x="185" y="148" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">n_hc = 4 条并行残差流 X_l</text>
+  <text x="185" y="168" text-anchor="middle" font-size="11.5" fill="#475569">Shape: [B, L, 4, d] (Pro d=7168)</text>
+
+  <rect x="52" y="210" width="266" height="92" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+  <text x="185" y="232" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E293B">动态 + 静态预测 (Ã_l, B̃_l, C̃_l)</text>
+  <text x="185" y="252" text-anchor="middle" font-size="11" fill="#334155">X̂_l = RMSNorm(vec(X_l)) ∈ R^{4d}</text>
+  <text x="185" y="270" text-anchor="middle" font-size="11" fill="#334155">A_l = σ(Ã_l), C_l = 2σ(C̃_l) 非负有界</text>
+  <text x="185" y="288" text-anchor="middle" font-size="11" font-weight="600" fill="#EA580C">Sinkhorn-Knopp (t_max=20 迭代):</text>
+
+  <rect x="52" y="320" width="266" height="84" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="185" y="343" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9A3412">Birkhoff 多面体双随机矩阵 B_l ∈ M</text>
+  <text x="185" y="363" text-anchor="middle" font-size="11" fill="#7C2D12">M^(0) = exp(B̃_l), 交替行列归一化</text>
+  <text x="185" y="381" text-anchor="middle" font-size="11" fill="#7C2D12">||B_l||_2 ≤ 1 非扩张，乘法封闭保深层稳定</text>
+
+  <rect x="52" y="425" width="266" height="72" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.8"/>
+  <text x="185" y="451" text-anchor="middle" font-size="13" font-weight="700" fill="#1E293B">残差更新方程</text>
+  <text x="185" y="473" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0F172A">X_{l+1} = B_l X_l + C_l F_l(A_l X_l)</text>
+  <text x="185" y="489" text-anchor="middle" font-size="10.5" fill="#475569">DualPipe 1F1B 下壁钟开销仅 +6.7%</text>
+
+  <rect x="52" y="518" width="266" height="142" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="185" y="541" text-anchor="middle" font-size="13" font-weight="700" fill="#991B1B">层结构排布 (Pro 61L / Flash 43L)</text>
+  <text x="64" y="563" font-size="11" fill="#7F1D1D">• Pro (61L): L0–L1 为 HCA(128)</text>
+  <text x="64" y="581" font-size="11" fill="#7F1D1D">  L2–L60 交替 CSA(4) 与 HCA(128)</text>
+  <text x="64" y="601" font-size="11" fill="#7F1D1D">• Flash (43L): L0–L1 为纯 SWA(128)</text>
+  <text x="64" y="619" font-size="11" fill="#7F1D1D">  L2–L42 交替 CSA(4) 与 HCA(128)</text>
+  <text x="64" y="641" font-size="11" font-weight="700" fill="#991B1B">• L0–L2 使用 Hash 路由 MoE</text>
+
+  <path d="M 185 188 L 185 206" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arr-sl)"/>
+  <path d="M 185 302 L 185 316" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#arr-or)"/>
+  <path d="M 185 404 L 185 421" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#arr-sl)"/>
+
+  <!-- Middle: Hybrid Attention (CSA & HCA) -->
+  <rect x="360" y="80" width="490" height="600" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="605" y="106" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1E3A8A">2. 混合压缩注意力：CSA (m=4) ⊕ HCA (m'=128)</text>
+
+  <!-- Query Branch -->
+  <rect x="382" y="124" width="215" height="96" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="489" y="146" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E3A8A">Query 低秩压缩 &amp; RMSNorm</text>
+  <text x="489" y="166" text-anchor="middle" font-size="11" fill="#1E40AF">c_t^Q = h_t · W^{DQ} (d_c=1536/1024)</text>
+  <text x="489" y="184" text-anchor="middle" font-size="11" fill="#1E40AF">q_t ∈ R^{n_h × 512}, 部分 RoPE (64d)</text>
+  <text x="489" y="202" text-anchor="middle" font-size="11" fill="#1E40AF">同时投影 q_t^I ∈ R^{64 × 128} 给 Indexer</text>
+
+  <!-- KV Compression Branch -->
+  <rect x="615" y="124" width="215" height="96" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="722" y="146" text-anchor="middle" font-size="12.5" font-weight="700" fill="#164E63">序列维 KV 加权压缩</text>
+  <text x="722" y="166" text-anchor="middle" font-size="11" fill="#155E75">CSA: C^a, C^b + 位置偏置 B^a, B^b</text>
+  <text x="722" y="184" text-anchor="middle" font-size="11" fill="#155E75">2m=8 个 token 重叠压成 1 项 (L/4)</text>
+  <text x="722" y="202" text-anchor="middle" font-size="11" fill="#155E75">HCA: 非重叠 128→1 压成 L/128 项</text>
+
+  <!-- Indexer vs Dense HCA -->
+  <rect x="382" y="242" width="448" height="108" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.6"/>
+  <text x="606" y="264" text-anchor="middle" font-size="13" font-weight="700" fill="#9A3412">CSA Lightning Indexer (FP4 路径 + BF16 索引分数) vs HCA Dense</text>
+  <text x="396" y="286" font-size="11.5" fill="#7C2D12">• CSA 层：ReLU Indexer 对 L/4 压缩块评分，Top-k 选出 1024 (Pro) / 512 (Flash) 块</text>
+  <text x="396" y="305" font-size="11.5" fill="#7C2D12">• HCA 层：已压缩 128×，无需索引器直接对全部 L/128 块执行密集 MQA 注意力</text>
+  <text x="396" y="324" font-size="11.5" fill="#7C2D12">• KV 存储混合精度：RoPE 64 维保持 BF16，其余 448 维以 FP8 存储；KV 共享作 K 与 V</text>
+
+  <!-- Core MQA + SWA + Sink + RoPE(-i) -->
+  <rect x="382" y="370" width="448" height="145" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="606" y="393" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">Shared-KV MQA + 并行 SWA (n_win=128) + Attention Sink</text>
+  <text x="396" y="417" font-size="11.5" fill="#1E40AF">1. 压缩全局分支 (C_t^{SprsComp}) ⊕ 局部未压缩 SWA 分支 (最近 128 tokens)</text>
+  <text x="396" y="437" font-size="11.5" fill="#1E40AF">2. Attention Sink：Softmax 分母增加可学习项 exp(z'_h)，允许注意力权重和小于 1</text>
+  <text x="396" y="457" font-size="11.5" fill="#1E40AF">3. 相对位置还原：因 K=V 均携带 RoPE，对核心输出 o_{t,i} 后 64 维施加 RoPE(-i)</text>
+  <text x="396" y="477" font-size="11.5" font-weight="700" fill="#1E3A8A">4. 分组输出投影 (Grouped Output Projection)：n_h=128 拆为 16 组 × d_g=1024 → d</text>
+  <text x="396" y="497" font-size="11" fill="#475569">   (Flash: 64 heads, 8 组 × d_g=1024 → 4096) 大幅削减 128×512 输出投影开销</text>
+
+  <!-- KV & State Cache Layout -->
+  <rect x="382" y="534" width="448" height="126" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="606" y="557" text-anchor="middle" font-size="13" font-weight="700" fill="#164E63">异构 KV Cache 与 1M 上下文收益 (§3.5 &amp; §2.3.4)</text>
+  <text x="396" y="579" font-size="11.5" fill="#155E75">• Classical KV Cache（按 lcm(4,128)=128 token 对齐块存储全局压缩 KV）</text>
+  <text x="396" y="598" font-size="11.5" fill="#155E75">• State Cache（固定大小池存储 SWA-128 与未凑满压缩块的尾部激活）</text>
+  <text x="396" y="618" font-size="11.5" font-weight="700" fill="#0E7490">• 1M 上下文对比 DS-V3.2：V4-Pro 27% FLOPs / 10% KV；V4-Flash 10% FLOPs / 7% KV</text>
+  <text x="396" y="638" font-size="11" fill="#155E75">• SSD 持久化可选 Full / Periodic Checkpointing / Zero SWA Caching 三种权衡</text>
+
+  <path d="M 489 220 L 489 238" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#arr-bl)"/>
+  <path d="M 722 220 L 722 238" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#arr-cy)"/>
+  <path d="M 606 350 L 606 366" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#arr-bl)"/>
+  <path d="M 606 515 L 606 530" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#arr-cy)"/>
+
+  <!-- Right: MoE + Anticipatory Routing + Muon + OPD -->
+  <rect x="868" y="80" width="304" height="600" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="1020" y="106" text-anchor="middle" font-size="14.5" font-weight="700" fill="#4C1D95">3. MoE、稳定训练与后训练</text>
+
+  <rect x="886" y="124" width="268" height="162" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="1020" y="147" text-anchor="middle" font-size="13" font-weight="700" fill="#4C1D95">DeepSeekMoE + FP4 权重</text>
+  <text x="898" y="169" font-size="11" fill="#5B21B6">• 全层 MoE（取消前 K 层稠密 FFN）</text>
+  <text x="898" y="187" font-size="11" fill="#5B21B6">• Pro: 384+1 专家, top-6, inter=3072</text>
+  <text x="898" y="205" font-size="11" fill="#5B21B6">• Flash: 256+1 专家, top-6, inter=2048</text>
+  <text x="898" y="223" font-size="11" fill="#5B21B6">• 门控函数：Sqrt(Softplus(·)) + NoAux</text>
+  <text x="898" y="241" font-size="11" fill="#5B21B6">• L0–L2 采用 Token-ID Hash 路由</text>
+  <text x="898" y="259" font-size="11" font-weight="700" fill="#4C1D95">• MXFP4 专家权重 + SwiGLU 限幅 [-10,10]</text>
+  <text x="898" y="277" font-size="10.5" fill="#6D28D9">  MTP 深度 = 1 (权重 0.3 → 0.1)</text>
+
+  <rect x="886" y="302" width="268" height="132" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="1020" y="324" text-anchor="middle" font-size="13" font-weight="700" fill="#991B1B">Muon &amp; 训练稳定性 (§2.4 &amp; §4.2.3)</text>
+  <text x="898" y="346" font-size="11" fill="#7F1D1D">• 10 步混合 Newton-Schulz：</text>
+  <text x="898" y="363" font-size="10.5" fill="#7F1D1D">  前8步 (3.4445,-4.7750,2.0315) + 后2步 (2,-1.5,0.5)</text>
+  <text x="898" y="382" font-size="11" fill="#7F1D1D">• Anticipatory Routing：用 θ_{t-Δt} 预计算路由</text>
+  <text x="898" y="400" font-size="11" fill="#7F1D1D">  检测 spike 后短回滚触发（+20% 耗时）</text>
+  <text x="898" y="419" font-size="11" font-weight="700" fill="#991B1B">• MegaMoE 波次全融合（C/B ≤ 6144）</text>
+
+  <rect x="886" y="450" width="268" height="210" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="1020" y="473" text-anchor="middle" font-size="13" font-weight="700" fill="#14532D">两阶段后训练与 OPD (§5)</text>
+  <text x="898" y="495" font-size="11" fill="#166534">1. Specialist 独立训练（SFT + GRPO）</text>
+  <text x="898" y="513" font-size="11" fill="#166534">   3 种模式：Non-think / High / Max</text>
+  <text x="898" y="531" font-size="11" fill="#166534">   Actor 兼任 Generative Reward Model</text>
+  <text x="898" y="551" font-size="11" font-weight="700" fill="#14532D">2. Full-Vocabulary OPD（&gt;10 教师）：</text>
+  <text x="898" y="569" font-size="11" fill="#166534">   仅缓存末层 hidden state 在线重构 logits</text>
+  <text x="898" y="587" font-size="11" fill="#166534">   取消混合 RL，反向 KL 融合全领域能力</text>
+  <text x="898" y="607" font-size="11" fill="#166534">• Tool-Use 跨用户轮保留全部 &lt;think&gt;</text>
+  <text x="898" y="625" font-size="11" fill="#166534">• Quick Instruction 复用前缀零开销辅助预测</text>
+  <text x="898" y="645" font-size="11" font-weight="700" fill="#14532D">• 沙盒平台 DSec（Rust + 3FS + EROFS）</text>
+
+  <text x="600" y="703" text-anchor="middle" font-size="11.5" fill="#64748B">配色规范：mHC/Norm (#475569) | Attention (#2563EB) | Indexer/Sinkhorn (#EA580C) | KV Cache (#0891B2) | MoE (#7C3AED) | Comm/Muon (#DC2626) | Post-train (#16A34A)</text>
+</svg>

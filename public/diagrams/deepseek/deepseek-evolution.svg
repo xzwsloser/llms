@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 620" width="1180" height="620" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <rect width="1180" height="620" fill="#FFFFFF" rx="12"/>
+  <text x="590" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">DeepSeek 系列模型技术演进与压缩效率全景（2024.01 – 2026）</text>
+  <text x="590" y="56" text-anchor="middle" font-size="13" fill="#475569">数据源：DeepSeek LLM / MoE / V2 / V3 / R1 / V3.2 / V4 / V4.1-Flash 官方论文与 config.json</text>
+
+  <!-- Timeline Box -->
+  <rect x="35" y="78" width="1110" height="235" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="55" y="103" font-size="14" font-weight="700" fill="#1E293B">1. 架构与能力演进时间线</text>
+  <line x1="80" y1="158" x2="1100" y2="158" stroke="#94A3B8" stroke-width="3"/>
+
+  <!-- Node 1: LLM / MoE -->
+  <circle cx="115" cy="158" r="8" fill="#475569"/>
+  <text x="115" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">2024.01</text>
+  <rect x="52" y="176" width="126" height="120" rx="7" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="115" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">LLM 67B &amp; MoE 16B</text>
+  <text x="115" y="214" text-anchor="middle" font-size="10.5" fill="#334155">Dense GQA-8 (67B)</text>
+  <text x="115" y="231" text-anchor="middle" font-size="10.5" fill="#7C3AED">DeepSeekMoE 原型</text>
+  <text x="115" y="248" text-anchor="middle" font-size="10.5" fill="#334155">细粒度+共享专家</text>
+  <text x="115" y="266" text-anchor="middle" font-size="10.5" fill="#475569">Context: 4K | 2T tok</text>
+  <text x="115" y="284" text-anchor="middle" font-size="10" fill="#0891B2">KV: 380 KiB/tok (67B)</text>
+
+  <!-- Node 2: V2 -->
+  <circle cx="268" cy="158" r="8" fill="#2563EB"/>
+  <text x="268" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563EB">2024.05</text>
+  <rect x="202" y="176" width="132" height="120" rx="7" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="268" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">DeepSeek-V2</text>
+  <text x="268" y="214" text-anchor="middle" font-size="10.5" fill="#1E40AF">236B Total / 21B Act</text>
+  <text x="268" y="231" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563EB">首创 MLA 低秩联合压缩</text>
+  <text x="268" y="248" text-anchor="middle" font-size="10.5" fill="#1E40AF">解耦 RoPE + GRPO</text>
+  <text x="268" y="266" text-anchor="middle" font-size="10.5" fill="#1E40AF">Context: 128K | 8.1T</text>
+  <text x="268" y="284" text-anchor="middle" font-size="10" fill="#0891B2">KV: 67.5 KiB (-93.3%)</text>
+
+  <!-- Node 3: V3 / R1 -->
+  <circle cx="430" cy="158" r="9" fill="#7C3AED"/>
+  <text x="430" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7C3AED">2024.12–2025.01</text>
+  <rect x="358" y="176" width="144" height="120" rx="7" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="430" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#4C1D95">DeepSeek-V3 / R1</text>
+  <text x="430" y="214" text-anchor="middle" font-size="10.5" fill="#5B21B6">671B Total / 37B Act</text>
+  <text x="430" y="231" text-anchor="middle" font-size="10.5" fill="#5B21B6">Aux-Loss-Free + MTP</text>
+  <text x="430" y="248" text-anchor="middle" font-size="10.5" fill="#DC2626">FP8 + DualPipe + DeepEP</text>
+  <text x="430" y="266" text-anchor="middle" font-size="10.5" fill="#EA580C">R1: RLVR 推理突破</text>
+  <text x="430" y="284" text-anchor="middle" font-size="10" fill="#0891B2">KV: 68.6 KiB | 14.8T</text>
+
+  <!-- Node 4: V3.2 -->
+  <circle cx="598" cy="158" r="8" fill="#EA580C"/>
+  <text x="598" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="#EA580C">2025.12</text>
+  <rect x="526" y="176" width="144" height="120" rx="7" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.6"/>
+  <text x="598" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">DeepSeek-V3.2</text>
+  <text x="598" y="214" text-anchor="middle" font-size="10.5" fill="#7C2D12">671B / 37B + DSA 索引</text>
+  <text x="598" y="231" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9A3412">Lightning Indexer + Top-2048</text>
+  <text x="598" y="248" text-anchor="middle" font-size="10.5" fill="#7C2D12">Scaling GRPO 四大稳定</text>
+  <text x="598" y="266" text-anchor="middle" font-size="10.5" fill="#7C2D12">Thinking 跨工具轮保留</text>
+  <text x="598" y="284" text-anchor="middle" font-size="10" fill="#16A34A">Speciale IMO/IOI 金牌</text>
+
+  <!-- Node 5: V4 -->
+  <circle cx="772" cy="158" r="9" fill="#DC2626"/>
+  <text x="772" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="#DC2626">2026 Mid (arXiv:2606)</text>
+  <rect x="694" y="176" width="156" height="120" rx="7" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.8"/>
+  <text x="772" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">DeepSeek-V4 Pro/Flash</text>
+  <text x="772" y="214" text-anchor="middle" font-size="10.5" fill="#7F1D1D">1.6T/49B &amp; 284B/13B</text>
+  <text x="772" y="231" text-anchor="middle" font-size="10.5" fill="#2563EB">CSA(4)+HCA(128)+SWA(128)</text>
+  <text x="772" y="248" text-anchor="middle" font-size="10.5" fill="#475569">mHC + Muon + FP4 MoE</text>
+  <text x="772" y="266" text-anchor="middle" font-size="10.5" fill="#16A34A">1M Context | 33T/32T</text>
+  <text x="772" y="284" text-anchor="middle" font-size="10" fill="#0891B2">多教师全词表 OPD</text>
+
+  <!-- Node 6: V4.1-Flash -->
+  <circle cx="980" cy="158" r="10" fill="#0891B2"/>
+  <text x="980" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0891B2">2026.09</text>
+  <rect x="876" y="176" width="218" height="120" rx="7" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+  <text x="985" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#164E63">DeepSeek-V4.1-Flash</text>
+  <text x="985" y="214" text-anchor="middle" font-size="10.5" fill="#155E75">552B 骨干 + 196B Engram</text>
+  <text x="985" y="231" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0E7490">8B Prefill / 16B Decode (CED)</text>
+  <text x="985" y="248" text-anchor="middle" font-size="10.5" fill="#155E75">CSA2 跨层共享 + 层次化索引</text>
+  <text x="985" y="266" text-anchor="middle" font-size="10.5" fill="#155E75">DeepSeek-ViT + DSpark + 45T</text>
+  <text x="985" y="284" text-anchor="middle" font-size="10" font-weight="700" fill="#0E7490">全局 KV 仅 890 B/tok (V1 的 1/437)</text>
+
+  <!-- Left Chart: Total vs Active Params -->
+  <rect x="35" y="332" width="540" height="248" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="55" y="356" font-size="14" font-weight="700" fill="#1E293B">2. 参数规模演进：总参数量 vs 单 Token 激活参数量 (B)</text>
+
+  <!-- Bars Left (Horizontal Bars for clean readability across 16B..1600B) -->
+  <!-- Y rows: 390, 420, 450, 480, 510, 540 -->
+  <text x="155" y="393" text-anchor="end" font-size="11.5" font-weight="600" fill="#334155">LLM 67B (Dense)</text>
+  <rect x="165" y="380" width="16" height="16" rx="3" fill="#475569"/>
+  <text x="188" y="393" font-size="11" fill="#334155">67B 总 / 67B 激活 (100%)</text>
+
+  <text x="155" y="423" text-anchor="end" font-size="11.5" font-weight="600" fill="#1E3A8A">DeepSeek-V2</text>
+  <rect x="165" y="410" width="56" height="16" rx="3" fill="#C4B5FD"/>
+  <rect x="165" y="410" width="5" height="16" rx="2" fill="#2563EB"/>
+  <text x="228" y="423" font-size="11" fill="#1E3A8A">236B 总 / 21B 激活 (8.9%)</text>
+
+  <text x="155" y="453" text-anchor="end" font-size="11.5" font-weight="600" fill="#4C1D95">DeepSeek-V3 / R1 / V3.2</text>
+  <rect x="165" y="440" width="160" height="16" rx="3" fill="#C4B5FD"/>
+  <rect x="165" y="440" width="9" height="16" rx="2" fill="#7C3AED"/>
+  <text x="332" y="453" font-size="11" fill="#4C1D95">671B 总 (含MTP 683B) / 37.6B 激活 (5.6%)</text>
+
+  <text x="155" y="483" text-anchor="end" font-size="11.5" font-weight="600" fill="#991B1B">DeepSeek-V4-Flash</text>
+  <rect x="165" y="470" width="68" height="16" rx="3" fill="#FCA5A5"/>
+  <rect x="165" y="470" width="4" height="16" rx="2" fill="#DC2626"/>
+  <text x="240" y="483" font-size="11" fill="#991B1B">284B 总 / 13B 激活 (4.6%)</text>
+
+  <text x="155" y="513" text-anchor="end" font-size="11.5" font-weight="600" fill="#991B1B">DeepSeek-V4-Pro</text>
+  <rect x="165" y="500" width="380" height="16" rx="3" fill="#C4B5FD"/>
+  <rect x="165" y="500" width="12" height="16" rx="2" fill="#7C3AED"/>
+  <text x="172" y="531" font-size="11" fill="#4C1D95">1,600B (1.6T) 总 / 49B 激活 (3.1%)</text>
+
+  <text x="155" y="553" text-anchor="end" font-size="11.5" font-weight="700" fill="#164E63">DeepSeek-V4.1-Flash</text>
+  <rect x="165" y="540" width="131" height="16" rx="3" fill="#A5F3FC"/>
+  <rect x="296" y="540" width="47" height="16" rx="3" fill="#67E8F9" stroke="#0891B2" stroke-width="1"/>
+  <rect x="165" y="540" width="4" height="16" rx="2" fill="#0891B2"/>
+  <text x="350" y="553" font-size="11" font-weight="700" fill="#164E63">552B+196B Engram / 8B~16B (1.4%)</text>
+
+  <!-- Right Chart: Per-token Global KV Cache Footprint Reduction -->
+  <rect x="595" y="332" width="550" height="248" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="615" y="356" font-size="14" font-weight="700" fill="#164E63">3. 全局 KV Cache 单 Token 显存压缩跃迁（对数/比例示意）</text>
+
+  <text x="740" y="395" text-anchor="end" font-size="11.5" font-weight="600" fill="#334155">DeepSeek-LLM 67B (GQA-8)</text>
+  <rect x="750" y="382" width="320" height="18" rx="3" fill="#94A3B8"/>
+  <text x="910" y="395" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">389,120 Bytes (380 KiB/tok, BF16)</text>
+
+  <text x="740" y="432" text-anchor="end" font-size="11.5" font-weight="600" fill="#1E3A8A">DeepSeek-V2 (MLA)</text>
+  <rect x="750" y="419" width="165" height="18" rx="3" fill="#2563EB"/>
+  <text x="922" y="432" font-size="11" font-weight="600" fill="#1E3A8A">69,120 Bytes (67.5 KiB, -82% vs 67B)</text>
+
+  <text x="740" y="469" text-anchor="end" font-size="11.5" font-weight="600" fill="#4C1D95">DeepSeek-V3 / V3.2 (MLA)</text>
+  <rect x="750" y="456" width="168" height="18" rx="3" fill="#7C3AED"/>
+  <text x="925" y="469" font-size="11" font-weight="600" fill="#4C1D95">70,272 Bytes (68.6 KiB, 61L)</text>
+
+  <text x="740" y="506" text-anchor="end" font-size="11.5" font-weight="600" fill="#991B1B">DeepSeek-V4-Flash (CSA+HCA)</text>
+  <rect x="750" y="493" width="40" height="18" rx="3" fill="#DC2626"/>
+  <text x="798" y="506" font-size="11" font-weight="600" fill="#991B1B">~3,560 Bytes (约 V3.2 的 7% 含异构缩放)</text>
+
+  <text x="740" y="543" text-anchor="end" font-size="11.5" font-weight="700" fill="#0E7490">DeepSeek-V4.1-Flash (CSA2+FP4)</text>
+  <rect x="750" y="530" width="10" height="18" rx="2" fill="#0891B2"/>
+  <text x="768" y="543" font-size="11.5" font-weight="700" fill="#0E7490">890 Bytes/tok（较 V4-Flash 再降 4×，较 V1 降 437×）</text>
+
+  <text x="870" y="569" text-anchor="middle" font-size="10.5" fill="#64748B">注：持久化 SSD 全局缓存通过 SWA Bounded Replay 再降为 V4-Flash 的 1/8</text>
+  <text x="590" y="604" text-anchor="middle" font-size="11.5" fill="#64748B">配色规范：Dense/Base (#475569) | MLA (#2563EB) | MoE/V3 (#7C3AED) | DSA (#EA580C) | Hybrid/Infra (#DC2626) | KV/CSA2 (#0891B2)</text>
+</svg>

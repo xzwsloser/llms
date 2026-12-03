@@ -10,14 +10,18 @@
 - DeepSeek-V2 (arXiv:2405.04434): https://arxiv.org/abs/2405.04434
 - DeepSeek-V3 (arXiv:2412.19437 / Repo): https://arxiv.org/abs/2412.19437 | https://github.com/deepseek-ai/DeepSeek-V3
 - DeepSeek-R1 (arXiv:2501.12948 / Repo): https://arxiv.org/abs/2501.12948 | https://github.com/deepseek-ai/DeepSeek-R1
-- DeepSeek-V3.2 (Repo & HF): https://huggingface.co/deepseek-ai/DeepSeek-V3.2
-- DeepSeek-V4 Collection & Pro (HF): https://huggingface.co/collections/deepseek-ai/deepseek-v4 | https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
-- DeepSeek-V4.1-Flash (HF): https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+- DeepSeek-V3.2 (arXiv:2512.02556 / HF): https://arxiv.org/abs/2512.02556 | https://huggingface.co/deepseek-ai/DeepSeek-V3.2
+- DeepSeek-V4 (arXiv:2606.19348 / Pro & Flash HF): https://arxiv.org/abs/2606.19348 | https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
+- DeepSeek-V4.1-Flash (arXiv:2609.19969 / HF): https://arxiv.org/abs/2609.19969 | https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
 
 ## 2. Qwen
 - **Official Blog / Portal**: https://qwenlm.github.io/ | https://qwen.ai/
 - **GitHub**: https://github.com/QwenLM
 - **Hugging Face**: https://huggingface.co/Qwen
+- **Qwen2.5 Technical Report (arXiv:2412.15115)**: https://arxiv.org/abs/2412.15115
+- **Qwen3 Technical Report (arXiv:2505.09388)**: https://arxiv.org/abs/2505.09388
+- **Qwen3-Coder-Next Technical Report (arXiv:2603.00729)**: https://arxiv.org/abs/2603.00729
+- **Qwen3.8-Next Architecture Design (arXiv:2608.30320)**: https://arxiv.org/abs/2608.30320
 
 ## 3. GLM (Zhipu / Z.ai)
 - **GitHub**: https://github.com/THUDM | https://github.com/zai-org

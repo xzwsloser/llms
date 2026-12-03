@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="340" viewBox="0 0 920 340" role="img" aria-labelledby="title desc">
+<title id="title">CSA 的历史压缩与局部注意力</title><desc id="desc">B 为批大小，T 为查询长度，U 为已完成压缩条目数，c 为主注意力头宽。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#475569"/></marker></defs>
+<rect width="920" height="340" rx="18" fill="#fff" stroke="#CBD5E1"/>
+<g font-family="system-ui, sans-serif" fill="#0F172A">
+<text x="30" y="37" font-size="22" font-weight="700">CSA 的历史压缩与局部注意力</text>
+<text x="30" y="62" font-size="14" fill="#475569">B 为批大小，T 为查询长度，U 为已完成压缩条目数，c 为主注意力头宽。</text>
+<rect x="30" y="95" width="196" height="65" rx="11" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+<text x="128" y="121" text-anchor="middle" font-size="16" font-weight="650">历史隐藏状态</text>
+<text x="128" y="144" text-anchor="middle" font-size="14" fill="#334155">[B, L, d]</text>
+<rect x="250" y="95" width="196" height="65" rx="11" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="348" y="121" text-anchor="middle" font-size="16" font-weight="650">压缩主 KV</text>
+<text x="348" y="144" text-anchor="middle" font-size="14" fill="#334155">[B, U, c]</text>
+<rect x="470" y="95" width="196" height="65" rx="11" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="568" y="121" text-anchor="middle" font-size="16" font-weight="650">主 KV 收集</text>
+<text x="568" y="144" text-anchor="middle" font-size="14" fill="#334155">[B, T, K, c]</text>
+<rect x="690" y="95" width="196" height="65" rx="11" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+<text x="788" y="121" text-anchor="middle" font-size="16" font-weight="650">共享 KV 注意力</text>
+<text x="788" y="144" text-anchor="middle" font-size="14" fill="#334155">[B, T, H, c]</text>
+<rect x="30" y="230" width="196" height="65" rx="11" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="128" y="256" text-anchor="middle" font-size="16" font-weight="650">压缩索引键</text>
+<text x="128" y="279" text-anchor="middle" font-size="14" fill="#334155">[B, U, dᵢ]</text>
+<rect x="250" y="230" width="196" height="65" rx="11" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+<text x="348" y="256" text-anchor="middle" font-size="16" font-weight="650">因果索引与 Top-K</text>
+<text x="348" y="279" text-anchor="middle" font-size="14" fill="#334155">[B, T, K]</text>
+<rect x="470" y="230" width="196" height="65" rx="11" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="568" y="256" text-anchor="middle" font-size="16" font-weight="650">局部 KV 窗口</text>
+<text x="568" y="279" text-anchor="middle" font-size="14" fill="#334155">[B, W, c]</text>
+<rect x="690" y="230" width="196" height="65" rx="11" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+<text x="788" y="256" text-anchor="middle" font-size="16" font-weight="650">层查询</text>
+<text x="788" y="279" text-anchor="middle" font-size="14" fill="#334155">[B, T, H, c]</text>
+<path d="M228 127H247" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M448 127H467" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M668 127H687" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M128 162V226" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M228 262H247" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M348 228V203H595V164" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M568 228V203H815V164" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M788 228V164" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+</g></svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 264" role="img" aria-labelledby="title" font-family="Noto Sans SC, system-ui, sans-serif">
+<title id="title">MoE 专家并行的前向路径</title>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#475569"/></marker></defs>
+<rect width="1050" height="264" rx="12" fill="#fff"/>
+<text x="525" y="37" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">MoE 专家并行的前向路径</text>
+<rect x="16" y="63" width="190" height="111" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+<text x="111" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Top-k 路由与量化</text>
+<text x="111" y="124" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">激活 [T, K] · 路由 [T, k]</text>
+<text x="111" y="148" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">scale [T, ⌈K/128⌉]</text>
+<path d="M207 119 H221" stroke="#475569" marker-end="url(#arrow)"/>
+<rect x="223" y="63" width="190" height="111" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+<text x="318" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Dispatch</text>
+<text x="318" y="124" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">跨节点 IB → 节点内 NVLink</text>
+<text x="318" y="148" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">专家激活 [M_e, K]</text>
+<path d="M414 119 H428" stroke="#475569" marker-end="url(#arrow)"/>
+<rect x="430" y="63" width="190" height="111" rx="9" fill="#DCFCE7" stroke="#16A34A" stroke-width="2"/>
+<text x="525" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Grouped GEMM</text>
+<text x="525" y="124" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">专家权重 [N, K]</text>
+<text x="525" y="148" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">专家线性层输出 [M_e, N]</text>
+<path d="M621 119 H635" stroke="#475569" marker-end="url(#arrow)"/>
+<rect x="637" y="63" width="190" height="111" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+<text x="732" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Combine</text>
+<text x="732" y="124" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">NVLink 局部累加 → IB</text>
+<text x="732" y="148" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">权重 [T, k]</text>
+<path d="M828 119 H842" stroke="#475569" marker-end="url(#arrow)"/>
+<rect x="844" y="63" width="190" height="111" rx="9" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+<text x="939" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">回填 token 顺序</text>
+<text x="939" y="124" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">加权专家输出</text>
+<text x="939" y="148" text-anchor="middle" font-size="12" font-weight="400" fill="#0f172a">MoE 层输出 [T, K]</text>
+<text x="525" y="208" text-anchor="middle" font-size="13" fill="#334155">专家内含多次线性层计算，输出投影将最后一层宽度恢复为 K</text>
+<text x="525" y="238" text-anchor="middle" font-size="13" fill="#334155">DeepSeek-V3 §3.2.2 / 图 7 · DeepEP expanded layout</text>
+</svg>

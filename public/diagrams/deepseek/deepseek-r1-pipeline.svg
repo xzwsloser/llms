@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 680" width="1180" height="680" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arr-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED"/>
+    </marker>
+    <marker id="arr-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A"/>
+    </marker>
+  </defs>
+
+  <rect width="1180" height="680" fill="#FFFFFF" rx="12"/>
+  <text x="590" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">DeepSeek-R1-Zero 与 DeepSeek-R1 四阶段后训练及蒸馏全流程</text>
+  <text x="590" y="58" text-anchor="middle" font-size="13" fill="#475569">来源：DeepSeek-R1 Technical Report (arXiv:2501.12948) §2.2–§2.4 | 基于 DeepSeek-V3-Base (671B Total / 37B Active)</text>
+
+  <!-- Base Model -->
+  <rect x="40" y="95" width="200" height="84" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+  <text x="140" y="125" text-anchor="middle" font-size="15" font-weight="700" fill="#1E293B">DeepSeek-V3-Base</text>
+  <text x="140" y="146" text-anchor="middle" font-size="12" fill="#475569">671B 总参 / 37B 激活</text>
+  <text x="140" y="164" text-anchor="middle" font-size="11" fill="#64748B">14.8T Tokens 预训练</text>
+
+  <!-- Top Track: R1-Zero -->
+  <rect x="290" y="82" width="850" height="122" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="6 4" stroke-width="1.5"/>
+  <text x="308" y="104" font-size="13" font-weight="700" fill="#EA580C">分支 A：DeepSeek-R1-Zero（无 SFT 冷启动，纯 RL 探索）</text>
+
+  <rect x="315" y="118" width="230" height="72" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+  <text x="430" y="142" text-anchor="middle" font-size="14" font-weight="700" fill="#9A3412">纯 GRPO 强化学习</text>
+  <text x="430" y="160" text-anchor="middle" font-size="11.5" fill="#7C2D12">组采样 G 条轨迹 + 组内相对优势</text>
+  <text x="430" y="177" text-anchor="middle" font-size="11" fill="#7C2D12">无独立 Critic 模型，降低显存</text>
+
+  <rect x="590" y="118" width="235" height="72" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+  <text x="707" y="142" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">规则奖励系统 (Rule-Based)</text>
+  <text x="707" y="160" text-anchor="middle" font-size="11.5" fill="#1E40AF">Accuracy Reward + Format Reward</text>
+  <text x="707" y="177" text-anchor="middle" font-size="11" fill="#1E40AF">&lt;think&gt;...&lt;/think&gt;&lt;answer&gt;...&lt;/answer&gt;</text>
+
+  <rect x="870" y="118" width="245" height="72" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+  <text x="992" y="142" text-anchor="middle" font-size="14" font-weight="700" fill="#4C1D95">DeepSeek-R1-Zero</text>
+  <text x="992" y="160" text-anchor="middle" font-size="11.5" fill="#5B21B6">AIME24: 15.6% → 71.0% (cons@64 86.7%)</text>
+  <text x="992" y="177" text-anchor="middle" font-size="11" fill="#DC2626">痛点：长 CoT 语言混杂 / 可读性差</text>
+
+  <path d="M 240 137 L 310 152" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#arr-orange)"/>
+  <path d="M 545 154 L 585 154" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#arr-blue)"/>
+  <path d="M 825 154 L 865 154" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#arr-purple)"/>
+
+  <!-- Bottom Track: DeepSeek-R1 4-Stage Pipeline -->
+  <rect x="40" y="226" width="1100" height="275" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="60" y="250" font-size="14" font-weight="700" fill="#1E3A8A">分支 B：DeepSeek-R1 四阶段流水线（冷启动 + 推理 RL + 拒绝采样 SFT + 全场景 RL）</text>
+
+  <!-- Stage 1 -->
+  <rect x="65" y="272" width="225" height="122" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="2"/>
+  <text x="177" y="295" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532D">Stage 1: Cold Start SFT</text>
+  <text x="177" y="315" text-anchor="middle" font-size="11.5" fill="#166534">数千条高质量长 CoT 样本</text>
+  <text x="177" y="333" text-anchor="middle" font-size="11.5" fill="#166534">人工可读化后处理 + 摘要结构</text>
+  <text x="177" y="352" text-anchor="middle" font-size="11" fill="#15803D">格式：|special|&lt;CoT&gt;|special|&lt;summary&gt;</text>
+  <text x="177" y="376" text-anchor="middle" font-size="11" font-weight="600" fill="#14532D">输入：DeepSeek-V3-Base</text>
+
+  <!-- Stage 2 -->
+  <rect x="335" y="272" width="235" height="122" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+  <text x="452" y="295" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9A3412">Stage 2: Reasoning RL</text>
+  <text x="452" y="315" text-anchor="middle" font-size="11.5" fill="#7C2D12">数学 / 代码 / 科学 / 逻辑推理任务</text>
+  <text x="452" y="333" text-anchor="middle" font-size="11.5" fill="#7C2D12">GRPO 优化直至推理能力收敛</text>
+  <text x="452" y="352" text-anchor="middle" font-size="11" fill="#9A3412">+ 语言一致性奖励 (Language Consistency)</text>
+  <text x="452" y="376" text-anchor="middle" font-size="11" font-weight="600" fill="#7C2D12">抑制中英混杂，略微权衡精度换可读性</text>
+
+  <!-- Stage 3 -->
+  <rect x="615" y="272" width="245" height="122" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+  <text x="737" y="295" text-anchor="middle" font-size="13.5" font-weight="700" fill="#164E63">Stage 3: 拒绝采样与 SFT 重训</text>
+  <text x="737" y="315" text-anchor="middle" font-size="11.5" fill="#155E75">600k 推理样本（规则 + V3 GRM 过滤）</text>
+  <text x="737" y="333" text-anchor="middle" font-size="11.5" fill="#155E75">+ 200k 非推理（写作/QA/翻译/V3复用）</text>
+  <text x="737" y="352" text-anchor="middle" font-size="11" fill="#0E7490">总计 ~800k 样本，从 Base 重训 2 epochs</text>
+  <text x="737" y="376" text-anchor="middle" font-size="11" font-weight="600" fill="#164E63">恢复并扩展通用能力边界</text>
+
+  <!-- Stage 4 -->
+  <rect x="905" y="272" width="215" height="122" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+  <text x="1012" y="295" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Stage 4: 全场景 RL</text>
+  <text x="1012" y="315" text-anchor="middle" font-size="11.5" fill="#5B21B6">推理数据：继续使用规则奖励</text>
+  <text x="1012" y="333" text-anchor="middle" font-size="11.5" fill="#5B21B6">通用数据：Helpfulness + Harmlessness</text>
+  <text x="1012" y="352" text-anchor="middle" font-size="11" fill="#6D28D9">有帮助仅评 summary；无害评全响应</text>
+  <text x="1012" y="376" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4C1D95">产出：DeepSeek-R1</text>
+
+  <path d="M 140 179 L 140 268" stroke="#16A34A" stroke-width="2" fill="none" marker-end="url(#arr-green)"/>
+  <path d="M 290 333 L 330 333" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#arr-orange)"/>
+  <path d="M 570 333 L 610 333" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#arr-slate)"/>
+  <path d="M 860 333 L 900 333" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#arr-purple)"/>
+
+  <!-- Highlight R1 Results Box inside Stage 4 area -->
+  <rect x="65" y="416" width="1055" height="68" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="85" y="438" font-size="12.5" font-weight="700" fill="#1E293B">DeepSeek-R1 关键指标与失败探索记录（§3.1 &amp; §4.2）：</text>
+  <text x="85" y="458" font-size="12" fill="#334155">• 推理性能：AIME 2024 Pass@1 79.8%（对比 OpenAI-o1-1217: 79.2%），MATH-500 97.3%，Codeforces 2029 Elo (96.3% percentile)，GPQA Diamond 71.5%。</text>
+  <text x="85" y="476" font-size="12" fill="#475569">• Unsuccessful Attempts (§4.2)：PRM 难以定义通用步骤且易 reward hacking；MCTS 受限于大 token 搜索空间易陷入局部最优；小模型直接 RL 显著弱于 R1 蒸馏。</text>
+
+  <!-- Stage 5 / Distillation Section -->
+  <rect x="40" y="520" width="1100" height="128" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="60" y="544" font-size="14" font-weight="700" fill="#1E3A8A">推理能力蒸馏（§2.4 Distillation）：使用 Stage 3/4 产出的 800k 推理语料直接微调中小尺寸稠密模型（纯 SFT，无 RL）</text>
+
+  <rect x="65" y="560" width="320" height="72" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
+  <text x="225" y="582" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E40AF">R1-Distill-Qwen-1.5B / 7B / 14B / 32B</text>
+  <text x="225" y="601" text-anchor="middle" font-size="11.5" fill="#334155">7B: AIME24 55.5% | MATH-500 92.8%</text>
+  <text x="225" y="619" text-anchor="middle" font-size="11.5" fill="#334155">32B: AIME24 72.6% | MATH-500 94.3%</text>
+
+  <rect x="415" y="560" width="320" height="72" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.2"/>
+  <text x="575" y="582" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E40AF">R1-Distill-Llama-8B / 70B</text>
+  <text x="575" y="601" text-anchor="middle" font-size="11.5" fill="#334155">8B (Llama-3.1): AIME24 50.4% | MATH-500 89.1%</text>
+  <text x="575" y="619" text-anchor="middle" font-size="11.5" fill="#334155">70B (Llama-3.3): AIME24 70.0% | GPQA 65.2%</text>
+
+  <rect x="765" y="560" width="350" height="72" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="940" y="582" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14532D">核心结论（Table 6 Distillation vs RL）</text>
+  <text x="940" y="601" text-anchor="middle" font-size="11.5" fill="#166534">Qwen2.5-32B-Zero-RL: AIME24 47.0%</text>
+  <text x="940" y="619" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532D">Distill-32B: 72.6%（大模探索 + 蒸馏 &gt; 小模直接 RL）</text>
+
+  <path d="M 1012 394 L 1012 515" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 3" fill="none" marker-end="url(#arr-blue)"/>
+  <text x="590" y="666" text-anchor="middle" font-size="11.5" fill="#64748B">配色规范：Norm/Base (#475569) | SFT (#16A34A) | RL/GRPO (#EA580C) | Rejection Sampling (#0891B2) | Outcome/Final (#7C3AED) | Distillation (#2563EB)</text>
+</svg>

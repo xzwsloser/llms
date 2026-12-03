@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="340" viewBox="0 0 920 340" role="img" aria-labelledby="title desc">
+<title id="title">主干 mHC 与训练时的 MTP</title><desc id="desc">上排为主干子层的流映射，下排为一个位置的 MTP 深度展开。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#475569"/></marker></defs>
+<rect width="920" height="340" rx="18" fill="#fff" stroke="#CBD5E1"/>
+<g font-family="system-ui, sans-serif" fill="#0F172A">
+<text x="30" y="37" font-size="22" font-weight="700">主干 mHC 与训练时的 MTP</text>
+<text x="30" y="62" font-size="14" fill="#475569">上排为主干子层的流映射，下排为一个位置的 MTP 深度展开。</text>
+<rect x="30" y="95" width="196" height="65" rx="11" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="128" y="121" text-anchor="middle" font-size="16" font-weight="650">多路残差状态</text>
+<text x="128" y="144" text-anchor="middle" font-size="14" fill="#334155">[B, T, n, d]</text>
+<rect x="250" y="95" width="196" height="65" rx="11" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+<text x="348" y="121" text-anchor="middle" font-size="16" font-weight="650">A：读出子层输入</text>
+<text x="348" y="144" text-anchor="middle" font-size="14" fill="#334155">[B, T, d]</text>
+<rect x="470" y="95" width="196" height="65" rx="11" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+<text x="568" y="121" text-anchor="middle" font-size="16" font-weight="650">Attention 或 FFN</text>
+<text x="568" y="144" text-anchor="middle" font-size="14" fill="#334155">[B, T, d]</text>
+<rect x="690" y="95" width="196" height="65" rx="11" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+<text x="788" y="121" text-anchor="middle" font-size="16" font-weight="650">B 混合，C 写回</text>
+<text x="788" y="144" text-anchor="middle" font-size="14" fill="#334155">[B, T, n, d]</text>
+<rect x="30" y="230" width="196" height="65" rx="11" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="128" y="256" text-anchor="middle" font-size="16" font-weight="650">主干位置 i</text>
+<text x="128" y="279" text-anchor="middle" font-size="14" fill="#334155">hᵢ⁰ [d]</text>
+<rect x="250" y="230" width="196" height="65" rx="11" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="348" y="256" text-anchor="middle" font-size="16" font-weight="650">融合真实 token i+1</text>
+<text x="348" y="279" text-anchor="middle" font-size="14" fill="#334155">hᵢ¹ [d]</text>
+<rect x="470" y="230" width="196" height="65" rx="11" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+<text x="568" y="256" text-anchor="middle" font-size="16" font-weight="650">融合真实 token i+2</text>
+<text x="568" y="279" text-anchor="middle" font-size="14" fill="#334155">hᵢ² [d]</text>
+<rect x="690" y="230" width="196" height="65" rx="11" fill="#DCFCE7" stroke="#16A34A" stroke-width="2"/>
+<text x="788" y="256" text-anchor="middle" font-size="16" font-weight="650">深度 2 的词表头</text>
+<text x="788" y="279" text-anchor="middle" font-size="14" fill="#334155">预测 token i+3 [V]</text>
+<path d="M228 127H247" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M448 127H467" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M668 127H687" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M228 262H247" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M448 262H467" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M668 262H687" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M128 162V190H788V164" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/><text x="448" y="185" text-anchor="middle" font-size="13" fill="#475569">纯残差路径 B · X</text></g></svg>

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 620" width="1180" height="620" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif">
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arr-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+    </marker>
+    <marker id="arr-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <rect width="1180" height="620" fill="#FFFFFF" rx="12"/>
+  <text x="590" y="35" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">DeepSeek-V3.2：DeepSeek Sparse Attention (DSA) 与 RL/Thinking 优化架构</text>
+  <text x="590" y="57" text-anchor="middle" font-size="13" fill="#475569">来源：DeepSeek-V3.2 Technical Report (arXiv:2512.02556) §2–§3 | 核心复杂度由 O(L²) 降至 O(L·k), k=2048</text>
+
+  <!-- Left Panel: DSA Mechanism under MLA -->
+  <rect x="30" y="80" width="710" height="500" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="50" y="106" font-size="14.5" font-weight="700" fill="#1E3A8A">1. MLA (MQA 模式) 上的 DeepSeek Sparse Attention (DSA) 数据流</text>
+
+  <!-- Input Hidden State -->
+  <rect x="55" y="135" width="160" height="62" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+  <text x="135" y="160" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E293B">Input Hidden h_t</text>
+  <text x="135" y="180" text-anchor="middle" font-size="11.5" fill="#475569">Shape: [B, L, 7168]</text>
+
+  <!-- Lightning Indexer Box -->
+  <rect x="260" y="125" width="235" height="190" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+  <text x="377" y="148" text-anchor="middle" font-size="14" font-weight="700" fill="#9A3412">Lightning Indexer (FP8 / ReLU)</text>
+  <text x="377" y="168" text-anchor="middle" font-size="11.5" fill="#7C2D12">H^I = 64 头, d^I = 128</text>
+  <text x="377" y="187" text-anchor="middle" font-size="11" fill="#7C2D12">q^I_{t,j} ∈ R^{128}, k^I_s ∈ R^{128}, w^I_{t,j}</text>
+  <rect x="278" y="200" width="200" height="44" rx="6" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.2"/>
+  <text x="378" y="218" text-anchor="middle" font-size="11.5" font-weight="600" fill="#9A3412">I_{t,s} = Σ w^I_{t,j} · ReLU(q^I_{t,j} · k^I_s)</text>
+  <text x="378" y="235" text-anchor="middle" font-size="10.5" fill="#7C2D12">开销 O(L²)，但 H^I 少且全 FP8 极快</text>
+  <rect x="278" y="255" width="200" height="44" rx="6" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="378" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">Top-k Selector (k = 2048)</text>
+  <text x="378" y="291" text-anchor="middle" font-size="10.5" fill="#7C2D12">输入梯度的计算图与主模型 detach 分离</text>
+
+  <!-- MLA KV Cache Bank -->
+  <rect x="55" y="280" width="165" height="128" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+  <text x="137" y="305" text-anchor="middle" font-size="13.5" font-weight="700" fill="#164E63">MLA Latent KV Bank</text>
+  <text x="137" y="326" text-anchor="middle" font-size="11.5" fill="#155E75">c_s^{KV} ∈ R^{512}</text>
+  <text x="137" y="344" text-anchor="middle" font-size="11.5" fill="#155E75">+ k_s^R ∈ R^{64} (RoPE)</text>
+  <text x="137" y="365" text-anchor="middle" font-size="11" fill="#0E7490">MQA 模式：所有 Query 头</text>
+  <text x="137" y="382" text-anchor="middle" font-size="11" fill="#0E7490">共享同一组压缩 KV Latent</text>
+  <text x="137" y="399" text-anchor="middle" font-size="10.5" font-weight="600" fill="#164E63">scale_fmt: "ue8m0"</text>
+
+  <!-- Core Attention Box -->
+  <rect x="530" y="135" width="188" height="273" rx="10" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+  <text x="624" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">Sparse MLA Core</text>
+  <text x="624" y="182" text-anchor="middle" font-size="11.5" fill="#1E40AF">128 Query 头吸收 W^{UK}</text>
+  <text x="624" y="200" text-anchor="middle" font-size="11" fill="#1E40AF">仅读取 Top-2048 索引 {c_s}</text>
+  <rect x="545" y="220" width="158" height="68" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="624" y="242" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E3A8A">核心复杂度</text>
+  <text x="624" y="261" text-anchor="middle" font-size="12" font-weight="700" fill="#2563EB">O(L²) → O(L · 2048)</text>
+  <text x="624" y="278" text-anchor="middle" font-size="10.5" fill="#475569">128K 长文成本骤降</text>
+  <rect x="545" y="302" width="158" height="90" rx="6" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.2"/>
+  <text x="624" y="324" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532D">Output u_t → MoE</text>
+  <text x="624" y="343" text-anchor="middle" font-size="10.5" fill="#166534">短序列 Prefill 特化为</text>
+  <text x="624" y="359" text-anchor="middle" font-size="10.5" fill="#166534">Masked MHA 模式提速</text>
+  <text x="624" y="378" text-anchor="middle" font-size="10.5" fill="#166534">权重维度 [B, L, 7168]</text>
+
+  <!-- Two-stage continued pretraining inside left panel -->
+  <rect x="55" y="432" width="663" height="128" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+  <text x="72" y="454" font-size="13" font-weight="700" fill="#0F172A">DSA 两阶段继续预训练（从 DeepSeek-V3.1-Terminus 128K 检查点出发，§2.1.1）：</text>
+  <rect x="72" y="468" width="295" height="76" rx="7" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="219" y="489" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9A3412">阶段 1: Dense Warm-up (2.1B Tokens)</text>
+  <text x="219" y="508" text-anchor="middle" font-size="11" fill="#7C2D12">冻结主模型，仅训练 Indexer (LR = 1e-3, 1K steps)</text>
+  <text x="219" y="526" text-anchor="middle" font-size="11" fill="#7C2D12">L^I = D_KL(p_{t,:} || Softmax(I_{t,:})) 对齐稠密注意力</text>
+
+  <rect x="400" y="468" width="302" height="76" rx="7" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="551" y="489" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E3A8A">阶段 2: Sparse Training (943.7B Tokens)</text>
+  <text x="551" y="508" text-anchor="middle" font-size="11" fill="#1E40AF">激活 Top-2048，全参解冻 (LR = 7.3e-6, 15K steps)</text>
+  <text x="551" y="526" text-anchor="middle" font-size="11" fill="#1E40AF">仅在 Top-k 集合 S_t 计算 KL；主模与 Indexer 梯度解耦</text>
+
+  <path d="M 367 506 L 395 506" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#arr-b)"/>
+
+  <!-- Arrows Left -->
+  <path d="M 215 166 L 255 166" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#arr-o)"/>
+  <path d="M 135 197 L 135 275" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#arr-c)"/>
+  <path d="M 495 277 L 525 277" stroke="#2563EB" stroke-width="2" fill="none" marker-end="url(#arr-b)"/>
+  <path d="M 220 344 L 525 344" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#arr-c)"/>
+
+  <!-- Right Panel: Scaling GRPO & Thinking in Tool-Use -->
+  <rect x="765" y="80" width="385" height="500" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="783" y="106" font-size="14.5" font-weight="700" fill="#4C1D95">2. Scaling GRPO 与 Tool-Use 思考留存</text>
+
+  <rect x="783" y="125" width="350" height="232" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="958" y="149" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4C1D95">Scaling GRPO 四大稳定技术 (§3.1)</text>
+  <text x="798" y="175" font-size="11.5" font-weight="700" fill="#5B21B6">① Unbiased KL Estimate:</text>
+  <text x="798" y="193" font-size="11" fill="#334155">在 K3 估计项乘以 π_θ / π_old，消除无偏梯度偏差。</text>
+  <text x="798" y="218" font-size="11.5" font-weight="700" fill="#5B21B6">② Off-Policy Sequence Masking:</text>
+  <text x="798" y="236" font-size="11" fill="#334155">仅屏蔽负优势 (Â &lt; 0) 且平均 KL &gt; δ 的旧策略样本。</text>
+  <text x="798" y="261" font-size="11.5" font-weight="700" fill="#5B21B6">③ Keep Routing (MoE 稳定关键):</text>
+  <text x="798" y="279" font-size="11" fill="#334155">推理采样保存 Top-K 专家路由路径，训练前向强制复用。</text>
+  <text x="798" y="304" font-size="11.5" font-weight="700" fill="#5B21B6">④ Keep Sampling Mask:</text>
+  <text x="798" y="322" font-size="11" fill="#334155">保留 rollout top-p/top-k 截断掩码，对齐行动空间。</text>
+  <text x="798" y="346" font-size="11" font-weight="600" fill="#4C1D95">• 混合单一 RL 阶段 + Specialist 蒸馏；Speciale 摘得 IMO/IOI 金牌</text>
+
+  <rect x="783" y="375" width="350" height="185" rx="10" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="958" y="399" text-anchor="middle" font-size="13.5" font-weight="700" fill="#164E63">Tool-Use 思考上下文管理 (§3.2)</text>
+  <text x="798" y="425" font-size="11.5" fill="#155E75">• User Turn 1 → &lt;think&gt;T1&lt;/think&gt; → Tool Call 1</text>
+  <text x="798" y="445" font-size="11.5" fill="#155E75">• Tool Result 1 → <tspan font-weight="700" fill="#0E7490">保留 T1</tspan> → &lt;think&gt;T2&lt;/think&gt; → Call 2</text>
+  <text x="798" y="465" font-size="11.5" fill="#DC2626">• 新 User Turn 2 到达 → 仅清历史 &lt;think&gt;，保留 Tool 历史</text>
+  <rect x="798" y="482" width="320" height="62" rx="6" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.2"/>
+  <text x="958" y="503" text-anchor="middle" font-size="11.5" font-weight="700" fill="#164E63">85,267 条 Agentic RL 任务 (§3.2.3)</text>
+  <text x="958" y="521" text-anchor="middle" font-size="10.5" fill="#334155">Search 50,275 | Code Agent 24,667 | Interpreter 5,908</text>
+  <text x="958" y="537" text-anchor="middle" font-size="10.5" fill="#334155">合成 General Agent: 4,417 任务 (1,827 个可验证环境)</text>
+
+  <text x="590" y="605" text-anchor="middle" font-size="11.5" fill="#64748B">配色规范：Attention (#2563EB) | Indexer/Router (#EA580C) | KV Cache (#0891B2) | RL/GRPO (#7C3AED) | MLP/MoE (#16A34A)</text>
+</svg>
