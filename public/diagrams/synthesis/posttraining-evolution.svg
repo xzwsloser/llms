@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 560" role="img" aria-labelledby="syn-rl-t syn-rl-d">
+  <title id="syn-rl-t">大模型后训练与强化学习演进路线图 (2022 – 2026)</title>
+  <desc id="syn-rl-d">展示从 InstructGPT RLHF-PPO、DPO、DeepSeek-R1 GRPO/RLVR，到 DAPO/GSPO/CISPO 词元与序列级梯度修正，以及 On-Policy 蒸馏与异步 Agentic RL 闭环的演进。</desc>
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 22px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .sub { font: 400 13px system-ui, -apple-system, sans-serif; fill: #475569; }
+      .hd { font: 700 14px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .bd { font: 400 11.5px system-ui, -apple-system, sans-serif; fill: #1E293B; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, monospace; fill: #334155; }
+      .attn { fill: #DBEAFE; stroke: #2563EB; stroke-width: 2; rx: 10; }
+      .mlp { fill: #DCFCE7; stroke: #16A34A; stroke-width: 2; rx: 10; }
+      .moe { fill: #EDE9FE; stroke: #7C3AED; stroke-width: 2; rx: 10; }
+      .router { fill: #FFEDD5; stroke: #EA580C; stroke-width: 2; rx: 10; }
+      .mem { fill: #CFFAFE; stroke: #0891B2; stroke-width: 2; rx: 10; }
+      .norm { fill: #F1F5F9; stroke: #475569; stroke-width: 2; rx: 10; }
+      .gpu { fill: #FEE2E2; stroke: #DC2626; stroke-width: 2; rx: 10; }
+      .arrow { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#arr); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1160" height="560" class="bg"/>
+  <text x="32" y="38" class="title">后训练与强化学习演进：从人类偏好对齐走向可验证推理与长程 Agentic 自我进化</text>
+  <text x="32" y="60" class="sub">四大演进阶段：偏好学习 (RLHF/DPO) → 组相对推理 RL (GRPO/RLVR) → 梯度稳定性/多模态修正 (DAPO/GSPO/CISPO) → 异步环境与自进化</text>
+
+  <!-- Stage 1 -->
+  <rect x="32" y="88" width="250" height="205" class="router"/>
+  <text x="48" y="114" class="hd">1. 人类偏好对齐 (2022–2024)</text>
+  <text x="48" y="134" class="mono">InstructGPT · Llama 2/3 · GPT-4</text>
+  <text x="48" y="156" class="bd">• <tspan font-weight="700">PPO (4模型)</tspan>：Actor/Critic/Ref/RM</text>
+  <text x="48" y="174" class="bd">  KL 正则约束防 Reward Hacking</text>
+  <text x="48" y="194" class="bd">• <tspan font-weight="700">DPO / SimPO</tspan>：闭式消去配分函数，</text>
+  <text x="48" y="212" class="bd">  直接用成对样本优化策略 (Llama 3)</text>
+  <text x="48" y="232" class="bd">• <tspan font-weight="700">Deliberative Align (o1/o3)</tspan>：</text>
+  <text x="48" y="250" class="bd">  思考内引用安全规范；Safe-Completions</text>
+  <text x="48" y="274" class="mono">局限：偏风格对齐，难自发涌现深推理</text>
+
+  <line x1="282" y1="190" x2="314" y2="190" class="arrow"/>
+
+  <!-- Stage 2 -->
+  <rect x="316" y="88" width="258" height="205" class="attn"/>
+  <text x="332" y="114" class="hd">2. 推理 RL 爆发 (2024.09–2025)</text>
+  <text x="332" y="134" class="mono">o1/o3 · DeepSeek-R1 · Kimi k1.5</text>
+  <text x="332" y="156" class="bd">• <tspan font-weight="700">RLVR</tspan>：数学验算/代码单测规则奖励</text>
+  <text x="332" y="174" class="bd">  彻底绕开主观 RM 欺骗漏洞</text>
+  <text x="332" y="194" class="bd">• <tspan font-weight="700">GRPO</tspan>：组内均值基线取代 Critic，</text>
+  <text x="332" y="212" class="bd">  显存减半，涌现反思与自我验证</text>
+  <text x="332" y="232" class="bd">• <tspan font-weight="700">k1.5 OMD</tspan>：在线镜像下降 + Long2short</text>
+  <text x="332" y="250" class="bd">• <tspan font-weight="700">R1-Zero</tspan>：零 SFT 冷启动验证可行性</text>
+  <text x="332" y="274" class="mono">局限：熵坍塌、长度偏置与截断梯度丢弃</text>
+
+  <line x1="574" y1="190" x2="606" y2="190" class="arrow"/>
+
+  <!-- Stage 3 -->
+  <rect x="608" y="88" width="265" height="205" class="moe"/>
+  <text x="624" y="114" class="hd">3. 目标函数工程精细化 (2025–2026)</text>
+  <text x="624" y="134" class="mono">DAPO · Dr.GRPO · GSPO · CISPO</text>
+  <text x="624" y="156" class="bd">• <tspan font-weight="700">DAPO</tspan>：Clip-Higher 放开高概率探索上界</text>
+  <text x="624" y="174" class="bd">  + 动态采样 + Token 级均摊</text>
+  <text x="624" y="194" class="bd">• <tspan font-weight="700">GSPO (Qwen3.5/3.8)</tspan>：序列级重要性采样</text>
+  <text x="624" y="212" class="bd">  大幅稳定大规模 MoE 专家路由抖动</text>
+  <text x="624" y="232" class="bd">• <tspan font-weight="700">CISPO (MiniMax-M1/M2)</tspan>：截断权重不截梯度</text>
+  <text x="624" y="250" class="bd">  保留低概率关键反思分叉词 ("Wait")</text>
+  <text x="624" y="274" class="mono">GLM-5/V3.2 均吸收 Token 级裁剪与多目标</text>
+
+  <line x1="873" y1="190" x2="905" y2="190" class="arrow"/>
+
+  <!-- Stage 4 -->
+  <rect x="907" y="88" width="221" height="205" class="mlp"/>
+  <text x="923" y="114" class="hd">4. 智能体与自改进 (2026)</text>
+  <text x="923" y="134" class="mono">GLM-5 · Kimi-K3 · M2.7 · V4</text>
+  <text x="923" y="156" class="bd">• <tspan font-weight="700">Agentic RL</tspan>：千步沙盒、</text>
+  <text x="923" y="174" class="bd">  多智能体集群与终端纠错</text>
+  <text x="923" y="194" class="bd">• <tspan font-weight="700">MOPD / On-Policy 蒸馏</tspan>：</text>
+  <text x="923" y="212" class="bd">  多专精教师反向 KL 融合 (K3)</text>
+  <text x="923" y="232" class="bd">• <tspan font-weight="700">Self-Evolution (M2.7)</tspan>：</text>
+  <text x="923" y="250" class="bd">  模型自主修改训练脚手架/奖励</text>
+  <text x="923" y="274" class="mono">GPT-6.2 Astra 达 Self-Imp High</text>
+
+  <!-- Infra Foundation Strip -->
+  <rect x="32" y="320" width="1096" height="160" class="gpu"/>
+  <text x="48" y="346" class="hd">支撑大规模后训练的 RL 基础设施闭环 (System Support)</text>
+  <text x="48" y="370" class="bd">• <tspan font-weight="700">异步训推解耦与 Partial Rollouts</tspan>：GLM-5 `slime` (TITO 网关防重分词错位) · MiniMax `Forge` (Windowed FIFO + Prefix Tree 合并) · DeepSeek 异步引擎</text>
+  <text x="48" y="392" class="bd">• <tspan font-weight="700">长尾加速与吞吐平衡</tspan>：Kimi `k1.5` 部分展开接续、DeepSeek `Routing Replay` (MoE 反向固定激活专家避免训练波动)、M2 `r^speed` 延迟感知奖惩</text>
+  <text x="48" y="414" class="bd">• <tspan font-weight="700">推理训练数值一致性对齐</tspan>：FP8/BF16 vLLM 采样与训练引擎 log-prob 对齐修正 (MiniMax-M1 TIS/M2 精度对齐 · DeepSeek V4.1 量化无损 RL)</text>
+  <text x="48" y="436" class="mono">效果汇总：MiniMax-M1 全程 RL 仅 512×H800 三周 (53.47 万美元)；GLM-5 / Kimi-K3 / DeepSeek-V4.1 支撑千轮长程 Agentic RL 稳定收敛</text>
+  <text x="48" y="458" class="mono">对齐与能力统一：Qwen3.8 / DeepSeek-V4 / GLM-5.4 普遍走向「强非推理响应 + 可调控深度 Thinking/Agent」单模型一体化</text>
+
+  <!-- Footer -->
+  <rect x="32" y="498" width="1096" height="44" class="norm"/>
+  <text x="48" y="525" class="bd">图注与资料来源：橙=偏好与审慎对齐 · 蓝=GRPO/RLVR 推理 · 紫=策略梯度精细稳定化 · 绿=多专家蒸馏与自改进 · 红=RL 系统底座（2026-12-03）</text>
+</svg>

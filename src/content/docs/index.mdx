@@ -5,9 +5,12 @@ template: splash
 hero:
   tagline: 由 Gemini 与 Codex CLI (GPT) 真实协同撰写，深入七大主流大模型家族的架构数学、预训练策略、后训练强化学习与 AI Infra 工程实现。
   actions:
-    - text: 开始阅读 DeepSeek-V3 示范报告
-      link: /llms/models/deepseek/deepseek-v3/
+    - text: 七大家族全维度横向对比
+      link: /llms/synthesis/horizontal-comparison/
       icon: right-arrow
+    - text: 阅读 DeepSeek-V3 示范报告
+      link: /llms/models/deepseek/deepseek-v3/
+      variant: minimal
     - text: 查看官方资料索引
       link: /llms/references/
       variant: minimal
@@ -15,25 +18,47 @@ hero:
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-## 研究范围与内容体系
+## 研究范围与原则
 
-本项目坚持**第一手资料驱动**（官方技术报告、arXiv 论文、官方仓库源码与 `config.json`），所有数学推导与张量维度均经过脚本核算与双模型交叉审校；未公开的闭源参数统一标注 `未公开`，绝不编造。
+本项目坚持**第一手资料驱动**（官方技术报告、arXiv 论文、官方仓库源码与 `config.json`），所有数学推导与张量维度均经过脚本核算与交叉核验；闭源未公开架构与参数严格标注 `未公开`，绝不编造。全站检索基准日期为 **`2026-12-03`**。
 
 <CardGrid>
-  <Card title="七大模型家族纵向深挖" icon="open-book">
-    按时间线从早期基线演进至 2026 年 12 月最新正式版本：**Qwen**、**DeepSeek**、**GLM**、**Kimi**、**MiniMax**、**GPT**、**Llama**。
+  <Card title="七大模型家族演进全景（38 篇）" icon="open-book">
+    按发布时间线追踪至 2026 年 12 月最新正式型号，涵盖 Dense、MoE、混合线注、稀疏检索与推理系列。
   </Card>
-  <Card title="核心算法深度专题" icon="puzzle">
-    回溯奠基论文与官方实现，系统拆解 **MLA / DSA / KDA**、**DeepSeekMoE / LatentMoE**、**GRPO / DAPO / GSPO / CISPO**、**FP8 / DualPipe / slime**。
+  <Card title="核心算法深度专题（14 篇）" icon="puzzle">
+    严格对照奠基论文与开源内核实现（架构、预训练、后训练、AI Infra 四大模块），覆盖全部公式推导与复杂度账本。
   </Card>
-  <Card title="精确架构与数据图表" icon="document">
-    统一语义配色（Attention 蓝、FFN 绿、MoE 紫、Router 橙、State 青、Norm 灰、通信红），标注精确张量 Shape 并支持点击放大。
+  <Card title="统一语义高精度 SVG 图表" icon="document">
+    全站采用一致模块着色（Attention 蓝、MLP 绿、MoE 紫、Router 橙、State 青、Norm 灰、GPU 通信红），支持点击灯箱放大。
   </Card>
-  <Card title="跨家族技术演进总结" icon="rocket">
-    包含七篇家族演进总结，以及架构、预训练数据、后训练 RL、AI Infra 与技术路线横向对比五篇综合研究。
+  <Card title="跨家族综合研究（5 篇）" icon="rocket">
+    汇总七大家族在架构、预训练数据、后训练 RL、AI Infra 与选型规格上的横向收敛与分化规律。
   </Card>
 </CardGrid>
 
-## 当前研究进展
+---
 
-> 基准检索日期：`2026-12-03`。详细任务清单与审校状态请参见仓库内的 [docs/plan.md](https://github.com/xzwsloser/llms/blob/main/docs/plan.md) 与 [docs/progress.md](https://github.com/xzwsloser/llms/blob/main/docs/progress.md)。
+## 七大模型家族直达索引
+
+| 模型家族 | 涵盖代表代际（截至 2026-12-03） | 演进综述直达 | 旗舰 / 重点剖析 |
+| :--- | :--- | :--- | :--- |
+| **DeepSeek（深度求索）** | `LLM 67B` → `V2` → `V3` *(示范)* → `R1` → `V3.2` → `V4` → `V4.1-Flash` | [DeepSeek 家族演进](/llms/models/deepseek/evolution/) | [V3](/llms/models/deepseek/deepseek-v3/) · [V4](/llms/models/deepseek/deepseek-v4/) · [V4.1-Flash](/llms/models/deepseek/deepseek-v4-1-flash/) |
+| **Qwen（阿里巴巴）** | `Qwen1–2.5 / QwQ-32B` → `Qwen3` → `3-Next` → `3.5` → `3.8 / Qwen4-Max` | [Qwen 家族演进](/llms/models/qwen/evolution/) | [Qwen3-Next](/llms/models/qwen/qwen3-next/) · [Qwen3.8 &amp; Qwen4](/llms/models/qwen/qwen3-8-and-qwen4/) |
+| **GLM（智谱 / Z.ai）** | `GLM-130B / GLM-4` → `4.5–4.7` → `5–5.3-Flash` → `GLM-5.4 (Loop)` | [GLM 家族演进](/llms/models/glm/evolution/) | [GLM-5~5.3](/llms/models/glm/glm-5/) · [GLM-5.4](/llms/models/glm/glm-5-4/) |
+| **Kimi（月之暗面）** | `k1.5` → `Moonlight / K2` → `Kimi Linear` → `K2.5/2.6` → `K3 / K3.1-Pro` | [Kimi 家族演进](/llms/models/kimi/evolution/) | [Kimi Linear](/llms/models/kimi/kimi-linear/) · [K2.5~K3.1-Pro](/llms/models/kimi/kimi-k2-5-to-k3/) |
+| **MiniMax（稀宇科技）** | `MiniMax-01` → `M1 (CISPO)` → `M2–M2.7` → `M3 / M3.1-Flash (MSA)` | [MiniMax 家族演进](/llms/models/minimax/evolution/) | [M2~M2.7](/llms/models/minimax/minimax-m2/) · [M3 &amp; 3.1-Flash](/llms/models/minimax/minimax-m3/) |
+| **GPT（OpenAI）** | `GPT-1~3.5` → `GPT-4/4o/4.5` → `o1/o3` → `gpt-oss` → `GPT-5~GPT-6.2` | [GPT 家族演进](/llms/models/gpt/evolution/) | [gpt-oss 源码拆解](/llms/models/gpt/gpt-oss/) · [GPT-5 至 GPT-6.2](/llms/models/gpt/gpt-5-and-gpt-6/) |
+| **Llama（Meta AI / MSL）** | `LLaMA-1/2` → `Llama 3~3.3 (405B)` → `Llama 4` → `Muse Glimmer-30B` | [Llama 家族演进](/llms/models/llama/evolution/) | [Llama 3](/llms/models/llama/llama-3/) · [Llama 4 &amp; Muse](/llms/models/llama/llama-4/) |
+
+---
+
+## 核心算法专题与综合总结目录
+
+| 类别 | 专题 / 报告导航 |
+| :--- | :--- |
+| **模型架构** | [Transformer 基础](/llms/topics/architecture/transformer-fundamentals/) · [注意力机制演进](/llms/topics/architecture/attention-evolution/) · [线性注意力与混合架构](/llms/topics/architecture/linear-attention-and-hybrid/) · [MoE 演进](/llms/topics/architecture/moe-and-deepseekmoe/) · [残差连接与 MTP](/llms/topics/architecture/residual-and-mtp/) |
+| **预训练** | [Scaling Laws 与优化器](/llms/topics/pretraining/scaling-laws-and-optimizers/) · [数据清洗、配比与课程学习](/llms/topics/pretraining/data-curation-and-mixing/) |
+| **后训练** | [RLHF、PPO、DPO 与衍生对齐](/llms/topics/posttraining/rlhf-ppo-dpo/) · [推理 RL (GRPO/DAPO/GSPO/CISPO)](/llms/topics/posttraining/reasoning-rl-algorithms/) · [蒸馏、Agentic RL 与自我改进](/llms/topics/posttraining/distillation-and-agentic-rl/) |
+| **AI Infra** | [5D 并行与 ZeRO/FSDP](/llms/topics/infra/parallelism-and-zero/) · [MoE/FP8 与通信重叠](/llms/topics/infra/moe-fp8-and-comm-overlap/) · [注意力内核与推理引擎](/llms/topics/infra/attention-and-inference-kernels/) · [异步 RL 训练框架](/llms/topics/infra/rl-training-infra/) |
+| **跨家族综合** | [架构演化综述](/llms/synthesis/architecture-evolution/) · [预训练与数据演进](/llms/synthesis/pretraining-data-evolution/) · [后训练与 RL 演进](/llms/synthesis/posttraining-rl-evolution/) · [AI Infra 演进](/llms/synthesis/ai-infra-evolution/) · [七大家族横向对比](/llms/synthesis/horizontal-comparison/) |

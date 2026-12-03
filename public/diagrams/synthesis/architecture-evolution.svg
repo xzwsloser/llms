@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 650" role="img" aria-labelledby="syn-arch-t syn-arch-d">
+  <title id="syn-arch-t">七大家族大模型架构核心演进谱系 (2018 – 2026)</title>
+  <desc id="syn-arch-d">对比 Qwen、DeepSeek、GLM、Kimi、MiniMax、GPT 与 Llama 七大家族在注意力压缩/稀疏/线性混合、MoE 细粒度与残差/MTP 上的技术交汇。</desc>
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 22px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .sub { font: 400 13px system-ui, -apple-system, sans-serif; fill: #475569; }
+      .hd { font: 700 14px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .bd { font: 400 11.5px system-ui, -apple-system, sans-serif; fill: #1E293B; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, monospace; fill: #334155; }
+      .attn { fill: #DBEAFE; stroke: #2563EB; stroke-width: 2; rx: 10; }
+      .mlp { fill: #DCFCE7; stroke: #16A34A; stroke-width: 2; rx: 10; }
+      .moe { fill: #EDE9FE; stroke: #7C3AED; stroke-width: 2; rx: 10; }
+      .router { fill: #FFEDD5; stroke: #EA580C; stroke-width: 2; rx: 10; }
+      .mem { fill: #CFFAFE; stroke: #0891B2; stroke-width: 2; rx: 10; }
+      .norm { fill: #F1F5F9; stroke: #475569; stroke-width: 2; rx: 10; }
+      .gpu { fill: #FEE2E2; stroke: #DC2626; stroke-width: 2; rx: 10; }
+      .arrow { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#arr); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1180" height="650" class="bg"/>
+  <text x="32" y="38" class="title">七大家族大模型架构演进全景：注意力降维、细粒度 MoE 与残差/预测革新</text>
+  <text x="32" y="60" class="sub">四大核心维度横向收敛路线图（统计截至 2026-12-03）</text>
+
+  <!-- Track 1: Attention & KV Cache Compression -->
+  <rect x="32" y="84" width="1116" height="175" class="norm"/>
+  <text x="48" y="110" class="hd">主线一：注意力算子与 KV Cache 降维（从 MHA O(L²) 迈向压缩低秩、稀疏索引与 3:1 线性混合）</text>
+
+  <rect x="48" y="126" width="210" height="116" class="norm"/>
+  <text x="62" y="148" class="hd">MHA → GQA (2020–2024)</text>
+  <text x="62" y="168" class="mono">GPT-3 → Llama-2/3 · Qwen2</text>
+  <text x="62" y="188" class="bd">• MHA KV 高达 2.5~4.5 MiB/tok</text>
+  <text x="62" y="206" class="bd">• GQA-8 将 KV 压降 4×~16×</text>
+  <text x="62" y="224" class="mono">Qwen3/gpt-oss/Llama4 沿用</text>
+
+  <line x1="258" y1="184" x2="282" y2="184" class="arrow"/>
+
+  <rect x="284" y="126" width="268" height="116" class="attn"/>
+  <text x="298" y="148" class="hd">MLA 低秩联合压缩 (DeepSeek/Kimi/GLM)</text>
+  <text x="298" y="168" class="mono">V2→V3→V4.1 · K2 · GLM-5</text>
+  <text x="298" y="188" class="bd">• 矩阵吸收消去 W_UK/W_UV 开销</text>
+  <text x="298" y="206" class="bd">• 仅缓存 c_t^KV (d_c=512) + k_t^R (64)</text>
+  <text x="298" y="224" class="mono">V3 KV=68.6 KiB/tok; K3 NoPE 仅 24 KiB</text>
+
+  <line x1="552" y1="184" x2="576" y2="184" class="arrow"/>
+
+  <rect x="578" y="126" width="272" height="116" class="mem"/>
+  <text x="592" y="148" class="hd">Sparse Attention 稀疏检索</text>
+  <text x="592" y="168" class="mono">DSA (V3.2/V4/GLM-5/K3.1-Pro) · MSA</text>
+  <text x="592" y="188" class="bd">• Lightning Indexer Top-k=2048</text>
+  <text x="592" y="206" class="bd">• MiniMax-M3.1 MSA (128块选16, 100M)</text>
+  <text x="592" y="224" class="mono">Kimi-K3.1-Pro: 全局层 MLA 升级 Gated DSA</text>
+
+  <line x1="850" y1="184" x2="874" y2="184" class="arrow"/>
+
+  <rect x="876" y="126" width="256" height="116" class="attn"/>
+  <text x="890" y="148" class="hd">3:1 线性/滑窗混合架构</text>
+  <text x="890" y="168" class="mono">MiniMax-01 · Qwen3.5/3.8 · GLM-5.3 · K3</text>
+  <text x="890" y="188" class="bd">• 3 层 Lightning / GDN / KDA / SWA</text>
+  <text x="890" y="206" class="bd">• 1 层 Full (GQA / MLA / DSA / NoPE)</text>
+  <text x="890" y="224" class="mono">O(1) 常数态 + 全局精确召回平衡</text>
+
+  <!-- Track 2: MoE & FFN -->
+  <rect x="32" y="276" width="548" height="205" class="norm"/>
+  <text x="48" y="302" class="hd">主线二：FFN 与 MoE 细粒度稀疏化（降维拆细 + 共享专家 + 无辅助损失路由）</text>
+
+  <rect x="48" y="318" width="250" height="148" class="mlp"/>
+  <text x="62" y="340" class="hd">SwiGLU 与门控变体演进</text>
+  <text x="62" y="360" class="mono">LLaMA-1 → gpt-oss → Kimi-K3</text>
+  <text x="62" y="380" class="bd">• 标准无偏 SwiGLU 成为基石</text>
+  <text x="62" y="398" class="bd">• gpt-oss / M3: Clamped SwiGLU</text>
+  <text x="62" y="416" class="bd">  (limit=7, α=1.702 控 FP4 离群点)</text>
+  <text x="62" y="434" class="bd">• Kimi-K3: SiTU-GLU (β₁=4, β₂=25)</text>
+  <text x="62" y="452" class="mono">抑制激活尖峰与死神经元</text>
+
+  <rect x="312" y="318" width="252" height="148" class="moe"/>
+  <text x="326" y="340" class="hd">DeepSeekMoE → LatentMoE / Top-K</text>
+  <text x="326" y="360" class="mono">V3 (256E/8A+1S) → K3 (896E/16A+2S)</text>
+  <text x="326" y="380" class="bd">• Aux-Loss-Free 偏置动态负载均衡</text>
+  <text x="326" y="398" class="bd">• Sigmoid 亲和度取代 Softmax 竞争</text>
+  <text x="326" y="416" class="bd">• K3 LatentMoE 先压维再路由减通信</text>
+  <text x="326" y="434" class="bd">• Llama 4: Top-1+1S; Qwen3.8: 高稀疏</text>
+  <text x="326" y="452" class="mono">GLM-5/V4/K3 全面向超高稀疏 (3%~6%) 演进</text>
+
+  <!-- Track 3: Residual, Norm, Position & MTP -->
+  <rect x="596" y="276" width="552" height="205" class="norm"/>
+  <text x="612" y="302" class="hd">主线三：位置编码、残差通道拓扑与多词元投机头（超越纯 Pre-LN）</text>
+
+  <rect x="612" y="318" width="255" height="148" class="router"/>
+  <text x="626" y="340" class="hd">位置编码与稳定化</text>
+  <text x="626" y="360" class="mono">RoPE → YaRN → iRoPE / NoPE</text>
+  <text x="626" y="380" class="bd">• QK-Norm (Qwen3/Llama4/GLM)</text>
+  <text x="626" y="398" class="bd">• MuonClip QK 权重裁幅 (K2/K3)</text>
+  <text x="626" y="416" class="bd">• iRoPE (Scout 10M 温度缩放)</text>
+  <text x="626" y="434" class="bd">• 3:1 全局层采用 NoPE 成主流趋势</text>
+  <text x="626" y="452" class="mono">Qwen/Kimi/Muse 均在全局层去除 RoPE</text>
+
+  <rect x="881" y="318" width="251" height="148" class="gpu"/>
+  <text x="895" y="340" class="hd">残差拓宽 &amp; MTP 原生融合</text>
+  <text x="895" y="360" class="mono">mHC / AttnRes · 1~7 MTP · EAGLE-3</text>
+  <text x="895" y="380" class="bd">• DeepSeek mHC 流形约束超连接</text>
+  <text x="895" y="398" class="bd">• Kimi K3 Block AttnRes 跨深度注意力</text>
+  <text x="895" y="416" class="bd">• MTP (V3/GLM5/M2/M3) 兼作训练信号</text>
+  <text x="895" y="434" class="bd">  与推理免费投机草稿 (M3 扩至 7 头)</text>
+  <text x="895" y="452" class="mono">Muse Glimmer 集成 DFlash 块扩散草稿</text>
+
+  <!-- Track 4: Multimodal Fusion -->
+  <rect x="32" y="498" width="1116" height="72" class="mem"/>
+  <text x="48" y="524" class="hd">主线四：多模态融合范式收敛（从“外挂 Adapter”到 Early Fusion 原生联合训练）</text>
+  <text x="48" y="548" class="bd">外挂冻结拼接 (Llama 3.2 Cross-Attn) ──→ 全能单模型原生多模态联合预训练 (GPT-4o Omni · Llama 4 Early Fusion · Qwen3.5/3.8 · Kimi K2.5/K3 MoonViT · MiniMax-M3 VL)</text>
+
+  <rect x="32" y="586" width="1116" height="44" class="norm"/>
+  <text x="48" y="613" class="bd">图注：蓝=注意力与线性混合 · 青=稀疏注意力与原生多模态 · 绿=MLP/SwiGLU · 紫=MoE 细粒度稀疏 · 橙=位置与稳定化 · 红=残差拓扑与 MTP 投机（2026-12-03）</text>
+</svg>

@@ -19,9 +19,9 @@ sidebar:
 | **LLaMA-1-65B** | `2023-02` | Dense (MHA) | `65.29B` / `65.29B` | `2,048` | `32,000` | `1.4T` | 收敛 **RMSNorm + SwiGLU + RoPE** 开源三大标准件；推广推理最优多训 |
 | **Llama-2-70B** | `2023-07` | Dense (**GQA-8**) | `68.98B` / `68.98B` | `4,096` | `32,000` | `2.0T` | 34B/70B 率先大规模启用 GQA 降 8× KV；5 轮 `RS + PPO` + `Ghost Attention` |
 | **Llama-3.1-405B** | `2024-07` | Dense (GQA 16:1) | `405.85B` / `405.85B` | `128,000` | `128,256` | `15.6T` | 16K H100 **4D 并行** (`3.8×10²⁵ FLOPs`)；6 阶段 128K 扩展 + 退火 + **DPO** |
-| **Llama-4-Scout** | `2025-04` | 原生多模态 MoE | `107.77B` / `17.17B` *(+ViT ~109B)* | **`10M`** | `202,048` | `~40T` | **Early Fusion** + **iRoPE** (3:1 Chunk-8K + NoPE 温度缩放) + 16E Top-1+1S |
+| **Llama-4-Scout** | `2025-04` | 原生多模态 MoE | `107.77B` / `17.17B` *(+ViT ~109B)* | **`10M`** | `202,048` | `~40T` | **Early Fusion** + **iRoPE** (3:1 Chunk-8K + NoPE 温度缩放；全量 192 KiB/t，12 全局层 48 KiB/t) |
 | **Llama-4-Maverick** | `2025-04` | 交错 MoE / Dense | `400.71B` / `17.19B` *(+ViT ~402B)* | `1M` | `202,048` | `~22T` | `24 MoE (128E) + 24 Dense` 交替；原生 FP8 + Behemoth 在线 Codistillation |
-| **Muse Glimmer-30B** | `2026-08` | 多模态 Gated Dense | `27.85B` / `29.6B` *(含 ViT)* | `131,072+` | `202,048` | 蒸馏自 `Muse Spark` | 3:1 `SWA-2048` + 全局 NoPE + GQA 16:1 (`13 KiB/t`) + **DFlash** 3.1× 加速 |
+| **Muse Glimmer-30B** | `2026-08` | 多模态 Gated Dense | `29.6B` / `29.6B` *(含 1.8B ViT；文本骨干 27.85B)* | `131,072+` | `202,048` | 蒸馏自 `Muse Spark` | 3:1 `SWA-2048` + 全局 NoPE + GQA 16:1 (`13 KiB/t`) + **DFlash** 3.1× 加速 |
 
 ---
 

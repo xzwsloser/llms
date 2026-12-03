@@ -15,7 +15,7 @@
 | Phase 7 | MiniMax 家族全系列 + 预训练数据策略专题 | `已完成` | — |
 | Phase 8 | GPT 家族全系列（含 `gpt-oss` 源码分析）+ RLHF/PPO/DPO 专题 | `已完成` | — |
 | Phase 9 | Llama 家族全系列 + 分布式并行/推理内核专题 | `已完成` | — |
-| Phase 10 | 5 篇跨家族综合总结 + 全站自动化审计 + GitHub Pages 部署验证 | `待开始` | — |
+| Phase 10 | 5 篇跨家族综合总结 + 全站自动化审计 + GitHub Pages 部署验证 | `已完成` | 5 篇综合综述 + 自动化全站审计与 GPT 交叉核验 |
 
 ## 模型报告进度明细
 
@@ -78,4 +78,4 @@
 | AI Infra | MoE 通信重叠、Grouped GEMM 与 FP8/FP4 低精度 | `已完成` |
 | AI Infra | 注意力与推理内核 (FlashAttention / PagedAttention / PD 分离 / 投机采样) | `已完成` |
 | AI Infra | 异步强化学习训练框架 (`slime` / verl) | `已完成` |
-| 综合总结 | 5 篇跨家族综合研究文章 | `待开始` |
+| 综合总结 | 5 篇跨家族综合研究文章 | `已完成` |

@@ -21,10 +21,10 @@ sidebar:
 | [Qwen2.5-72B](/llms/models/qwen/qwen-early-to-2-5/) | 2024-09 | `72.71 B` | `72.71 B` | Dense GQA-8 + QKV-Bias + ABF/YaRN/DCA | `152,064` | `128K` | `320.0 KiB` |
 | [QwQ-32B](/llms/models/qwen/qwen-early-to-2-5/) | 2025-03 | `32.76 B` | `32.76 B` | Dense GQA-5 + 多阶段长 CoT RL 推理 | `152,064` | `128K` | `256.0 KiB` |
 | [Qwen3-235B-A22B](/llms/models/qwen/qwen3/) | 2025-05 | `235.09 B` | `22.19 B` | 去 QKV-Bias + QK-Norm + 128E 无共享 MoE + 思考融合 | `151,936` | `128K` | `188.0 KiB` |
-| [Qwen3-Next-80B-A3B](/llms/models/qwen/qwen3-next/) | 2025-09 | `~80 B` | `~3 B` | **3:1 GDN + Gated Attn** + 512+1 高稀疏 + Zero-RMSNorm | `151,936` | `256K→1M` | **`24.0 KiB`** (+72M 状态) |
-| [Qwen3.5-397B-A17B](/llms/models/qwen/qwen3-5/) | 2026-02 | `~397 B` | `~17 B` | **原生早期融合多模态** + Interleaved MRoPE + 201 语种 | `248,320` | `256K→1M` | `30.0 KiB` (+180M 状态) |
-| [Qwen3.8-2.4T-A95B](/llms/models/qwen/qwen3-8-and-qwen4/) | 2026-11 | `2.4 T` | `95 B` | 92L / `d=8192` Max 级首次开源 + `preserve_thinking` | `248,320` | `256K→1M` | `92.0 KiB` (+552M 状态) |
-| [Qwen3.8-Flash-Next](/llms/models/qwen/qwen3-8-and-qwen4/) | 2026-08 | `125B`+`51B` | `6 B` | **QSA 微块稀疏** + **GR 门控残差** + 离线 N-gram + Muon | `248,320` | `256K→1M` | `24.0 KiB`×稀疏 |
+| [Qwen3-Next-80B-A3B](/llms/models/qwen/qwen3-next/) | 2025-09 | `~80 B` | `~3 B` | **3:1 GDN + Gated Attn** + 512+1 高稀疏 + Zero-RMSNorm | `151,936` | `256K→1M` | **`24.0 KiB`** (+72 MiB/seq FP32) |
+| [Qwen3.5-397B-A17B](/llms/models/qwen/qwen3-5/) | 2026-02 | `~397 B` | `~17 B` | **原生早期融合多模态** + Interleaved MRoPE + 201 语种 | `248,320` | `256K→1M` | `30.0 KiB` (+180 MiB/seq FP32) |
+| [Qwen3.8-2.4T-A95B](/llms/models/qwen/qwen3-8-and-qwen4/) | 2026-11 | `2.4 T` | `95 B` | 92L / `d=8192` Max 级首次开源 + `preserve_thinking` | `248,320` | `256K→1M` | `92.0 KiB` (+552 MiB/seq FP32) |
+| [Qwen3.8-Flash-Next](/llms/models/qwen/qwen3-8-and-qwen4/) | 2026-08 报告 / 11 权重 | `125B`+`51B` (+`4B` MTP) | `6 B` | **QSA 微块稀疏** + **GR 门控残差** + 离线 N-gram + Muon | `248,320` | `256K→1M` | `24.0 KiB` (+108 MiB/seq FP32; QSA) |
 | [Qwen4-Max](/llms/models/qwen/qwen3-8-and-qwen4/) | 2026-11 | `2.4 T` | `~71 B` | 闭源旗舰（继承 `qwen4_exp` 验证设计，内部 `未公开`） | `未公开` | **1M** | `未公开` |
 
 ---

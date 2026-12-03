@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1000" role="img" aria-labelledby="title description">
+<title id="title">七大家族 AI Infra 演进全景图</title>
+<desc id="description">对照四条工程主线，列出 GPT、Llama、DeepSeek、Qwen、GLM、Kimi、MiniMax 的典型系统，并标注四类状态接口。</desc>
+<style>text{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;fill:#0F172A}.title{font-size:38px;font-weight:750}.sub{font-size:16px;fill:#475569}.head{font-size:19px;font-weight:700}.family{font-size:20px;font-weight:750}.lead{font-size:17px;font-weight:700}.detail{font-size:15px;fill:#334155}.source{font-size:14px;fill:#475569}</style>
+<rect width="1480" height="1000" fill="#FFFFFF"/>
+<text x="44" y="61" class="title">七大家族 AI Infra 演进全景图</text>
+<text x="45" y="94" class="sub">训练拓扑、内核精度、推理状态与异步轨迹的代表性公开证据</text>
+<rect x="172" y="123" width="305" height="43" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<path d="M174 135v19" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="187" y="151" class="head">训练拓扑与通信</text>
+<rect x="491" y="123" width="305" height="43" rx="9" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
+<path d="M493 135v19" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>
+<text x="506" y="151" class="head">内核与权重</text>
+<rect x="810" y="123" width="305" height="43" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+<path d="M812 135v19" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<text x="825" y="151" class="head">推理缓存与草稿</text>
+<rect x="1129" y="123" width="305" height="43" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.4"/>
+<path d="M1131 135v19" fill="none" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+<text x="1144" y="151" class="head">调度与异步 RL</text>
+<text x="45" y="221" class="family">GPT</text>
+<rect x="172" y="182" width="305" height="66" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<path d="M174 194v42" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="187" y="208" class="lead">GPT-3：约 10K V100 集群</text>
+<text x="187" y="231" class="detail">宽度与深度模型并行</text>
+<rect x="491" y="182" width="305" height="66" rx="9" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.4"/>
+<path d="M493 194v42" fill="none" stroke="#7C3AED" stroke-width="4" stroke-linecap="round"/>
+<text x="506" y="208" class="lead">gpt-oss：MXFP4 专家</text>
+<text x="506" y="231" class="detail">量化条件下后训练</text>
+<rect x="810" y="182" width="305" height="66" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+<path d="M812 194v42" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<text x="825" y="208" class="lead">gpt-oss：SWA / 全注意力</text>
+<text x="825" y="231" class="detail">稀疏专家推理</text>
+<rect x="1129" y="182" width="305" height="66" rx="9" fill="#F1F5F9" stroke="#475569" stroke-width="1.4"/>
+<path d="M1131 194v42" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+<text x="1144" y="208" class="lead">闭源后续 GPT</text>
+<text x="1144" y="231" class="detail">内部训练拓扑未公开</text>
+<text x="45" y="298" class="family">Llama</text>
+<rect x="172" y="259" width="305" height="66" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<path d="M174 271v42" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="187" y="285" class="lead">2,048 A100 → 16K H100</text>
+<text x="187" y="308" class="detail">405B：TP / CP / PP / DP</text>
+<rect x="491" y="259" width="305" height="66" rx="9" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
+<path d="M493 271v42" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>
+<text x="506" y="285" class="lead">405B：BF16 训练</text>
+<text x="506" y="308" class="detail">38%–43% MFU（表 4）</text>
+<rect x="810" y="259" width="305" height="66" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+<path d="M812 271v42" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<text x="825" y="285" class="lead">Muse Glimmer：DFlash</text>
+<text x="825" y="308" class="detail">RTX 5090 实测 3.1×</text>
+<rect x="1129" y="259" width="305" height="66" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.4"/>
+<path d="M1131 271v42" fill="none" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+<text x="1144" y="285" class="lead">MAST 与自动恢复</text>
+<text x="1144" y="308" class="detail">有效训练时间 &gt;90%</text>
+<text x="45" y="375" class="family">DeepSeek</text>
+<rect x="172" y="336" width="305" height="66" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<path d="M174 348v42" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="187" y="362" class="lead">V3：无 TP，DualPipe</text>
+<text x="187" y="385" class="detail">EP64，20 SM 通信预算</text>
+<rect x="491" y="336" width="305" height="66" rx="9" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.4"/>
+<path d="M493 348v42" fill="none" stroke="#7C3AED" stroke-width="4" stroke-linecap="round"/>
+<text x="506" y="362" class="lead">V3：细粒度 FP8</text>
+<text x="506" y="385" class="detail">V4：MXFP4 专家 QAT</text>
+<rect x="810" y="336" width="305" height="66" rx="9" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.4"/>
+<path d="M812 348v42" fill="none" stroke="#0891B2" stroke-width="4" stroke-linecap="round"/>
+<text x="825" y="362" class="lead">V4.1：EPD · 11-kernel Reuse</text>
+<text x="825" y="385" class="detail">10% Host DRAM SWA 池</text>
+<rect x="1129" y="336" width="305" height="66" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.4"/>
+<path d="M1131 348v42" fill="none" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+<text x="1144" y="362" class="lead">DSec 环境沙盒</text>
+<text x="1144" y="385" class="detail">token 级续采与路由重放</text>
+<text x="45" y="452" class="family">Qwen</text>
+<path d="M186 446h277" stroke="#CBD5E1" stroke-dasharray="5 6"/>
+<rect x="491" y="413" width="305" height="66" rx="9" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.4"/>
+<path d="M493 425v42" fill="none" stroke="#0891B2" stroke-width="4" stroke-linecap="round"/>
+<text x="506" y="439" class="lead">Flash-Next：51B N-gram</text>
+<text x="506" y="462" class="detail">以计算覆盖 Host 预取</text>
+<rect x="810" y="413" width="305" height="66" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+<path d="M812 425v42" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<text x="825" y="439" class="lead">QSA 微块稀疏</text>
+<text x="825" y="462" class="detail">哈希表按输入前缀寻址</text>
+<path d="M1143 446h277" stroke="#CBD5E1" stroke-dasharray="5 6"/>
+<text x="45" y="529" class="family">GLM</text>
+<rect x="172" y="490" width="305" height="66" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<path d="M174 502v42" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="187" y="516" class="lead">GLM-5：分布式 Muon</text>
+<text x="187" y="539" class="detail">Muon Split 按头正交化</text>
+<rect x="491" y="490" width="305" height="66" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+<path d="M493 502v42" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<text x="506" y="516" class="lead">MLA-256 + DSA</text>
+<text x="506" y="539" class="detail">稀疏索引与确定性</text>
+<rect x="810" y="490" width="305" height="66" rx="9" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.4"/>
+<path d="M812 502v42" fill="none" stroke="#0891B2" stroke-width="4" stroke-linecap="round"/>
+<text x="825" y="516" class="lead">DP-Aware RadixCache / PD</text>
+<text x="825" y="539" class="detail">MTP，七家国产芯片适配</text>
+<rect x="1129" y="490" width="305" height="66" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.4"/>
+<path d="M1131 502v42" fill="none" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+<text x="1144" y="516" class="lead">Slime：TITO Gateway</text>
+<text x="1144" y="539" class="detail">分池异步与行为概率记录</text>
+<text x="45" y="606" class="family">Kimi</text>
+<rect x="172" y="567" width="305" height="66" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<path d="M174 579v42" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="187" y="593" class="lead">KCP / MoonEP / P2P Muon</text>
+<text x="187" y="616" class="detail">Cache-based PP</text>
+<rect x="491" y="567" width="305" height="66" rx="9" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.4"/>
+<path d="M493 579v42" fill="none" stroke="#7C3AED" stroke-width="4" stroke-linecap="round"/>
+<text x="506" y="593" class="lead">K3：MXFP4 权重</text>
+<text x="506" y="616" class="detail">MXFP8 激活 QAT</text>
+<rect x="810" y="567" width="305" height="66" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+<path d="M812 579v42" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<text x="825" y="593" class="lead">K3：EAGLE-3</text>
+<text x="825" y="616" class="detail">融合中间特征的草稿头</text>
+<rect x="1129" y="567" width="305" height="66" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.4"/>
+<path d="M1131 579v42" fill="none" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+<text x="1144" y="593" class="lead">k1.5：Partial Rollout</text>
+<text x="1144" y="616" class="detail">K2：权重更新 &lt;30 s</text>
+<text x="45" y="683" class="family">MiniMax</text>
+<rect x="172" y="644" width="305" height="66" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<path d="M174 656v42" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="187" y="670" class="lead">01：LASP+ / Ring Attention</text>
+<text x="187" y="693" class="detail">LASP-2：状态聚合方案</text>
+<rect x="491" y="644" width="305" height="66" rx="9" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
+<path d="M493 656v42" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>
+<text x="506" y="670" class="lead">M3.1-Flash：QAT</text>
+<text x="506" y="693" class="detail">NVFP4 / MXFP8</text>
+<rect x="810" y="644" width="305" height="66" rx="9" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+<path d="M812 656v42" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<text x="825" y="670" class="lead">M2 三层 → M3 七层 MTP</text>
+<text x="825" y="693" class="detail">M3.1-Flash：DSpark</text>
+<rect x="1129" y="644" width="305" height="66" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.4"/>
+<path d="M1131 656v42" fill="none" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+<text x="1144" y="670" class="lead">Forge：Windowed FIFO</text>
+<text x="1144" y="693" class="detail">Prefix Tree Merging</text>
+<path d="M44 735H1434" stroke="#CBD5E1"/>
+<text x="44" y="773" class="head">典型状态接口与张量形状</text>
+<rect x="44" y="794" width="336" height="105" rx="9" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<path d="M46 806v81" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="59" y="822" class="lead">PP 阶段交接</text>
+<text x="59" y="851" class="detail">微批激活 [Bμ, Llocal, H]</text>
+<text x="59" y="877" class="detail">沿网络传输到相邻阶段</text>
+<rect x="395" y="794" width="336" height="105" rx="9" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.4"/>
+<path d="M397 806v81" fill="none" stroke="#7C3AED" stroke-width="4" stroke-linecap="round"/>
+<text x="410" y="822" class="lead">EP dispatch → Grouped GEMM</text>
+<text x="410" y="851" class="detail">专家输入 [Mj, K] → [Mj, N]</text>
+<text x="410" y="877" class="detail">按路由分组，随后 combine</text>
+<rect x="746" y="794" width="336" height="105" rx="9" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.4"/>
+<path d="M748 806v81" fill="none" stroke="#0891B2" stroke-width="4" stroke-linecap="round"/>
+<text x="761" y="822" class="lead">Prefill → Decode</text>
+<text x="761" y="851" class="detail">单层 KV 页 [2, Pb, hkv, dh]</text>
+<text x="761" y="877" class="detail">标准 GQA 示意，架构可换存递推状态</text>
+<rect x="1097" y="794" width="336" height="105" rx="9" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.4"/>
+<path d="M1099 806v81" fill="none" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+<text x="1112" y="822" class="lead">Rollout → Learner</text>
+<text x="1112" y="851" class="detail">动作 / log-prob / 掩码各 [T]</text>
+<text x="1112" y="877" class="detail">同时记录生成段及权重版本</text>
+<text x="44" y="938" class="source">灰色虚线表示该栏未选案例。形状为单微批、单专家、单页或单轨迹的逻辑布局。</text>
+<text x="44" y="962" class="source">资料来源为七大家族演进综述、四篇 Infra 专题及各模型官方报告。检索日期 2026-12-03。</text>
+</svg>
