@@ -1,0 +1,39 @@
+---
+title: 主流大语言模型技术研究库
+description: 基于官方技术报告、学术论文与官方源码的七大家族大模型深度技术研究与学习知识库
+template: splash
+hero:
+  tagline: 由 Gemini 与 Codex CLI (GPT) 真实协同撰写，深入七大主流大模型家族的架构数学、预训练策略、后训练强化学习与 AI Infra 工程实现。
+  actions:
+    - text: 开始阅读 DeepSeek-V3 示范报告
+      link: /llms/models/deepseek/deepseek-v3/
+      icon: right-arrow
+    - text: 查看官方资料索引
+      link: /llms/references/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## 研究范围与内容体系
+
+本项目坚持**第一手资料驱动**（官方技术报告、arXiv 论文、官方仓库源码与 `config.json`），所有数学推导与张量维度均经过脚本核算与双模型交叉审校；未公开的闭源参数统一标注 `未公开`，绝不编造。
+
+<CardGrid>
+  <Card title="七大模型家族纵向深挖" icon="open-book">
+    按时间线从早期基线演进至 2026 年 12 月最新正式版本：**Qwen**、**DeepSeek**、**GLM**、**Kimi**、**MiniMax**、**GPT**、**Llama**。
+  </Card>
+  <Card title="核心算法深度专题" icon="puzzle">
+    回溯奠基论文与官方实现，系统拆解 **MLA / DSA / KDA**、**DeepSeekMoE / LatentMoE**、**GRPO / DAPO / GSPO / CISPO**、**FP8 / DualPipe / slime**。
+  </Card>
+  <Card title="精确架构与数据图表" icon="document">
+    统一语义配色（Attention 蓝、FFN 绿、MoE 紫、Router 橙、State 青、Norm 灰、通信红），标注精确张量 Shape 并支持点击放大。
+  </Card>
+  <Card title="跨家族技术演进总结" icon="rocket">
+    包含七篇家族演进总结，以及架构、预训练数据、后训练 RL、AI Infra 与技术路线横向对比五篇综合研究。
+  </Card>
+</CardGrid>
+
+## 当前研究进展
+
+> 基准检索日期：`2026-12-03`。详细任务清单与审校状态请参见仓库内的 [docs/plan.md](https://github.com/xzwsloser/llms/blob/main/docs/plan.md) 与 [docs/progress.md](https://github.com/xzwsloser/llms/blob/main/docs/progress.md)。

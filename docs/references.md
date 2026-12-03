@@ -1,0 +1,49 @@
+# 官方资料索引 (References Index)
+
+> 检索基准日期：`2026-12-03`。本文件持续汇总经过核验的一手技术报告、arXiv 论文、官方 GitHub 仓库与 Hugging Face 模型主页。
+
+## 1. DeepSeek
+- **GitHub**: https://github.com/deepseek-ai
+- **Hugging Face**: https://huggingface.co/deepseek-ai
+- DeepSeek LLM (arXiv:2401.02954): https://arxiv.org/abs/2401.02954
+- DeepSeekMoE (arXiv:2401.06066): https://arxiv.org/abs/2401.06066
+- DeepSeek-V2 (arXiv:2405.04434): https://arxiv.org/abs/2405.04434
+- DeepSeek-V3 (arXiv:2412.19437 / Repo): https://arxiv.org/abs/2412.19437 | https://github.com/deepseek-ai/DeepSeek-V3
+- DeepSeek-R1 (arXiv:2501.12948 / Repo): https://arxiv.org/abs/2501.12948 | https://github.com/deepseek-ai/DeepSeek-R1
+- DeepSeek-V3.2 (Repo & HF): https://huggingface.co/deepseek-ai/DeepSeek-V3.2
+- DeepSeek-V4 Collection & Pro (HF): https://huggingface.co/collections/deepseek-ai/deepseek-v4 | https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
+- DeepSeek-V4.1-Flash (HF): https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+
+## 2. Qwen
+- **Official Blog / Portal**: https://qwenlm.github.io/ | https://qwen.ai/
+- **GitHub**: https://github.com/QwenLM
+- **Hugging Face**: https://huggingface.co/Qwen
+
+## 3. GLM (Zhipu / Z.ai)
+- **GitHub**: https://github.com/THUDM | https://github.com/zai-org
+- **Hugging Face**: https://huggingface.co/zai-org
+- **GLM-5 Technical Report (arXiv:2602.15763)**: https://arxiv.org/abs/2602.15763
+- **GLM-5 Repo**: https://github.com/zai-org/GLM-5
+
+## 4. Kimi (Moonshot AI)
+- **GitHub**: https://github.com/MoonshotAI
+- **Hugging Face**: https://huggingface.co/moonshotai
+- **Kimi k1.5 (arXiv:2501.12599)**: https://arxiv.org/abs/2501.12599
+- **Kimi K2 (arXiv:2507.20534)**: https://arxiv.org/abs/2507.20534
+- **Kimi Linear (arXiv:2510.26692)**: https://arxiv.org/abs/2510.26692
+
+## 5. MiniMax
+- **Official Site**: https://www.minimax.io/
+- **GitHub**: https://github.com/MiniMax-AI
+- **Hugging Face**: https://huggingface.co/MiniMaxAI
+- **MiniMax-01 (arXiv:2501.08313)**: https://arxiv.org/abs/2501.08313
+- **MiniMax-M1 (arXiv:2506.13585)**: https://arxiv.org/abs/2506.13585
+
+## 6. GPT (OpenAI)
+- **Research & News**: https://openai.com/research/ | https://deploymentsafety.openai.com/
+- **Hugging Face (`gpt-oss`)**: https://huggingface.co/openai/gpt-oss-120b | https://huggingface.co/openai/gpt-oss-20b
+
+## 7. Llama (Meta)
+- **Official Site / GitHub**: https://ai.meta.com/ | https://github.com/meta-llama
+- **Hugging Face**: https://huggingface.co/meta-llama
+- **Llama 3 Herd of Models (arXiv:2407.21783)**: https://arxiv.org/abs/2407.21783

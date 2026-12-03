@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+research/tmp/

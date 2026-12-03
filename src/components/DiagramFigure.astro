@@ -1,0 +1,25 @@
+---
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  source?: string;
+}
+
+const { src, alt, caption, source } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const resolvedSrc = src.startsWith('http') || src.startsWith(base + '/')
+  ? src
+  : `${base}${src.startsWith('/') ? src : '/' + src}`;
+---
+
+<figure class="diagram-figure">
+  <img src={resolvedSrc} alt={alt} loading="lazy" />
+  {(caption || source) && (
+    <figcaption>
+      {caption && <span>{caption}</span>}
+      {caption && source && <span> · </span>}
+      {source && <span>资料来源：{source}</span>}
+    </figcaption>
+  )}
+</figure>
