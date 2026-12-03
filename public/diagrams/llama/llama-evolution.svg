@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 620" role="img" aria-labelledby="l-evo-title l-evo-desc">
+  <title id="l-evo-title">Meta Llama 家族四代演进（含 Muse 开源延展）全景图</title>
+  <desc id="l-evo-desc">展示 LLaMA-1 (2023.02)、Llama 2 (2023.07)、Llama 3/3.1/3.3 (2024)、Llama 4 Scout/Maverick/Behemoth (2025.04) 以及 Meta Superintelligence Labs Muse Glimmer-30B (2026.08) 的演进路线。</desc>
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 22px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .sub { font: 400 13px system-ui, -apple-system, sans-serif; fill: #475569; }
+      .hd { font: 700 14px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .bd { font: 400 11.5px system-ui, -apple-system, sans-serif; fill: #1E293B; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, monospace; fill: #334155; }
+      .attn { fill: #DBEAFE; stroke: #2563EB; stroke-width: 2; rx: 10; }
+      .mlp { fill: #DCFCE7; stroke: #16A34A; stroke-width: 2; rx: 10; }
+      .moe { fill: #EDE9FE; stroke: #7C3AED; stroke-width: 2; rx: 10; }
+      .router { fill: #FFEDD5; stroke: #EA580C; stroke-width: 2; rx: 10; }
+      .mem { fill: #CFFAFE; stroke: #0891B2; stroke-width: 2; rx: 10; }
+      .norm { fill: #F1F5F9; stroke: #475569; stroke-width: 2; rx: 10; }
+      .gpu { fill: #FEE2E2; stroke: #DC2626; stroke-width: 2; rx: 10; }
+      .arrow { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#arr); }
+      .dash { stroke: #EA580C; stroke-width: 2; stroke-dasharray: 5,4; fill: none; marker-end: url(#arr-o); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arr-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+    </marker>
+  </defs>
+
+  <rect width="1180" height="620" class="bg"/>
+  <text x="32" y="38" class="title">Meta Llama 家族四代演进路线图 (2023 – 2026)</text>
+  <text x="32" y="60" class="sub">从 Dense 推理最优 Scaling（LLaMA-1/2/3）迈向原生多模态细粒度 MoE（Llama 4）与端侧 Agent 蒸馏分支（Muse Glimmer）</text>
+
+  <!-- Row 1: Dense Foundation -->
+  <rect x="32" y="88" width="255" height="168" class="norm"/>
+  <text x="48" y="114" class="hd">LLaMA-1 (2023.02)</text>
+  <text x="48" y="134" class="mono">7B / 13B / 33B / 65B Dense</text>
+  <text x="48" y="156" class="bd">• 确立现代开源 Dense 标准件：</text>
+  <text x="48" y="174" class="bd">  RMSNorm + SwiGLU + RoPE (θ=10K)</text>
+  <text x="48" y="194" class="bd">• 1.0T–1.4T 公开语料推理最优训练</text>
+  <text x="48" y="214" class="bd">• 上下文 2K · 词表 32K SentencePiece</text>
+  <text x="48" y="236" class="mono">65B KV Cache: 2560 KiB/tok (MHA)</text>
+
+  <line x1="287" y1="172" x2="319" y2="172" class="arrow"/>
+
+  <rect x="321" y="88" width="265" height="168" class="attn"/>
+  <text x="337" y="114" class="hd">Llama 2 (2023.07)</text>
+  <text x="337" y="134" class="mono">7B / 13B / 70B Dense</text>
+  <text x="337" y="156" class="bd">• 34B/70B 率先大规模引入 GQA-8</text>
+  <text x="337" y="174" class="bd">  KV Cache 暴降 8× (2560→320 KiB/t)</text>
+  <text x="337" y="194" class="bd">• 语料扩至 2.0T · 上下文翻倍至 4K</text>
+  <text x="337" y="214" class="bd">• 首推 Chat 对齐: Rejection Sampling</text>
+  <text x="337" y="236" class="mono">  + Ghost Attention (GAtt) + PPO</text>
+
+  <line x1="586" y1="172" x2="618" y2="172" class="arrow"/>
+
+  <rect x="620" y="88" width="528" height="168" class="mlp"/>
+  <text x="636" y="114" class="hd">Llama 3 → 3.1 / 3.2 / 3.3 (2024.04 – 2024.12)</text>
+  <text x="636" y="134" class="mono">8B / 70B / 405B Dense · 3.2 增 1B/3B 与 11B/90B Vision</text>
+  <text x="636" y="156" class="bd">• 预训练暴涨至 15T tokens（405B 消耗 3.8×10²⁵ FLOPs, 16K H100 4D并行）</text>
+  <text x="636" y="176" class="bd">• 全系标配 GQA-8 · Tiktoken 128K 词表（英文压缩 3.17→3.94 char/tok）</text>
+  <text x="636" y="196" class="bd">• 多阶段长上下文退火 8K→128K (RoPE θ=500K + 分段波长缩放)</text>
+  <text x="636" y="216" class="bd">• 后训练全面转向 SFT + Rejection Sampling + DPO（舍弃 PPO）</text>
+  <text x="636" y="236" class="mono">Llama 3.1 405B (126L, H=16384): KV = 504 KiB/tok</text>
+
+  <!-- Arrow Down to Row 2 -->
+  <path d="M 884 256 L 884 282 L 260 282 L 260 306" class="arrow"/>
+  <path d="M 884 282 L 895 282 L 895 306" class="dash"/>
+
+  <!-- Row 2: Llama 4 & Muse -->
+  <rect x="32" y="308" width="555" height="222" class="moe"/>
+  <text x="48" y="334" class="hd">Llama 4 Herd (2025.04)：原生多模态 + 细粒度 MoE + iRoPE 超长上下文</text>
+  <text x="48" y="356" class="mono">Scout (109B / 17B, 16E) · Maverick (400B / 17B, 128E) · Behemoth (288B/~2T 教师未公开发布)</text>
+  <text x="48" y="380" class="bd">• <tspan font-weight="700">Early Fusion</tspan>：34L MetaCLIP ViT + Pixel Shuffle 从 Layer 0 融于统一骨干</text>
+  <text x="48" y="400" class="bd">• <tspan font-weight="700">iRoPE (3:1)</tspan>：每 3 层 Chunk-8192 RoPE + 第 4 层全局 NoPE 温度缩放，支持 10M 上下文</text>
+  <text x="48" y="420" class="bd">• <tspan font-weight="700">MoE 形态</tspan>：Top-1 路由专家 + 1 Shared Expert (I=8192)；Maverick 交替插 Dense</text>
+  <text x="48" y="440" class="bd">• <tspan font-weight="700">Pre/Post-Training</tspan>：Scout 40T / Maverick 22T · MetaP · Behemoth 协同蒸馏</text>
+  <text x="48" y="460" class="bd">  轻量 SFT (仅保留高难度样本) → Online RL → 轻量 DPO</text>
+  <text x="48" y="484" class="mono">词表 202,048 · 原生 FP8 量化 · Scout 量化可单卡 H100 部署 (KV 192 KiB/tok)</text>
+  <text x="48" y="508" class="mono">Behemoth 因大规模 MoE/分块扩展瓶颈与路线重构最终搁置开源</text>
+
+  <line x1="587" y1="419" x2="619" y2="419" class="dash"/>
+
+  <rect x="621" y="308" width="527" height="222" class="mem"/>
+  <text x="637" y="334" class="hd">2026 战略转向：Meta Superintelligence Labs → Muse 家族</text>
+  <text x="637" y="356" class="mono">Muse Spark (闭源 API 推理旗舰) · Muse Glimmer-30B (2026.08 Apache 2.0 端侧开源)</text>
+  <text x="637" y="380" class="bd">• <tspan font-weight="700">路线分化</tspan>：旗舰推理与 Agent 能力转入闭源 Muse Spark / Wonder，</text>
+  <text x="637" y="400" class="bd">  但于 2026-08 推出基于 Apache 2.0 协议蒸馏的 <tspan font-weight="700">Muse Glimmer-30B</tspan> (29.6B)</text>
+  <text x="637" y="420" class="bd">• <tspan font-weight="700">Glimmer-30B 架构 (config.json 核验)</tspan>：52L (39 SWA-2048 + 13 Full NoPE)</text>
+  <text x="637" y="440" class="bd">  Gated Attention + GQA 16:1 (32Q/2KV, d_h=128) → 全局 KV 仅 13 KiB/tok</text>
+  <text x="637" y="460" class="bd">• <tspan font-weight="700">端侧极速生成</tspan>：K-Quant-17GB (24GB 显存) + DFlash 5L 块扩散投机采样 (3.1×)</text>
+  <text x="637" y="484" class="mono">RTX 5090 单卡吞吐 233.4 tok/s · 配 1.8B ViT-G/14 感知编码器</text>
+  <text x="637" y="508" class="mono">闭源 Muse Spark 架构与参数量均严格标注「未公开」</text>
+
+  <!-- Footer -->
+  <rect x="32" y="550" width="1116" height="50" class="norm"/>
+  <text x="48" y="571" class="hd">颜色图例与资料来源（检索日期：2026-12-03）</text>
+  <text x="48" y="589" class="bd">灰=Dense奠基 · 蓝=GQA降KV · 绿=15T规模/4D并行 · 紫=Llama 4 MoE/iRoPE · 青=2026 Muse分支（实线=Llama主线，虚线=MSL组织架构转向）</text>
+</svg>

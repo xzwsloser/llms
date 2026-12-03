@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" role="img" aria-labelledby="l4-title l4-desc">
+  <title id="l4-title">Llama 4 原生多模态、iRoPE 混合注意力与共享+细粒度 MoE 架构图</title>
+  <desc id="l4-desc">展示 Llama 4 Scout (48L, 16E) 与 Maverick (48L, 24 MoE+24 Dense, 128E) 的 Early Fusion 视觉前端、3:1 块状 RoPE + QK-Norm 与 NoPE 温度缩放注意力层，以及 Shared+Top-1 MoE 结构。</desc>
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font: 700 21px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .sub { font: 400 13px system-ui, -apple-system, sans-serif; fill: #475569; }
+      .hd { font: 700 14px system-ui, -apple-system, sans-serif; fill: #0F172A; }
+      .bd { font: 400 11.5px system-ui, -apple-system, sans-serif; fill: #1E293B; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, monospace; fill: #334155; }
+      .attn { fill: #DBEAFE; stroke: #2563EB; stroke-width: 2; rx: 10; }
+      .mlp { fill: #DCFCE7; stroke: #16A34A; stroke-width: 2; rx: 10; }
+      .moe { fill: #EDE9FE; stroke: #7C3AED; stroke-width: 2; rx: 10; }
+      .router { fill: #FFEDD5; stroke: #EA580C; stroke-width: 2; rx: 10; }
+      .mem { fill: #CFFAFE; stroke: #0891B2; stroke-width: 2; rx: 10; }
+      .norm { fill: #F1F5F9; stroke: #475569; stroke-width: 2; rx: 10; }
+      .gpu { fill: #FEE2E2; stroke: #DC2626; stroke-width: 2; rx: 10; }
+      .panel { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1.5; rx: 12; }
+      .arrow { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#arr); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1160" height="660" class="bg"/>
+  <text x="32" y="38" class="title">Llama 4 原生多模态架构：Early Fusion + iRoPE (块状 RoPE / NoPE 温度缩放) + 细粒度 MoE</text>
+  <text x="32" y="60" class="sub">依据 HF transformers configuration_llama4.py / modeling_llama4.py 与 Scout/Maverick 官方 Model Card · 检索日期 2026-12-03</text>
+
+  <!-- Left Panel: Early Fusion Multimodal Frontend -->
+  <rect x="32" y="84" width="320" height="480" class="panel"/>
+  <text x="48" y="112" class="hd">1. Early Fusion 原生多模态输入</text>
+
+  <rect x="48" y="132" width="288" height="90" class="mem"/>
+  <text x="64" y="156" class="hd">文本 Tokenizer (`V = 202,048`)</text>
+  <text x="64" y="176" class="mono">embed_tokens: [B, L_t, 5120]</text>
+  <text x="64" y="196" class="bd">包含 boi (200080) / image (200092) 特殊符</text>
+
+  <rect x="48" y="242" width="288" height="145" class="attn"/>
+  <text x="64" y="266" class="hd">MetaCLIP ViT (34L, H_v=1408)</text>
+  <text x="64" y="286" class="mono">336/448px · Patch=14 · 16 Heads</text>
+  <text x="64" y="306" class="bd">• Pixel Shuffle (ratio=0.5) 降采样 Token 数</text>
+  <text x="64" y="324" class="bd">• Vision Adapter MLP (4096→4096)</text>
+  <text x="64" y="342" class="bd">• MultiModal Projector → 投影至 H=5120</text>
+  <text x="64" y="362" class="mono">图像表征向量: [B, N_img, 5120]</text>
+
+  <rect x="48" y="408" width="288" height="134" class="norm"/>
+  <text x="64" y="432" class="hd">Token 序列交错融合 (Early Fusion)</text>
+  <text x="64" y="452" class="mono">X^(0) ∈ R^[B, L, 5120], L = L_t + N_img</text>
+  <text x="64" y="472" class="bd">图像与文本从 Layer 0 起共享完全相同的</text>
+  <text x="64" y="490" class="bd">Transformer 主干权重与多模态预训练目标</text>
+  <text x="64" y="510" class="mono">Pre-RMSNorm(ε=1e-5) · 无 Attention Bias</text>
+
+  <line x1="192" y1="387" x2="192" y2="408" class="arrow"/>
+  <line x1="336" y1="475" x2="378" y2="475" class="arrow"/>
+
+  <!-- Middle Panel: iRoPE 3:1 Interleaved Attention -->
+  <rect x="378" y="84" width="380" height="480" class="panel"/>
+  <text x="394" y="112" class="hd">2. iRoPE 混合注意力 (4 层一循环 × 12 = 48L)</text>
+
+  <rect x="394" y="132" width="348" height="175" class="attn"/>
+  <text x="410" y="156" class="hd">局部块状 RoPE 层 (每循环 3 层 · idx % 4 != 3)</text>
+  <text x="410" y="176" class="mono">40 Q-Heads / 8 KV-Heads (GQA 5:1, d_h=128)</text>
+  <text x="410" y="198" class="bd">• Chunked Attention：局部块窗 `C = 8,192` tokens</text>
+  <text x="410" y="218" class="bd">• RoPE (θ=500,000) 仅在 8K 局部块内编码相对位置</text>
+  <text x="410" y="238" class="bd">• Scout 开启 Weightless QK-Norm；Maverick 关闭</text>
+  <text x="410" y="258" class="mono">复杂度由 O(L²) 降至 O(L · 8192)，无位置外推衰减</text>
+  <text x="410" y="280" class="mono">单 token 全模型 BF16 KV Cache = 192.00 KiB</text>
+
+  <rect x="394" y="324" width="348" height="175" class="mem"/>
+  <text x="410" y="348" class="hd">全局 NoPE 温度缩放层 (每第 4 层 · idx % 4 == 3)</text>
+  <text x="410" y="368" class="mono">no_rope_layers[l] = 0 · Full Global Attention</text>
+  <text x="410" y="390" class="bd">• 彻底移除 RoPE，跨 10M 上下文执行全局信息聚拢</text>
+  <text x="410" y="410" class="bd">• 推理期 Query 动态温度缩放防超长熵扁平化：</text>
+  <text x="410" y="432" class="mono">s(p) = 1 + 0.1 · ln(1 + floor((p + 1) / 8192))</text>
+  <text x="410" y="454" class="mono">Q_scaled[p] = Q[p] · s(p) (Scout 默认启用)</text>
+  <text x="410" y="476" class="bd">• 支撑 Scout 最高 `10M`、Maverick 最高 `1M` 上下文</text>
+
+  <rect x="394" y="512" width="348" height="36" class="norm"/>
+  <text x="410" y="535" class="mono">GQA 张量形状: Q [B,40,L,128], K/V [B,8,L,128] → O [B,L,5120]</text>
+
+  <line x1="742" y1="310" x2="784" y2="310" class="arrow"/>
+
+  <!-- Right Panel: MoE vs Dense Interleaving -->
+  <rect x="784" y="84" width="344" height="480" class="panel"/>
+  <text x="800" y="112" class="hd">3. 共享专家 + Top-1 路由 MoE 层</text>
+
+  <rect x="800" y="132" width="312" height="82" class="router"/>
+  <text x="816" y="156" class="hd">Top-1 极简路由器 (Sigmoid Gate)</text>
+  <text x="816" y="176" class="mono">Linear(5120 → E) · E=16 (Scout) / 128 (Maverick)</text>
+  <text x="816" y="196" class="bd">每个 Token 仅激活 Top-1 路由专家 + 1 共享专家</text>
+
+  <line x1="956" y1="214" x2="956" y2="236" class="arrow"/>
+
+  <rect x="800" y="238" width="150" height="122" class="moe"/>
+  <text x="812" y="262" class="hd">Routed (Top-1)</text>
+  <text x="812" y="282" class="mono">I_exp = 8192</text>
+  <text x="812" y="302" class="bd">Scout: 16 选 1</text>
+  <text x="812" y="320" class="bd">Maverick: 128 选 1</text>
+  <text x="812" y="340" class="mono">SwiGLU · 无 Bias</text>
+
+  <rect x="962" y="238" width="150" height="122" class="mlp"/>
+  <text x="974" y="262" class="hd">Shared Expert</text>
+  <text x="974" y="282" class="mono">I_exp = 8192</text>
+  <text x="974" y="302" class="bd">常驻激活 (1 个)</text>
+  <text x="974" y="320" class="bd">捕获跨领域通用表征</text>
+  <text x="974" y="340" class="mono">SwiGLU · 无 Bias</text>
+
+  <rect x="800" y="380" width="312" height="162" class="gpu"/>
+  <text x="816" y="404" class="hd">Scout vs Maverick 层间排布与部署口径</text>
+  <text x="816" y="426" class="bd">• <tspan font-weight="700">Scout (17B-16E)</tspan>：全部 48 层均用 MoE</text>
+  <text x="816" y="444" class="mono">  Text Total 107.77B / Active 17.17B (+ViT≈109B)</text>
+  <text x="816" y="466" class="bd">• <tspan font-weight="700">Maverick (17B-128E)</tspan>：MoE 与 Dense (I=16384)</text>
+  <text x="816" y="484" class="bd">  每隔 1 层交替 (24 MoE + 24 Dense)</text>
+  <text x="816" y="502" class="mono">  Text Total 400.71B / Active 17.19B (+ViT≈402B)</text>
+  <text x="816" y="524" class="mono">• 原生 FP8 权重 · Scout 可装入单张 80GB H100</text>
+
+  <!-- Footer -->
+  <rect x="32" y="584" width="1096" height="54" class="norm"/>
+  <text x="48" y="606" class="hd">图注与资料来源</text>
+  <text x="48" y="625" class="bd">蓝=视觉/Chunked注意力 · 青=Tokenizer/NoPE温度缩放 · 橙=Top-1路由器 · 紫=路由MoE · 绿=共享专家 · 红=并行部署口径 · 灰=融合/归一化</text>
+</svg>

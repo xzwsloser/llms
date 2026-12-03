@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 666" role="img" aria-labelledby="title desc">
+  <title id="title">注意力内核与推理引擎优化全景图</title>
+  <desc id="desc">三行分别展示 HBM 到片上存储的注意力分块、请求逻辑页到物理 KV 页的映射，以及 Prefill 与 Decode 之间的状态交接。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#475569"/>
+    </marker>
+    <style>
+      text { fill:#0F172A; font-family:system-ui,"Noto Sans CJK SC",sans-serif }
+      .heading { font-size:29px; font-weight:700 }
+      .section { font-size:18px; font-weight:700 }
+      .label { font-size:17px; font-weight:650; text-anchor:middle }
+      .detail { font-size:14px; text-anchor:middle; fill:#334155 }
+      .source { font-size:13px; fill:#475569 }
+      .panel { fill:#FFFFFF; stroke:#CBD5E1 }
+      .attention { fill:#DBEAFE; stroke:#2563EB }
+      .memory { fill:#CFFAFE; stroke:#0891B2 }
+      .kernel { fill:#FEE2E2; stroke:#DC2626 }
+      .scheduler { fill:#FFEDD5; stroke:#EA580C }
+      .norm { fill:#F1F5F9; stroke:#475569 }
+      .attention,.memory,.kernel,.scheduler,.norm { stroke-width:1.6 }
+      .edge { fill:none; stroke:#475569; stroke-width:1.6; marker-end:url(#arrow) }
+    </style>
+  </defs>
+  <rect width="1100" height="666" fill="#F8FAFC"/>
+  <text x="30" y="44" class="heading">注意力内核与推理引擎优化全景图</text>
+
+  <rect x="28" y="67" width="1044" height="162" rx="12" class="panel"/>
+  <text x="49" y="96" class="section">单头注意力的 HBM–SRAM 分块流</text>
+  <g>
+    <rect x="49" y="118" width="206" height="76" rx="8" class="memory"/>
+    <text x="152" y="146" class="label">HBM / L2</text>
+    <text x="152" y="172" class="detail">Q、K、V 各 [L,d]</text>
+    <rect x="292" y="118" width="220" height="76" rx="8" class="memory"/>
+    <text x="402" y="146" class="label">Shared Memory 分块</text>
+    <text x="402" y="172" class="detail">Q [Bq,d]，K/V [Bk,d]</text>
+    <rect x="549" y="118" width="218" height="76" rx="8" class="attention"/>
+    <text x="658" y="146" class="label">Tensor Core</text>
+    <text x="658" y="172" class="detail">分数 [Bq,Bk]，局部 PV [Bq,d]</text>
+    <rect x="804" y="118" width="246" height="76" rx="8" class="norm"/>
+    <text x="927" y="146" class="label">在线 Softmax 与输出归一化</text>
+    <text x="927" y="172" class="detail">m、ℓ [Bq]，O [Bq,d]</text>
+    <path class="edge" d="M255 156 H292"/>
+    <path class="edge" d="M512 156 H549"/>
+    <path class="edge" d="M767 146 H804"/>
+    <path class="edge" d="M804 174 H767"/>
+    <path class="edge" d="M927 194 V211 H152 V194"/>
+    <rect x="420" y="200" width="260" height="22" fill="#FFFFFF"/>
+    <text x="550" y="216" class="detail">遍历结束后写回 [Bq,d]</text>
+  </g>
+
+  <rect x="28" y="246" width="1044" height="160" rx="12" class="panel"/>
+  <text x="49" y="275" class="section">PagedAttention 的逻辑页与物理页</text>
+  <g>
+    <rect x="49" y="297" width="206" height="76" rx="8" class="scheduler"/>
+    <text x="152" y="325" class="label">请求与 token 位置 t</text>
+    <text x="152" y="351" class="detail">逻辑页 ⌊t/Pb⌋</text>
+    <rect x="292" y="297" width="220" height="76" rx="8" class="memory"/>
+    <text x="402" y="325" class="label">请求块表 [n_pages]</text>
+    <text x="402" y="351" class="detail">逻辑页 0、1、2 → 7、2、9</text>
+    <rect x="549" y="297" width="218" height="76" rx="8" class="memory"/>
+    <text x="658" y="325" class="label">物理页池</text>
+    <text x="658" y="351" class="detail">单页 K、V 各 [Pb,h_kv,d]</text>
+    <rect x="804" y="297" width="246" height="76" rx="8" class="kernel"/>
+    <text x="927" y="325" class="label">分页内核</text>
+    <text x="927" y="351" class="detail">按页 gather K/V tile [Bk,d]</text>
+    <path class="edge" d="M255 335 H292"/>
+    <path class="edge" d="M512 335 H549"/>
+    <path class="edge" d="M767 335 H804"/>
+    <text x="658" y="392" class="detail">共享前缀按引用计数保留；共享尾页写入时复制</text>
+  </g>
+
+  <rect x="28" y="423" width="1044" height="179" rx="12" class="panel"/>
+  <text x="49" y="452" class="section">Prefill / Decode 分离与投机验证</text>
+  <g>
+    <rect x="49" y="476" width="206" height="76" rx="8" class="scheduler"/>
+    <text x="152" y="504" class="label">路由与迭代预算</text>
+    <text x="152" y="530" class="detail">选择实例，复用已缓存前缀</text>
+    <rect x="292" y="476" width="220" height="76" rx="8" class="kernel"/>
+    <text x="402" y="504" class="label">Prefill 资源池</text>
+    <text x="402" y="530" class="detail">输入块 [C]，生成 KV 页</text>
+    <rect x="549" y="476" width="218" height="76" rx="8" class="memory"/>
+    <text x="658" y="504" class="label">RDMA / NVLink 交接</text>
+    <text x="658" y="530" class="detail">每层增量页 [n, Pb, h_kv, d]</text>
+    <rect x="804" y="476" width="246" height="76" rx="8" class="kernel"/>
+    <text x="927" y="504" class="label">Decode 资源池</text>
+    <text x="927" y="530" class="detail">安装页表，验证候选 [γ]</text>
+    <path class="edge" d="M255 514 H292"/>
+    <path class="edge" d="M512 514 H549"/>
+    <path class="edge" d="M767 514 H804"/>
+    <text x="927" y="578" class="detail">提交通过前缀，回收被拒候选页</text>
+  </g>
+  <text x="30" y="630" class="source">图 1　沿存储层级复用注意力块，并在服务层管理物理页与阶段交接。</text>
+  <text x="30" y="652" class="source">资料来源：FA-2 Algorithm 1、FA-3 §3、PagedAttention Figure 5、DistServe Figure 6（2026-12-03）</text>
+</svg>

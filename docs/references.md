@@ -67,4 +67,8 @@
 ## 7. Llama (Meta)
 - **Official Site / GitHub**: https://ai.meta.com/ | https://github.com/meta-llama
 - **Hugging Face**: https://huggingface.co/meta-llama
+- **LLaMA-1 (arXiv:2302.13971)**: https://arxiv.org/abs/2302.13971
+- **Llama 2 (arXiv:2307.09288)**: https://arxiv.org/abs/2307.09288
 - **Llama 3 Herd of Models (arXiv:2407.21783)**: https://arxiv.org/abs/2407.21783
+- **Llama 4 (Scout / Maverick / Behemoth)**: https://ai.meta.com/blog/llama-4-multimodal-intelligence/ | https://arxiv.org/abs/2501.19399
+- **Muse Glimmer-30B (Meta MSL · Apache 2.0) & DFlash**: https://huggingface.co/meta-models/Muse-Glimmer-30B | https://arxiv.org/abs/2602.06036

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 610" role="img" aria-labelledby="title desc">
+  <title id="title">5D 分布式并行与显存切分架构图</title>
+  <desc id="desc">上半部分展示数据并行组内 ZeRO 分片、参数收集和梯度归约。下半部分展示流水线阶段内张量、序列、上下文与专家并行，标明各通信原语和典型张量维度。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L9 4.5L0 9z" fill="#DC2626"/>
+    </marker>
+    <style>
+      text {font-family:system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;fill:#0F172A}
+      .heading {font-size:26px;font-weight:700}
+      .section {font-size:17px;font-weight:700}
+      .label {font-size:16px;font-weight:700}
+      .detail {font-size:14px}
+      .comm {fill:#FEE2E2;stroke:#DC2626}
+      .mem {fill:#CFFAFE;stroke:#0891B2}
+      .attn {fill:#DBEAFE;stroke:#2563EB}
+      .ffn {fill:#DCFCE7;stroke:#16A34A}
+      .moe {fill:#EDE9FE;stroke:#7C3AED}
+      .route {fill:#FFEDD5;stroke:#EA580C}
+      .norm {fill:#F1F5F9;stroke:#475569}
+      .box {stroke-width:1.4}
+      .link {fill:none;stroke:#DC2626;stroke-width:1.6;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1100" height="610" rx="18" fill="#FFFFFF"/>
+  <text class="heading" x="36" y="45">5D 分布式并行与显存切分</text>
+
+  <rect x="32" y="66" width="1036" height="157" rx="14" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text class="section" x="52" y="94">DP 组 · 每个分片组有 n 个 rank</text>
+  <rect class="mem box" x="52" y="112" width="283" height="56" rx="9"/>
+  <text class="label" x="66" y="135">ZeRO-3 常驻状态 [Ψ/n]</text>
+  <text class="detail" x="66" y="155">工作权重、梯度、主权重和两份矩</text>
+  <path class="link" d="M335 140H377"/>
+  <rect class="comm box" x="378" y="112" width="260" height="56" rx="9"/>
+  <text class="label" x="392" y="135">AllGather 工作权重</text>
+  <text class="detail" x="392" y="155">当前单元 [uᵢ/n] → [uᵢ]</text>
+  <path class="link" d="M638 140H680"/>
+  <rect class="comm box" x="681" y="112" width="365" height="56" rx="9"/>
+  <text class="label" x="695" y="135">ReduceScatter 梯度</text>
+  <text class="detail" x="695" y="155">[uᵢ] → [uᵢ/n]，由分片所有者更新</text>
+  <text class="detail" x="52" y="199">纯 DP 对复制梯度做 AllReduce [Ψ]。ZeRO-1/2 更新后收集工作权重。ZeRO-3 在计算前按单元收集。</text>
+
+  <rect x="32" y="241" width="1036" height="312" rx="14" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text class="section" x="52" y="271">PP 阶段内部 · t 路 TP，c 路 CP，e 路 EP</text>
+  <rect class="comm box" x="52" y="291" width="174" height="67" rx="9"/>
+  <text class="label" x="64" y="315">PP P2P 输入</text>
+  <text class="detail" x="64" y="339">[B,L/(ct),H]¹</text>
+  <path class="link" d="M226 325H252"/>
+  <rect class="norm box" x="253" y="291" width="178" height="67" rx="9"/>
+  <text class="label" x="265" y="315">Norm / Dropout</text>
+  <text class="detail" x="265" y="339">[B,L/(ct),H]</text>
+  <path class="link" d="M431 325H457"/>
+  <rect class="comm box" x="458" y="291" width="169" height="67" rx="9"/>
+  <text class="label" x="470" y="315">SP AllGather</text>
+  <text class="detail" x="470" y="339">→ [B,L/c,H]</text>
+  <path class="link" d="M627 325H653"/>
+  <rect class="attn box" x="654" y="291" width="392" height="67" rx="9"/>
+  <text class="label" x="666" y="315">TP Attention · 本地 Q [B,L/c,h/t,dₕ]</text>
+  <text class="detail" x="666" y="339">CP：P2P 传 KV，或 All-to-All 转布局²</text>
+
+  <path class="link" d="M850 358V372H204V391"/>
+  <rect class="comm box" x="52" y="392" width="305" height="57" rx="9"/>
+  <text class="label" x="64" y="416">TP RowLinear + ReduceScatter</text>
+  <text class="detail" x="64" y="436">[B,L/c,H] → [B,L/(ct),H]</text>
+  <path class="link" d="M357 420H389"/>
+  <rect class="norm box" x="390" y="392" width="233" height="57" rx="9"/>
+  <text class="label" x="403" y="416">残差 / Norm</text>
+  <text class="detail" x="403" y="436">[B,L/(ct),H]</text>
+  <path class="link" d="M623 417H650V412H681"/>
+  <path class="link" d="M650 417V481H681"/>
+  <rect class="ffn box" x="682" y="382" width="364" height="58" rx="9"/>
+  <text class="label" x="694" y="406">稠密 FFN · TP 中间量 [B,L/c,F/t]</text>
+  <text class="detail" x="694" y="426">入口 AllGather，出口 ReduceScatter</text>
+  <rect class="route box" x="682" y="456" width="99" height="62" rx="9"/>
+  <text class="label" x="694" y="481">Router</text>
+  <text class="detail" x="694" y="502">[T,k]</text>
+  <path class="link" d="M781 486H805"/>
+  <rect class="moe box" x="806" y="456" width="240" height="62" rx="9"/>
+  <text class="label" x="818" y="481">MoE 专家 · [Tᵣ,H]</text>
+  <text class="detail" x="818" y="502">All-to-All 分派与归还</text>
+  <text class="detail" x="52" y="526">阶段输出经 PP P2P 送往下一阶段。反向沿依赖返回激活梯度。</text>
+
+  <text class="detail" x="36" y="576">¹ 示例中 PP 传输保留 SP/CP 布局。² Ulysses 将局部序列、较多头转换为全序列、较少头。</text>
+  <text class="detail" x="36" y="597">来源　ZeRO §5 · Megatron §2 · Ring Attention §3 · DeepSpeed-Ulysses §2 · DeepSeek-V3 §3.2</text>
+</svg>

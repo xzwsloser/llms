@@ -14,7 +14,7 @@
 | Phase 6 | Kimi 家族全系列 + 线性注意力/优化器专题 | `已完成` | — |
 | Phase 7 | MiniMax 家族全系列 + 预训练数据策略专题 | `已完成` | — |
 | Phase 8 | GPT 家族全系列（含 `gpt-oss` 源码分析）+ RLHF/PPO/DPO 专题 | `已完成` | — |
-| Phase 9 | Llama 家族全系列 + 分布式并行/推理内核专题 | `待开始` | — |
+| Phase 9 | Llama 家族全系列 + 分布式并行/推理内核专题 | `已完成` | — |
 | Phase 10 | 5 篇跨家族综合总结 + 全站自动化审计 + GitHub Pages 部署验证 | `待开始` | — |
 
 ## 模型报告进度明细
@@ -55,10 +55,10 @@
 | GPT | gpt-oss (120B / 20B) | `已完成` | `已完成` | `已完成` | `已完成` | `已完成` | `已完成` |
 | GPT | GPT-5 & GPT-6 | `已完成` | — | `—` | `已完成` | `—` | `已完成` |
 | GPT | 家族演进总结 | — | — | `—` | `已完成` | `—` | `已完成` |
-| Llama | LLaMA 1 & Llama 2 | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` |
-| Llama | Llama 3 ~ 3.3 | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` |
-| Llama | Llama 4 (Scout/Maverick/Behemoth) | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` |
-| Llama | 家族演进总结 | — | — | `待开始` | `待开始` | `待开始` | `待开始` |
+| Llama | LLaMA 1 & Llama 2 | `已完成` | `已完成` | `—` | `已完成` | `—` | `已完成` |
+| Llama | Llama 3 ~ 3.3 | `已完成` | `已完成` | `—` | `已完成` | `—` | `已完成` |
+| Llama | Llama 4 (Scout/Maverick/Behemoth) | `已完成` | `已完成` | `—` | `已完成` | `—` | `已完成` |
+| Llama | 家族演进总结 | — | — | `—` | `已完成` | `—` | `已完成` |
 
 ## 算法专题与综合总结进度
 
@@ -74,8 +74,8 @@
 | 后训练 | RLHF、PPO、DPO 与审议式对齐 | `已完成` |
 | 后训练 | 推理 RL 算法演进 (RLVR / GRPO / Dr. GRPO / DAPO / GSPO / CISPO) | `已完成` |
 | 后训练 | 知识蒸馏、Agentic RL 与自我改进 | `已完成` |
-| AI Infra | 分布式并行与显存优化 (4D/5D 并行 / ZeRO / FSDP / LASP+) | `待开始` |
+| AI Infra | 分布式并行与显存优化 (4D/5D 并行 / ZeRO / FSDP / LASP+) | `已完成` |
 | AI Infra | MoE 通信重叠、Grouped GEMM 与 FP8/FP4 低精度 | `已完成` |
-| AI Infra | 注意力与推理内核 (FlashAttention / PagedAttention / PD 分离 / 投机采样) | `待开始` |
+| AI Infra | 注意力与推理内核 (FlashAttention / PagedAttention / PD 分离 / 投机采样) | `已完成` |
 | AI Infra | 异步强化学习训练框架 (`slime` / verl) | `已完成` |
 | 综合总结 | 5 篇跨家族综合研究文章 | `待开始` |
