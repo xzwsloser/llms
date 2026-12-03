@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" font-family="Inter, Noto Sans SC, system-ui, sans-serif">
+  <rect width="1000" height="540" fill="#FFFFFF" rx="12"/>
+  <text x="500" y="34" text-anchor="middle" font-size="19" font-weight="700" fill="#0F172A">DeepSeek-V3 参数量分布与激活规模对比</text>
+  <text x="500" y="56" text-anchor="middle" font-size="12" fill="#475569">基于 calc_params.py 按模块逻辑去重口径核算（主体 671.03B · 含 MTP 682.64B · 模块激活计数 37.55B / 论文标称 37B）</text>
+
+  <!-- Section 1: Total Params Breakdown (Stacked Bar, exact 900px proportions: 880.6, 15.3, 2.5, 1.6) -->
+  <text x="50" y="94" font-size="14" font-weight="700" fill="#0F172A">1. 主体模型总参数构成 (671,026,419,200 = 100%，不含 11.61B MTP 独立参数)</text>
+  <rect x="50" y="110" width="880.6" height="44" fill="#7C3AED" rx="4"/>
+  <rect x="930.6" y="110" width="15.3" height="44" fill="#2563EB"/>
+  <rect x="945.9" y="110" width="2.5" height="44" fill="#475569"/>
+  <rect x="948.4" y="110" width="1.6" height="44" fill="#16A34A"/>
+  <text x="490" y="137" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">MoE FFN (58层, 256路由+1共享): 656.57 B (97.85%)</text>
+
+  <!-- Breakdown Cards -->
+  <g transform="translate(50, 170)">
+    <rect x="0" y="0" width="170" height="72" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.4"/>
+    <text x="12" y="22" font-size="12" font-weight="700" fill="#4C1D95">MoE FFN (58 层)</text>
+    <text x="12" y="42" font-size="15" font-weight="700" fill="#5B21B6">656.57 B</text>
+    <text x="12" y="60" font-size="11" fill="#6D28D9">占比 97.85% · 激活 23.10 B</text>
+
+    <rect x="182" y="0" width="170" height="72" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+    <text x="194" y="22" font-size="12" font-weight="700" fill="#1E3A8A">MLA Attention (61 层)</text>
+    <text x="194" y="42" font-size="15" font-weight="700" fill="#1D4ED8">11.41 B</text>
+    <text x="194" y="60" font-size="11" fill="#1E40AF">占比 1.70% · 常驻全激活</text>
+
+    <rect x="364" y="0" width="170" height="72" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.4"/>
+    <text x="376" y="22" font-size="12" font-weight="700" fill="#0F172A">Embed + LM Head</text>
+    <text x="376" y="42" font-size="15" font-weight="700" fill="#334155">1.85 B</text>
+    <text x="376" y="60" font-size="11" fill="#475569">0.927B × 2 (Untied, 0.28%)</text>
+
+    <rect x="546" y="0" width="170" height="72" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
+    <text x="558" y="22" font-size="12" font-weight="700" fill="#14532D">Dense FFN (前 3 层)</text>
+    <text x="558" y="42" font-size="15" font-weight="700" fill="#15803D">1.19 B</text>
+    <text x="558" y="60" font-size="11" fill="#166534">占比 0.18% · 常驻全激活</text>
+
+    <rect x="728" y="0" width="172" height="72" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.4"/>
+    <text x="740" y="22" font-size="12" font-weight="700" fill="#155E75">MTP 模块 (1 层独立)</text>
+    <text x="740" y="42" font-size="15" font-weight="700" fill="#0E7490">11.61 B</text>
+    <text x="740" y="60" font-size="11" fill="#164E63">HF 权重含共享头计 14B</text>
+  </g>
+
+  <!-- Section 2: Active Params Breakdown (37.552 B, exact 900px proportions: 553.5, 273.5, 44.5, 28.5) -->
+  <text x="50" y="280" font-size="14" font-weight="700" fill="#0F172A">2. 按模块计数的激活参数构成 (37,552,297,472 = 37.55 B；不含整表 Embedding 查表为 36.63 B)</text>
+  <rect x="50" y="296" width="553.5" height="44" fill="#7C3AED" rx="4"/>
+  <rect x="603.5" y="296" width="273.5" height="44" fill="#2563EB"/>
+  <rect x="877" y="296" width="44.5" height="44" fill="#475569"/>
+  <rect x="921.5" y="296" width="28.5" height="44" fill="#16A34A" rx="4"/>
+  <text x="326" y="323" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">激活 MoE (8路由+1共享): 23.10 B (61.5%)</text>
+  <text x="740" y="323" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">MLA: 11.41 B (30.4%)</text>
+  <text x="50" y="358" font-size="11.5" fill="#475569">■ 灰段：Embed + LM Head 1.85 B (4.94%)   ■ 绿段：Dense FFN 1.19 B (3.17%)   (官方 README_WEIGHTS.md 另标称 36.7B 激活参数)</text>
+
+  <!-- Section 3: Comparison with Peers -->
+  <text x="50" y="394" font-size="14" font-weight="700" fill="#0F172A">3. 激活参数量横向对比（条长编码激活参数量，标签同步标注总参数量）</text>
+  <g transform="translate(50, 410)" font-size="12">
+    <text x="0" y="18" fill="#1E293B" font-weight="600">DeepSeek-V2 (MoE)</text>
+    <rect x="190" y="5" width="21" height="18" fill="#7C3AED" rx="3"/>
+    <text x="218" y="19" fill="#475569">激活 21B / 总计 236B</text>
+
+    <text x="0" y="44" fill="#0F172A" font-weight="700">DeepSeek-V3 (MoE)</text>
+    <rect x="190" y="31" width="37.5" height="18" fill="#2563EB" rx="3"/>
+    <text x="235" y="45" fill="#1E3A8A" font-weight="700">激活 37.55B (论文标称 37B) / 总计 671.03B</text>
+
+    <text x="0" y="70" fill="#1E293B" font-weight="600">Qwen2.5-72B (Dense)</text>
+    <rect x="190" y="57" width="72" height="18" fill="#16A34A" rx="3"/>
+    <text x="270" y="71" fill="#475569">激活 72B / 总计 72B</text>
+
+    <text x="0" y="96" fill="#1E293B" font-weight="600">LLaMA-3.1-405B (Dense)</text>
+    <rect x="190" y="83" width="405" height="18" fill="#475569" rx="3"/>
+    <text x="603" y="97" fill="#475569">激活 405B / 总计 405B (约 10.8× V3 激活规模)</text>
+  </g>
+  <text x="500" y="526" text-anchor="middle" font-size="11" fill="#64748B">图注与资料来源：arXiv:2412.19437、官方 config.json 与 README_WEIGHTS.md（检索日期 2026-12-03）。</text>
+</svg>

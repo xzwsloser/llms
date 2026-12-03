@@ -7,10 +7,12 @@ import rehypeKatex from 'rehype-katex';
 export default defineConfig({
   site: 'https://xzwsloser.github.io',
   base: '/llms',
-  markdown: unified({
-    remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex],
-  }),
+  markdown: {
+    processor: unified({
+      remarkPlugins: [remarkMath],
+      rehypePlugins: [rehypeKatex],
+    }),
+  },
   integrations: [
     starlight({
       title: 'LLMs 技术研究库',

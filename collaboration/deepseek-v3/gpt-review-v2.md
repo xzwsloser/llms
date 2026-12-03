@@ -1,0 +1,9 @@
+**未通过复审。** 路由偏置计数、HF 交叉熵与 MTP 路径区分、LaTeX 渲染三项阻断已关闭。参数脚本复算与正文一致，现有页面含 145 处 KaTeX 输出，五个 SVG 均通过 XML 和站点资源路径检查。此次未重建站点或验证浏览器点击放大。
+
+剩余问题：
+
+- **MTP 权重口径仍缺一项证据。** 正文已区分逻辑去重的 `682.64B` 与 HF 发布标称的 `685B`，但计入的 `7168` 个输出侧 Norm 参数仍无发布权重索引中的实际张量键与形状作为依据。[报告](/home/xzw/projects/llms_arch/src/content/docs/models/deepseek/deepseek-v3.md:210)
+- **MLA 仍有两处维度或符号错误。** 按通常的 RoPE 定义，\(R_t^\top R_j=R_{j-t}\)。图中 `H_p·128=16384` 只在 TP=1 时成立，全头维度应写 `128×128=16384`，TP 本地维度为 `H_p×128`。图中的 `mscale²` 也应注明 YaRN 启用条件。[报告](/home/xzw/projects/llms_arch/src/content/docs/models/deepseek/deepseek-v3.md:85) · [MLA 图](/home/xzw/projects/llms_arch/public/diagrams/deepseek/mla-detail.svg:85)
+- **MoE 和输出路径仍有歧义。** 正文需分别说明训练期节点映射与参考推理的逻辑分组。端到端图需把官方推理的投影前末位截取画清楚，并把参考推理的 `all_reduce` 只标在路由专家输出端。[报告](/home/xzw/projects/llms_arch/src/content/docs/models/deepseek/deepseek-v3.md:146) · [架构图](/home/xzw/projects/llms_arch/public/diagrams/deepseek/deepseek-v3-arch.svg:80)
+- **后训练归因仍需补齐。** 正文和图应明确 `769→1510` 来自 V2.5 短 CoT 基线与领域专家 checkpoint 生成数据的对照。图中 CoT 奖励模型与投票自反馈仍合在同一路径。GRPO 正文还复用了 \(r_i\) 表示奖励和策略概率比，应改用不同符号。[报告](/home/xzw/projects/llms_arch/src/content/docs/models/deepseek/deepseek-v3.md:246) · [后训练图](/home/xzw/projects/llms_arch/public/diagrams/deepseek/deepseek-v3-posttrain.svg:57) · [论文 §5.4.1](https://arxiv.org/html/2412.19437v2#S5.SS4.SSS1)
+- **两处图注口径待修。** 参数图将官方 `36.7B` 归因于“排除整表/局部口径”，应只保留官方标称值及其出处。DualPipe 正文图注仍写“16-way PP 符号对比”，应注明 Table 2 的公式以通用 `PP` 为变量，`16-way PP` 是实际训练配置。[参数图](/home/xzw/projects/llms_arch/public/diagrams/deepseek/deepseek-v3-params.svg:50) · [DualPipe 图注](/home/xzw/projects/llms_arch/src/content/docs/models/deepseek/deepseek-v3.md:278)

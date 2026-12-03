@@ -16,24 +16,13 @@
   - 必要时生成技术概念示意图（GPT Image）；
   - 对 Gemini 编写的报告进行严格技术审查，发现并纠正数学、维度、源码引用与事实错误。
 
-## 2. 7 步协同研究流程（每个重要模型与算法专题必须严格执行）
+## 2. 高效并行协同流程（Gemini + Codex CLI GPT）
 
-1. **原始资料检索与落地**：获取官方技术报告/arXiv 论文、官方 GitHub/HF `config.json` 与核心源码片段，记录于 `research/<family>/<model>/` 与 `docs/references.md`。
-2. **数值与参数核验**：使用 `research/scripts/calc_params.py` 基于官方 `config.json` 独立核验 Embedding、Attention、FFN/MoE、总参数、激活参数与 KV Cache 大小。
-3. **GPT 深度分析（真实调用 Codex CLI）**：
-   ```bash
-   codex exec -C /home/xzw/projects/llms_arch -s workspace-write --search \
-     -o collaboration/<slug>/gpt-analysis.md "<分析任务Prompt>"
-   ```
-   严禁模拟或编造 GPT 输出。
-4. **双方观点交换与事实核验**：对比 Gemini 与 GPT 的公式、Shape 与机制理解，将疑问、分歧及回溯论文/源码的核验结论记录在 `collaboration/<slug>/discussion.md`。
-5. **绘制高精度技术图表**：按统一配色规范制作 SVG 架构图、流程图与数据图表（存于 `public/diagrams/<category>/`），并在必要时辅以 GPT Image / Nano Banana 概念图（存于 `public/images/`）。
-6. **撰写报告与 GPT 技术审查**：按模板完成文档后，调用 Codex CLI 执行审查：
-   ```bash
-   codex exec -C /home/xzw/projects/llms_arch -s read-only \
-     -o collaboration/<slug>/gpt-review.md "<审查任务Prompt>"
-   ```
-7. **修正、构建验证与提交**：修正审查发现的所有问题，运行 `pnpm build`（及校验脚本）确认无误后更新 `docs/progress.md` 并 `git commit && git push`。
+- **质量示范基准**：`collaboration/deepseek-v3/` 保留完整的 7 步分析、讨论与审校闭环作为全库质量标杆。
+- **高效并行分工**（Phase 3 起）：
+  - **Gemini**：拉取官方 `config.json`、arXiv 论文与源码、运行 `research/scripts/calc_params.py` 核算参数、绘制统一配色 SVG 图表、撰写模型家族报告/家族演进总结/部分综合总结，负责全站构建 (`pnpm build`) 与 Git 提交推送。
+  - **GPT (Codex CLI)**：通过 `codex exec -C /home/xzw/projects/llms_arch -s workspace-write -c model_reasoning_effort="low" -o collaboration/<slug>/gpt-log.md "<任务Prompt>"` 并行直接撰写核心算法专题、重数学/重源码模型报告，并在收官阶段执行全站交叉核验。
+- **双端统一排版铁律**：所有独立公式块 `$$` 必须前后空行并独占一行；正文禁止出现未转义美元符号（统一用 `\$` 或 `USD`）；SVG 路径统一使用 `/llms/diagrams/...`。
 
 ## 3. 事实严谨性与反编造红线
 

@@ -7,8 +7,8 @@
 | 阶段 | 内容 | 状态 | 备注 |
 | :--- | :--- | :--- | :--- |
 | Phase 1 | 仓库初始化、治理规范、模板与 Astro+Starlight 网站脚手架 | `已完成` | `pnpm build` 通过，已推送 `main` |
-| Phase 2 | 质量示范模型：DeepSeek-V3（完整 7 步 Gemini+GPT 协作） | `进行中` | 开始拉取 `config.json` 与官方源码 |
-| Phase 3 | DeepSeek 家族全系列 + 核心架构/RL/Infra 专题 | `待开始` | — |
+| Phase 2 | 质量示范模型：DeepSeek-V3（完整 7 步 Gemini+GPT 协作） | `已完成` | 经 GPT 深度分析与审校修订，145 KaTeX / 5 SVGs 全部验证通过 |
+| Phase 3 | DeepSeek 家族全系列 + 核心架构/RL/Infra 专题 | `进行中` | Gemini 与 GPT 并行撰写家族报告与 5 篇核心专题 |
 | Phase 4 | Qwen 家族全系列 + Transformer 基础/蒸馏与 Agentic RL 专题 | `待开始` | — |
 | Phase 5 | GLM 家族全系列 + 异步 RL Infra 专题 | `待开始` | — |
 | Phase 6 | Kimi 家族全系列 + 线性注意力/优化器专题 | `待开始` | — |
@@ -22,7 +22,7 @@
 | 家族 | 报告 | 原始资料/Config | 参数脚本核验 | GPT 分析 (Codex) | 技术图表 (SVG) | GPT 审查 | 报告状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | DeepSeek | DeepSeek-V2 (含 LLM/MoE-16B) | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` |
-| DeepSeek | DeepSeek-V3 *(示范)* | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` |
+| DeepSeek | DeepSeek-V3 *(示范)* | `已完成` | `已完成` | `已完成` | `已完成` | `已完成` | `已完成` |
 | DeepSeek | DeepSeek-R1 | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` |
 | DeepSeek | DeepSeek-V3.2 | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` |
 | DeepSeek | DeepSeek-V4 (Pro & Flash) | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` | `待开始` |

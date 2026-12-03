@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 560" font-family="Inter, Noto Sans SC, system-ui, sans-serif">
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="560" fill="#FFFFFF" rx="12"/>
+  <text x="550" y="34" text-anchor="middle" font-size="19" font-weight="700" fill="#0F172A">DualPipe 双向流水线调度与计算-通信重叠机制</text>
+  <text x="550" y="56" text-anchor="middle" font-size="12.5" fill="#475569">来源：arXiv:2412.19437 §3.2.1–3.2.2 (Fig. 4–5 &amp; Table 2) · 缓解跨节点 EP All-to-All 约 1:1 通信瓶颈</text>
+
+  <!-- Top Part: Schematic Overlapped Pair of F and B Chunks -->
+  <rect x="40" y="76" width="1020" height="224" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="60" y="100" font-size="13.5" font-weight="700" fill="#0F172A">1. 微观重叠示意图：一对 Forward Chunk 与 Backward Chunk 内的计算-通信交错配对 (Fig. 4 原理示意)</text>
+
+  <!-- Compute Stream -->
+  <text x="60" y="142" font-size="12" font-weight="700" fill="#1E293B">计算流 (余下 112 SMs)</text>
+  <rect x="210" y="122" width="155" height="36" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="287" y="145" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E3A8A">Fwd: MLA Attn</text>
+
+  <rect x="373" y="122" width="165" height="36" rx="5" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.4"/>
+  <text x="455" y="145" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14532D">Bwd_Input: MLP (Dx)</text>
+
+  <rect x="546" y="122" width="155" height="36" rx="5" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.4"/>
+  <text x="623" y="145" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4C1D95">Fwd: MoE MLP</text>
+
+  <rect x="709" y="122" width="155" height="36" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="786" y="145" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E3A8A">Bwd_Input: Attn</text>
+
+  <rect x="872" y="122" width="168" height="36" rx="5" fill="#F1F5F9" stroke="#475569" stroke-width="1.4"/>
+  <text x="956" y="145" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0F172A">Bwd_W: Attn + MLP</text>
+
+  <!-- Dependency arrows between compute blocks -->
+  <line x1="365" y1="140" x2="372" y2="140" stroke="#64748B" stroke-width="1.2"/>
+  <line x1="701" y1="140" x2="708" y2="140" stroke="#64748B" stroke-width="1.2"/>
+
+  <!-- Communication Stream (20 SMs) -->
+  <text x="60" y="198" font-size="12" font-weight="700" fill="#991B1B">通信流 (20 SMs / 10 通道)</text>
+  <rect x="210" y="176" width="155" height="36" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="287" y="199" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">Bwd: A2A Combine</text>
+
+  <rect x="373" y="176" width="165" height="36" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="455" y="199" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">Fwd: A2A Dispatch (FP8)</text>
+
+  <rect x="546" y="176" width="155" height="36" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="623" y="199" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">Bwd: A2A Dispatch</text>
+
+  <rect x="709" y="176" width="155" height="36" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="786" y="199" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">Fwd: A2A Combine</text>
+
+  <rect x="872" y="176" width="168" height="36" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="4 2"/>
+  <text x="956" y="199" text-anchor="middle" font-size="11" font-weight="600" fill="#991B1B">PP P2P Send / Recv</text>
+
+  <text x="550" y="238" text-anchor="middle" font-size="11.2" fill="#475569">• 示意说明：纵列展示同阶段计算与异侧通信的并发配对关系（非等比例时间刻度）；实际执行中 Fwd Dispatch 依赖同微批 Fwd Attn，随后触发 Fwd MoE</text>
+  <text x="550" y="258" text-anchor="middle" font-size="11.2" fill="#0F172A" font-weight="600">• ZeroBubble 拆分：将反向拆为 B_input (激活梯度) 与 B_weight (权重梯度)，利用后者延迟容忍度填充空泡并隐藏 All-to-All / PP 通信</text>
+  <text x="550" y="278" text-anchor="middle" font-size="11.2" fill="#475569">• SM 划分：H800 共 132 个 SM，划出 20 个 SM 专责 IB ↔ NVLink 转发与规约，余下 112 个 SM 可用于计算；端到端对称映射使 Embedding 与 Head/MTP 物理共享</text>
+
+  <!-- Bottom Part: Bidirectional Pipeline & Table 2 comparison -->
+  <rect x="40" y="316" width="1020" height="206" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="60" y="340" font-size="13.5" font-weight="700" fill="#0F172A">2. 双向调度与通用公式对比 (实际训练：PP16 × EP64 × ZeRO-1；论文 Fig. 5 示例：8 PP × 20 Micro-batches)</text>
+
+  <g transform="translate(60, 358)">
+    <rect x="0" y="0" width="450" height="142" rx="8" fill="#F8FAFC" stroke="#94A3B8"/>
+    <text x="225" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#1E293B">双向流调度示例 (Fig. 5: 8 PP Ranks, 20 Micro-batches)</text>
+    <text x="16" y="48" font-size="11" fill="#2563EB" font-weight="600">正向流 (Rank 0 → 7)：</text>
+    <rect x="172" y="36" width="60" height="18" rx="3" fill="#DBEAFE" stroke="#2563EB"/><text x="202" y="49" text-anchor="middle" font-size="10">F 填充</text>
+    <rect x="238" y="36" width="96" height="18" rx="3" fill="#EDE9FE" stroke="#7C3AED"/><text x="286" y="49" text-anchor="middle" font-size="10">F&amp;B 重叠稳态</text>
+    <rect x="340" y="36" width="60" height="18" rx="3" fill="#DCFCE7" stroke="#16A34A"/><text x="370" y="49" text-anchor="middle" font-size="10">B 收尾</text>
+
+    <text x="16" y="80" font-size="11" fill="#7C3AED" font-weight="600">反向流 (Rank 7 → 0)：</text>
+    <rect x="172" y="68" width="60" height="18" rx="3" fill="#DBEAFE" stroke="#2563EB"/><text x="202" y="81" text-anchor="middle" font-size="10">F' 对称</text>
+    <rect x="238" y="68" width="96" height="18" rx="3" fill="#EDE9FE" stroke="#7C3AED"/><text x="286" y="81" text-anchor="middle" font-size="10">F&amp;B 对称重叠</text>
+    <rect x="340" y="68" width="60" height="18" rx="3" fill="#DCFCE7" stroke="#16A34A"/><text x="370" y="81" text-anchor="middle" font-size="10">B' 收尾</text>
+
+    <text x="16" y="108" font-size="10.5" fill="#475569">• 仅需 PP 与 micro-batches 均能被 2 整除（不要求整除 PP）</text>
+    <text x="16" y="126" font-size="10.5" fill="#475569">• V3 实际训练采用 PP16 + EP64(8节点) + ZeRO-1，TP=1</text>
+  </g>
+
+  <!-- Table 2 summary -->
+  <g transform="translate(530, 358)" font-size="11.5">
+    <rect x="0" y="0" width="510" height="142" rx="8" fill="#F8FAFC" stroke="#94A3B8"/>
+    <text x="15" y="24" font-weight="700" fill="#0F172A">Table 2 方法</text>
+    <text x="125" y="24" font-weight="700" fill="#0F172A">空泡时间 (p = PP)</text>
+    <text x="345" y="24" font-weight="700" fill="#0F172A">参数副本</text>
+    <text x="425" y="24" font-weight="700" fill="#0F172A">峰值激活</text>
+    <line x1="12" y1="34" x2="498" y2="34" stroke="#CBD5E1"/>
+
+    <text x="15" y="56" fill="#334155">1F1B</text>
+    <text x="125" y="56" fill="#334155" font-family="monospace">(PP - 1)(F + B)</text>
+    <text x="355" y="56" fill="#334155">1×</text>
+    <text x="435" y="56" fill="#334155">PP</text>
+
+    <text x="15" y="84" fill="#334155">ZB1P</text>
+    <text x="125" y="84" fill="#334155" font-family="monospace">(PP - 1)(F + B - 2W)</text>
+    <text x="355" y="84" fill="#334155">1×</text>
+    <text x="435" y="84" fill="#334155">PP</text>
+
+    <rect x="8" y="96" width="494" height="34" rx="5" fill="#DBEAFE"/>
+    <text x="15" y="118" font-weight="700" fill="#1E3A8A">DualPipe</text>
+    <text x="125" y="118" font-weight="700" fill="#1E3A8A" font-family="monospace">(PP/2 - 1)(F&amp;B + B - 3W)</text>
+    <text x="355" y="118" font-weight="700" fill="#1E3A8A">2×</text>
+    <text x="428" y="118" font-weight="700" fill="#1E3A8A">PP + 1</text>
+  </g>
+  <text x="550" y="544" text-anchor="middle" font-size="11" fill="#64748B">图注与资料来源：arXiv:2412.19437v2 §3.2.1–3.2.2（检索日期 2026-12-03）。</text>
+</svg>

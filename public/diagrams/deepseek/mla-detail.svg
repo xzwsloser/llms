@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" font-family="Inter, Noto Sans SC, system-ui, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="700" fill="#FFFFFF" rx="12"/>
+  <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">MLA (Multi-Head Latent Attention) 压缩恢复与推理矩阵吸收流程图</text>
+  <text x="560" y="56" text-anchor="middle" font-size="13" fill="#475569">聚焦 official_model.py (class MLA) 推理加速路径 attn_impl="absorb" 及与 naive / MHA / GQA 缓存对比</text>
+
+  <!-- Input h_t -->
+  <rect x="40" y="300" width="130" height="64" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.6"/>
+  <text x="105" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">输入 h_t</text>
+  <text x="105" y="346" text-anchor="middle" font-size="11" fill="#475569" font-family="monospace">[B, S, 7168]</text>
+
+  <!-- Query Compression Branch (Top) -->
+  <rect x="210" y="90" width="870" height="215" rx="10" fill="#F8FAFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="228" y="114" font-size="13" font-weight="700" fill="#1E40AF">Query 低秩压缩与解耦 RoPE 路径 (d'_c = 1536, n_h = 128)</text>
+
+  <line x1="170" y1="312" x2="230" y2="178" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="232" y="142" width="150" height="60" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="307" y="164" text-anchor="middle" font-size="12" font-weight="600" fill="#1E3A8A">wq_a + q_norm</text>
+  <text x="307" y="182" text-anchor="middle" font-size="10.5" fill="#1E40AF" font-family="monospace">7168 → 1536</text>
+  <text x="307" y="196" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">c^Q_t: [B, S, 1536]</text>
+
+  <line x1="382" y1="172" x2="424" y2="172" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="426" y="138" width="185" height="68" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="518" y="158" text-anchor="middle" font-size="12" font-weight="600" fill="#1E3A8A">wq_b 升维并 Split</text>
+  <text x="518" y="176" text-anchor="middle" font-size="10.5" fill="#1E40AF" font-family="monospace">1536 → 128 × (128+64)</text>
+  <text x="518" y="194" text-anchor="middle" font-size="10.5" fill="#1E40AF" font-family="monospace">q_nope [128,128] | q_pe [128,64]</text>
+
+  <!-- q_pe branch -->
+  <line x1="611" y1="188" x2="660" y2="238" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="662" y="214" width="165" height="50" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="744" y="235" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E3A8A">Apply YaRN RoPE</text>
+  <text x="744" y="253" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">q_pe: [B, S, 128, 64]</text>
+
+  <!-- q_nope matrix absorption -->
+  <line x1="611" y1="156" x2="660" y2="156" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="662" y="126" width="245" height="68" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.8"/>
+  <text x="784" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">矩阵吸收 (Absorb 模式)</text>
+  <text x="784" y="164" text-anchor="middle" font-size="10.5" fill="#1E40AF" font-family="monospace">q_nope' = q_nope @ W_UK</text>
+  <text x="784" y="182" text-anchor="middle" font-size="10.5" fill="#1E40AF" font-family="monospace">[B,S,128,128]×[128,128,512]→[B,S,128,512]</text>
+
+  <rect x="928" y="136" width="135" height="50" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+  <text x="995" y="157" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">数学等价核心</text>
+  <text x="995" y="174" text-anchor="middle" font-size="10" fill="#78350F" font-family="monospace">qᵀ(W_UK·c) = (qᵀW_UK)c</text>
+
+  <!-- KV Compression & Cache (Bottom) -->
+  <rect x="210" y="330" width="870" height="320" rx="10" fill="#F0FDFA" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="228" y="354" font-size="13" font-weight="700" fill="#155E75">Key-Value 联合低秩压缩、KV Cache 缓存与 Output 吸收 (d_c = 512, d^R_h = 64)</text>
+
+  <line x1="170" y1="350" x2="230" y2="430" stroke="#0891B2" stroke-width="1.5" marker-end="url(#arr-cyan)"/>
+  <rect x="232" y="395" width="155" height="68" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+  <text x="309" y="416" text-anchor="middle" font-size="12" font-weight="600" fill="#1E3A8A">wkv_a 投影并 Split</text>
+  <text x="309" y="434" text-anchor="middle" font-size="10.5" fill="#1E40AF" font-family="monospace">7168 → 512 + 64</text>
+  <text x="309" y="451" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">c^KV [512] | k_pe [64]</text>
+
+  <!-- Cached Latents -->
+  <line x1="387" y1="414" x2="435" y2="404" stroke="#0891B2" stroke-width="1.6" marker-end="url(#arr-cyan)"/>
+  <rect x="437" y="376" width="195" height="54" rx="6" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+  <text x="534" y="397" text-anchor="middle" font-size="12" font-weight="700" fill="#155E75">kv_norm → kv_cache</text>
+  <text x="534" y="415" text-anchor="middle" font-size="10.5" fill="#164E63" font-family="monospace">[B, T, 512] (仅存隐向量!)</text>
+
+  <line x1="387" y1="446" x2="435" y2="466" stroke="#0891B2" stroke-width="1.6" marker-end="url(#arr-cyan)"/>
+  <rect x="437" y="444" width="195" height="54" rx="6" fill="#CFFAFE" stroke="#0891B2" stroke-width="2"/>
+  <text x="534" y="465" text-anchor="middle" font-size="12" font-weight="700" fill="#155E75">RoPE(k_pe) → pe_cache</text>
+  <text x="534" y="483" text-anchor="middle" font-size="10.5" fill="#164E63" font-family="monospace">[B, T, 64] (所有头共享!)</text>
+
+  <!-- Attention Score & Value Absorb -->
+  <line x1="632" y1="403" x2="672" y2="403" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="632" y1="471" x2="672" y2="435" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="784" y1="194" x2="784" y2="380" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="744" y1="264" x2="744" y2="380" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="674" y="382" width="215" height="72" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="781" y="402" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E3A8A">双项分数 + 因果 Mask + Softmax</text>
+  <text x="781" y="420" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">q_nope'·c^KV + q_pe·k_pe + mask</text>
+  <text x="781" y="438" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">1/√192·(mscale², 若超长) → FP32 Softmax</text>
+
+  <line x1="889" y1="418" x2="922" y2="418" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="924" y="382" width="138" height="72" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="993" y="402" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E3A8A">隐空间加权聚合</text>
+  <text x="993" y="420" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">A_weights @ kv_cache</text>
+  <text x="993" y="438" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">→ [B,S,H_p,512]</text>
+
+  <!-- Bottom comparison & Output proj -->
+  <line x1="993" y1="454" x2="993" y2="500" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="674" y="502" width="388" height="66" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/>
+  <text x="868" y="523" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">Value 恢复吸收 &amp; 输出投影 (W_UV + wo)</text>
+  <text x="868" y="542" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">x = einsum("bshc,hdc-&gt;bshd", x, W_UV) → wo([B,S,H_p·128]) → [B,S,7168]</text>
+  <text x="868" y="558" text-anchor="middle" font-size="10" fill="#1E40AF">全头 128×128=16384 (TP 本地 H_p×128)；不展开 V 缓存</text>
+
+  <!-- Memory comparison box -->
+  <rect x="232" y="514" width="420" height="124" rx="8" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="248" y="536" font-size="11.5" font-weight="700" fill="#0E7490">逻辑 KV Cache 容量对比 (BF16, B=1, 61层, 128Ki=131072 tok)</text>
+  <text x="248" y="556" font-size="10.8" fill="#1E293B" font-family="monospace">• MLA naive 展开 (128×320): 40,960 元素 (80 KiB/层, 610 GiB)</text>
+  <text x="248" y="575" font-size="10.8" fill="#1E293B" font-family="monospace">• 标准 MHA (128头×128×2):  32,768 元素 (64 KiB/层, 488 GiB)</text>
+  <text x="248" y="594" font-size="10.8" fill="#1E293B" font-family="monospace">• 常见 GQA-8 (8头×128×2):   2,048 元素 (4.0 KiB/层, 30.5 GiB)</text>
+  <text x="248" y="613" font-size="10.8" font-weight="700" fill="#0891B2" font-family="monospace">• MLA absorb (512+64):        576 元素 (1.125 KiB/层, 8.58 GiB)</text>
+  <text x="248" y="630" font-size="10.3" fill="#475569">单份逻辑缓存较 naive 省 98.59% (71.11×)；较标准 MHA 省 98.24%</text>
+
+  <text x="560" y="682" text-anchor="middle" font-size="11.5" fill="#64748B">图注：推理阶段通过结合律将 W_UK 吸收至 q_nope、将 W_UV 延后至 Attention 加权后，消除 KV 膨胀。来源：arXiv:2412.19437 §2.1.1 &amp; official_model.py L439-497。</text>
+</svg>

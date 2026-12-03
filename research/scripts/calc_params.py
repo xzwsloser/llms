@@ -85,7 +85,8 @@ def analyze_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
     dense_ffn_per_layer = swiglu_ffn_params(h, dense_inter) if dense_inter else 0
 
     if n_routed > 0:
-        router_per_layer = h * n_routed
+        has_bias = cfg.get("topk_method") == "noaux_tc"
+        router_per_layer = h * n_routed + (n_routed if has_bias else 0)
         routed_expert_params = swiglu_ffn_params(h, moe_inter)
         shared_expert_params = swiglu_ffn_params(h, moe_inter * n_shared) if n_shared else 0
         moe_total_per_layer = router_per_layer + n_routed * routed_expert_params + shared_expert_params

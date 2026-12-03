@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" font-family="Inter, Noto Sans SC, system-ui, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="760" fill="#FFFFFF" rx="12"/>
+  <!-- Title -->
+  <text x="560" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A">DeepSeek-V3 端到端模型架构图 (671B Total / 37.55B Active + 11.61B MTP)</text>
+  <text x="560" y="58" text-anchor="middle" font-size="13" fill="#475569">基于官方 config.json 与 deepseek-ai/DeepSeek-V3/inference/model.py 核验 · 统一语义配色</text>
+
+  <!-- Legend -->
+  <g transform="translate(40, 74)">
+    <rect x="0" y="0" width="1040" height="36" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <rect x="16" y="10" width="16" height="16" rx="3" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+    <text x="38" y="23" font-size="12" fill="#1E293B">Attention (MLA)</text>
+    <rect x="160" y="10" width="16" height="16" rx="3" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+    <text x="182" y="23" font-size="12" fill="#1E293B">Dense FFN (SwiGLU)</text>
+    <rect x="330" y="10" width="16" height="16" rx="3" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="352" y="23" font-size="12" fill="#1E293B">DeepSeekMoE</text>
+    <rect x="470" y="10" width="16" height="16" rx="3" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+    <text x="492" y="23" font-size="12" fill="#1E293B">Router / Gate</text>
+    <rect x="605" y="10" width="16" height="16" rx="3" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+    <text x="627" y="23" font-size="12" fill="#1E293B">KV Latent / State</text>
+    <rect x="765" y="10" width="16" height="16" rx="3" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+    <text x="787" y="23" font-size="12" fill="#1E293B">RMSNorm / Residual</text>
+    <rect x="930" y="10" width="16" height="16" rx="3" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+    <text x="952" y="23" font-size="12" fill="#1E293B">All-to-All / Comm</text>
+  </g>
+
+  <!-- Left Column: Input -> Embedding -> Layers 0..2 -> Layers 3..60 -> Final Norm -> Head -->
+  <!-- Input -->
+  <rect x="60" y="135" width="220" height="46" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="1.5"/>
+  <text x="170" y="155" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">Input Token IDs</text>
+  <text x="170" y="172" text-anchor="middle" font-size="11" fill="#475569" font-family="monospace">[B, L] (int64, V=129,280)</text>
+
+  <line x1="170" y1="181" x2="170" y2="210" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ParallelEmbedding -->
+  <rect x="50" y="212" width="240" height="54" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="170" y="234" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">ParallelEmbedding</text>
+  <text x="170" y="253" text-anchor="middle" font-size="11" fill="#475569" font-family="monospace">129,280 × 7,168 (0.927B)</text>
+
+  <line x1="170" y1="266" x2="170" y2="296" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="180" y="286" font-size="11" fill="#334155" font-family="monospace">h₀: [B, L, 7168]</text>
+
+  <!-- Dense Layers (0-2) -->
+  <rect x="40" y="298" width="260" height="175" rx="10" fill="#F8FAFC" stroke="#16A34A" stroke-width="2" stroke-dasharray="6 3"/>
+  <text x="52" y="318" font-size="12" font-weight="700" fill="#15803D">Layers 0–2 (3× Dense Transformer)</text>
+  <rect x="60" y="330" width="220" height="30" rx="6" fill="#F1F5F9" stroke="#475569" stroke-width="1.2"/>
+  <text x="170" y="349" text-anchor="middle" font-size="12" fill="#0F172A">RMSNorm (eps=1e-6)</text>
+  <rect x="60" y="368" width="220" height="36" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="170" y="384" text-anchor="middle" font-size="12" font-weight="600" fill="#1E3A8A">MLA (128 heads) + Residual</text>
+  <text x="170" y="399" text-anchor="middle" font-size="10" fill="#1E40AF" font-family="monospace">q_rank=1536, kv_rank=512, rope=64</text>
+  <rect x="60" y="412" width="220" height="48" rx="6" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.5"/>
+  <text x="170" y="432" text-anchor="middle" font-size="12" font-weight="600" fill="#14532D">RMSNorm + Dense SwiGLU MLP</text>
+  <text x="170" y="449" text-anchor="middle" font-size="10" fill="#166534" font-family="monospace">inter_dim = 18,432 (0.396B/层)</text>
+
+  <line x1="170" y1="473" x2="170" y2="504" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="180" y="494" font-size="11" fill="#334155" font-family="monospace">h₃: [B, L, 7168]</text>
+
+  <!-- MoE Layers (3-60) summary box -->
+  <rect x="40" y="506" width="260" height="128" rx="10" fill="#F8FAFC" stroke="#7C3AED" stroke-width="2"/>
+  <text x="52" y="526" font-size="12" font-weight="700" fill="#6D28D9">Layers 3–60 (58× MoE Transformer)</text>
+  <rect x="60" y="536" width="220" height="34" rx="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="170" y="557" text-anchor="middle" font-size="12" font-weight="600" fill="#1E3A8A">RMSNorm + MLA + Residual</text>
+  <rect x="60" y="578" width="220" height="44" rx="6" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="170" y="597" text-anchor="middle" font-size="12" font-weight="600" fill="#4C1D95">RMSNorm + DeepSeekMoE + Res</text>
+  <text x="170" y="613" text-anchor="middle" font-size="10" fill="#5B21B6" font-family="monospace">256 routed (top-8) + 1 shared · inter=2048</text>
+
+  <!-- Arrow to Final Norm & LM Head -->
+  <line x1="170" y1="634" x2="170" y2="660" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="50" y="662" width="240" height="36" rx="6" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="170" y="685" text-anchor="middle" font-size="12" font-weight="600" fill="#0F172A">Final RMSNorm → h₆₁ [B, L, 7168]</text>
+
+  <line x1="290" y1="680" x2="365" y2="680" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="367" y="655" width="235" height="50" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.5"/>
+  <text x="484" y="675" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0F172A">LM Head (Untied Linear)</text>
+  <text x="484" y="690" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace">参考推理: 先取[:, -1]→[B,129280]</text>
+  <text x="484" y="702" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace">HF/训练: 全序列投影→[B,L,129280]</text>
+
+  <!-- Right Top: Detailed DeepSeekMoE Block Zoom -->
+  <rect x="365" y="135" width="715" height="290" rx="10" fill="#FAFAFF" stroke="#7C3AED" stroke-width="1.8"/>
+  <text x="385" y="160" font-size="14" font-weight="700" fill="#5B21B6">DeepSeekMoE 单层内部结构与路由数据流 (Layers 3–60)</text>
+
+  <!-- Input x_t = RMSNorm(u_t) -->
+  <rect x="385" y="178" width="142" height="52" rx="6" fill="#F1F5F9" stroke="#475569" stroke-width="1.3"/>
+  <text x="456" y="198" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0F172A">x_t = RMSNorm(u_t)</text>
+  <text x="456" y="214" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace">[B·L, 7168]</text>
+  <text x="456" y="226" text-anchor="middle" font-size="9.5" fill="#64748B">(残差 u_t 旁路直连)</text>
+
+  <!-- Branch to Gate -->
+  <line x1="527" y1="194" x2="575" y2="194" stroke="#EA580C" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+  <rect x="577" y="172" width="235" height="78" rx="8" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="694" y="191" text-anchor="middle" font-size="12" font-weight="700" fill="#9A3412">Gate + Group-Limited Routing</text>
+  <text x="694" y="208" text-anchor="middle" font-size="10.5" fill="#7C2D12" font-family="monospace">s = sigmoid(x_t · W_g)  [N, 256]</text>
+  <text x="694" y="224" text-anchor="middle" font-size="10.5" fill="#7C2D12" font-family="monospace">choice = s + bias_i (仅用于选组/TopK)</text>
+  <text x="694" y="240" text-anchor="middle" font-size="10.5" fill="#7C2D12" font-family="monospace">8组→Top4组→Top8, norm×2.5</text>
+
+  <!-- Branch to All-to-All Dispatch -->
+  <line x1="812" y1="210" x2="852" y2="210" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="854" y="176" width="205" height="68" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="956" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">分布式 Dispatch</text>
+  <text x="956" y="213" text-anchor="middle" font-size="10" fill="#7F1D1D">训练: FP8 IB→NVLink (20 SM)</text>
+  <text x="956" y="229" text-anchor="middle" font-size="10" fill="#7F1D1D">参考推理: 本地路由 + AllReduce</text>
+
+  <!-- Routed Experts -->
+  <line x1="956" y1="244" x2="956" y2="270" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="577" y="272" width="482" height="66" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="818" y="294" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4C1D95">256 Routed Experts (每个 SwiGLU inter=2048, 每 Token 激活 Top-8)</text>
+  <text x="818" y="313" text-anchor="middle" font-size="11" fill="#5B21B6" font-family="monospace">Σ_{i∈Top8} g_{i,t} · FFN^(r)_i(x_t)  |  8专家激活 0.352B (+Gate共0.354B)</text>
+  <text x="818" y="328" text-anchor="middle" font-size="10" fill="#6D28D9">权重来源：原始 sigmoid 得分归一化后乘 routed_scaling_factor=2.5（不含 bias）</text>
+
+  <!-- Shared Expert -->
+  <line x1="456" y1="230" x2="456" y2="352" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="390" y="354" width="320" height="54" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="550" y="375" text-anchor="middle" font-size="12" font-weight="700" fill="#4C1D95">1 Shared Expert (常驻激活)</text>
+  <text x="550" y="394" text-anchor="middle" font-size="10.5" fill="#5B21B6" font-family="monospace">SwiGLU (7168→2048→7168, 44.04M)</text>
+
+  <!-- Combine + Sum -->
+  <line x1="818" y1="338" x2="818" y2="364" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="750" y="366" width="309" height="42" rx="8" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="904" y="385" text-anchor="middle" font-size="10.8" font-weight="600" fill="#991B1B">Routed输出(A2A Combine / AllReduce) + Shared + u_t</text>
+  <text x="904" y="400" text-anchor="middle" font-size="10" fill="#7F1D1D" font-family="monospace">Output h'_t: [B, L, 7168]</text>
+  <line x1="710" y1="387" x2="748" y2="387" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Right Bottom: MTP Module (k=1) -->
+  <rect x="365" y="448" width="715" height="186" rx="10" fill="#F8FAFC" stroke="#0891B2" stroke-width="1.8"/>
+  <text x="385" y="472" font-size="14" font-weight="700" fill="#0E7490">MTP 模块 (Multi-Token Prediction, 深度 D=1, 保持因果链)</text>
+
+  <rect x="385" y="490" width="175" height="50" rx="6" fill="#F1F5F9" stroke="#475569" stroke-width="1.2"/>
+  <text x="472" y="510" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0F172A">RMSNorm(h⁰_i)</text>
+  <text x="472" y="528" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace">主模型末层隐状态 [B,L-1,7168]</text>
+
+  <rect x="385" y="556" width="175" height="50" rx="6" fill="#F1F5F9" stroke="#475569" stroke-width="1.2"/>
+  <text x="472" y="576" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0F172A">RMSNorm(Emb(t_{i+1}))</text>
+  <text x="472" y="594" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace">物理共享 Embedding [B,L-1,7168]</text>
+
+  <line x1="560" y1="515" x2="600" y2="540" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <line x1="560" y1="581" x2="600" y2="556" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="602" y="516" width="145" height="66" rx="6" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.4"/>
+  <text x="674" y="538" text-anchor="middle" font-size="11.5" font-weight="700" fill="#155E75">Concat + M₁ 投影</text>
+  <text x="674" y="555" text-anchor="middle" font-size="10" fill="#164E63" font-family="monospace">14336 → 7168</text>
+  <text x="674" y="571" text-anchor="middle" font-size="10" fill="#164E63" font-family="monospace">(102.76M 参数)</text>
+
+  <line x1="747" y1="549" x2="778" y2="549" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <rect x="780" y="516" width="145" height="66" rx="6" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.4"/>
+  <text x="852" y="538" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4C1D95">TRM₁ Block</text>
+  <text x="852" y="555" text-anchor="middle" font-size="10" fill="#5B21B6">1× (MLA + MoE)</text>
+  <text x="852" y="571" text-anchor="middle" font-size="10" fill="#5B21B6" font-family="monospace">h¹: [B, L-1, 7168]</text>
+
+  <line x1="925" y1="549" x2="952" y2="549" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow)"/>
+  <rect x="954" y="516" width="110" height="66" rx="6" fill="#F1F5F9" stroke="#475569" stroke-width="1.4"/>
+  <text x="1009" y="538" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">共享 Head</text>
+  <text x="1009" y="556" text-anchor="middle" font-size="10" fill="#475569">预测 t_{i+2}</text>
+  <text x="1009" y="572" text-anchor="middle" font-size="10" fill="#475569">Loss 权重 λ</text>
+
+  <text x="615" y="618" font-size="11" fill="#0E7490">训练期 λ=0.3(前10T)→0.1(后4.8T)；推理期可直接丢弃，或用于投机采样 (第2词元接受率 85%–90%，1.8× TPS)</text>
+  <text x="560" y="742" text-anchor="middle" font-size="11.5" fill="#64748B">图注：DeepSeek-V3 主体 61 层（前 3 Dense + 后 58 MoE）逻辑去重估算 671.03B（含 MTP 1 层共 682.64B；HF 发布权重含独立存储为 685B）。来源：arXiv:2412.19437 &amp; official_model.py。</text>
+</svg>
