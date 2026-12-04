@@ -84,10 +84,12 @@ $$
 设普通 FFN 中间宽度为 `m_0`。去掉 bias，普通 FFN 有 `2dm_0` 参数，SwiGLU 的门、线性上投影和下投影共 `3dm` 参数。令两者相等得到中间宽度取原宽的三分之二。若原宽为 `4d`，对齐目标为 `8d/3`，实际宽度可按张量并行与矩阵对齐要求取整。
 
 $$
-a=W_g x,\quad u=W_u x,\quad
-\operatorname{SiLU}(a)=a\odot\sigma(a),\qquad
-y=W_d(\operatorname{SiLU}(a)\odot u),\qquad
-m=\tfrac23 m_0=\tfrac83d\quad(m_0=4d).
+\begin{aligned}
+a&=W_gx,\qquad u=W_ux,\\
+\operatorname{SiLU}(a)&=a\odot\sigma(a),\\
+y&=W_d\bigl(\operatorname{SiLU}(a)\odot u\bigr),\\
+m&=\tfrac23 m_0=\tfrac83 d\qquad(m_0=4d).
+\end{aligned}
 $$
 
 DeepSeek-V4 报告的 **SwiGLU Clamping** 段及 Flash/Pro 的 `swiglu_limit: 10.0` 对应下式。DeepSeek-V4.1-Flash 报告 §4.2.1 也给出阈值 10。夹紧在激活与乘法之前进行。

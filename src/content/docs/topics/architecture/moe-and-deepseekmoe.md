@@ -33,12 +33,15 @@ description: "推导稀疏专家路由、负载均衡与通信成本，并对照
 有效 token 展平为 `X[T,d]`，令线性路由权重为 `W[d,E]`。Shazeer 2017 的 noisy Top-K 在原始 logits 上加输入相关噪声，再对选中集合归一化：
 
 $$
-z=XW,\quad
-\widehat z_{ti}=z_{ti}+\epsilon_{ti}\operatorname{softplus}((XW_\mathrm{noise})_{ti}),
-\quad
-g_{ti}=\frac{\mathbf1[i\in S_t]e^{\widehat z_{ti}}}
-{\sum_{j\in S_t}e^{\widehat z_{tj}}},\quad
-S_t=\operatorname{TopKIndices}_K(\widehat z_t).
+\begin{aligned}
+z &= XW,\\
+\widehat z_{ti}
+ &= z_{ti}+\epsilon_{ti}\operatorname{softplus}\bigl((XW_{\mathrm{noise}})_{ti}\bigr),\\
+S_t &= \operatorname{TopKIndices}_K(\widehat z_t),\\
+g_{ti}
+ &=\frac{\mathbf{1}[i\in S_t]\exp(\widehat z_{ti})}
+ {\sum_{j\in S_t}\exp(\widehat z_{tj})}.
+\end{aligned}
 $$
 
 噪声为独立标准正态。专家 importance 是各 token 分配给该专家的权重之和，load 是专家接收 token 数的可微概率估计。论文用两者各自跨专家变异系数的平方作惩罚，分别控制贡献与实际工作量。GShard 先全专家 softmax，再对两个候选的权重归一化。Algorithm 1 按组容量执行派发，第 2 路通过抽样决定是否派发，并检查剩余容量，因此候选 Top-2 不保证有两条实际路由。

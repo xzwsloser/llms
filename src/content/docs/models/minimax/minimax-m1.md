@@ -36,23 +36,31 @@ sidebar:
 在推动 `M1` 从基础模型通过 Zero-RL 涌现长思维链时，团队发现标准 `PPO / GRPO`（以及提高上界后的 `DAPO`）在每轮 Rollout 配以 **16 轮 Off-Policy 梯度更新** 时表现大幅受挫。根因解剖显示：
 
 - **“分叉反思 Token”处于极低初始概率区**：诸如 `"However"`、`"Recheck"`、`"Wait"`、`"Aha"` 等负责推翻错误思路、引出回溯验证的关键转折词在基座分布中概率很低；
-- **Trust-Region 裁切误杀全部多步梯度**：只要政策略微抬高这些词的概率，重要性比率 $r_{i,t}(\theta) = \pi_\theta / \pi_{\theta_{\mathrm{old}}}$ 便瞬间越过 $1 + \epsilon$。在 PPO/GRPO 的 $\min(r_{i,t}\hat{A}_{i,t},\,\operatorname{clip}(r_{i,t})\hat{A}_{i,t})$ 形式下，**一旦落入平坦裁剪区，该 Token 对参数 $\theta$ 的反向梯度直接变为精确零**，导致第 1 次更新后第 2–16 步离线更新彻底丢失这些最核心的反思方向。
+- **目标裁剪可能抑制已提高概率的低概率动作**：令 $s_{i,t}=(q,o_{i,<t})$，则 $r_{i,t}(\theta)=\pi_\theta(o_{i,t}\mid s_{i,t})/\pi_{\mathrm{old}}(o_{i,t}\mid s_{i,t})$。在 PPO／GRPO 中，若该 token 的优势为正且比率已超过上界，其裁剪策略项对比率的导数为零。
 
-### 2.2 CISPO：只裁切重要性权重系数，永不掐断梯度流（Eq. 3–5）
+### 2.2 CISPO：裁剪重要性权重（Eq. 3–5）
 
 `MiniMax-M1` 彻底抛弃传统的信赖域目标截断，回归经过重要性修正的 REINFORCE 形式，并 **直接对带 Stop-Gradient 算子 `sg(·)` 的权重因子本身限幅**：
 
 $$
-\mathcal{J}_{\mathrm{CISPO}}(\theta) = \mathbb{E}_{(q,a)\sim\mathcal{D},\,\{o_i\}_{i=1}^G \sim \pi_{\theta_{\mathrm{old}}}(\cdot\mid q)} \left[\frac{1}{\sum_{i=1}^G |o_i|}\sum_{i=1}^G\sum_{t=1}^{|o_i|} \operatorname{sg}\!\big(\hat{r}_{i,t}(\theta)\big)\,\hat{A}_{i,t}\log \pi_\theta\big(o_{i,t}\mid q, o_{i,<t}\big)\right]
+\mathcal{J}_{\mathrm{CISPO}}(\theta)=
+\mathbb{E}_{(q,a),\,o_{1:G}}\!\left[
+  \frac{\sum_{i=1}^{G}\sum_{t=1}^{|o_i|}
+           \operatorname{sg}(\widehat r_{i,t}(\theta))\,
+           \widehat A_{i,t}\,\log\pi_\theta(o_{i,t}\mid q,o_{i,<t})}
+       {\sum_{i=1}^G |o_i|}
+\right].
 $$
 
-其中裁切后权重与组内归一化优势定义为：
+期望对数据集中的 $(q,a)$ 以及从旧策略 $\pi_{\mathrm{old}}(\cdot\mid q)$ 采样的同题回答组 $o_{1:G}$ 计算。组内先按有效回答 token 数归一化，再对题目组取期望。依据 [MiniMax-M1 §3.1，式 (4)](https://arxiv.org/html/2506.13585)（检索日期 2026-12-04）。
+
+令 $R_i$ 为第 $i$ 条回答的奖励。裁剪后权重与组内标准化优势定义为：
 
 $$
-\hat{r}_{i,t}(\theta) = \operatorname{clip}\!\left(r_{i,t}(\theta),\, 1 - \epsilon_{\mathrm{low}}^{IS},\, 1 + \epsilon_{\mathrm{high}}^{IS}\right), \qquad \hat{A}_{i,t} = \frac{R_i - \operatorname{mean}(R_1,\dots,R_G)}{\operatorname{std}(R_1,\dots,R_G)}
+\widehat r_{i,t}(\theta) = \operatorname{clip}\!\left(r_{i,t}(\theta),\, 1 - \epsilon_{\mathrm{low}}^{\mathrm{IS}},\, 1 + \epsilon_{\mathrm{high}}^{\mathrm{IS}}\right), \qquad \widehat A_{i,t} = \frac{R_i - \operatorname{mean}(R_1,\dots,R_G)}{\operatorname{std}(R_1,\dots,R_G)}
 $$
 
-- **本质飞跃**：因为 `sg(·)` 阻止梯度经由 $\hat{r}_{i,t}$ 回传，**每一个 Token（无论 $r_{i,t}$ 是否超出 $[1-\epsilon_{\mathrm{low}}^{IS}, 1+\epsilon_{\mathrm{high}}^{IS}]$）都始终保有来自 $\hat{A}_{i,t}\nabla_\theta \log \pi_\theta$ 的有效方向梯度**，区别仅仅是幅度最高受 $\hat{r}$ 封顶。实际调参中团队将下界 $\epsilon_{\mathrm{low}}^{IS}$ 放宽得极大，仅调优上界 $\epsilon_{\mathrm{high}}^{IS}$。
+- **梯度路径**：$\operatorname{sg}$ 使 $\widehat r_{i,t}$ 作为固定系数参与反传。单 token 的梯度项正比于 $\widehat r_{i,t}\widehat A_{i,t}\nabla_\theta\log\pi_\theta(o_{i,t}\mid s_{i,t})$，比率越界后该项不会因裁剪本身进入平坦区。论文实验保留上界、放宽下界。
 - **可控对比结果（Fig. 2）**：在 `Qwen2.5-32B-Base` 同一 `AIME 2024` 评测上，**`CISPO` 仅用一半训练步数（`2×` 加速）即超越了 `DAPO` 与 `GRPO` 的最高分**。
 
 ---

@@ -162,9 +162,14 @@ $$
 零初态展开后，令 `X,ℬ,𝒞` 以 token 为行：
 
 $$
-y_t=\sum_{j\le t}\left(\prod_{s=j+1}^{t}a_s\right)(c_t^\top b_j)x_j,\qquad
-Y=[M\odot(\mathcal{C}\mathcal{B}^\top)]X,\quad
-M_{tj}=\begin{cases}\prod_{s=j+1}^{t}a_s,&j\le t,\\0,&j>t.\end{cases}
+\begin{aligned}
+y_t&=\sum_{j\le t}\left(\prod_{s=j+1}^{t}a_s\right)(c_t^\top b_j)x_j,\\
+Y&=\bigl[M\odot(\mathcal{C}\mathcal{B}^\top)\bigr]X,\\
+M_{tj}&=\begin{cases}
+\prod_{s=j+1}^{t}a_s,&j\le t,\\
+0,&j>t.
+\end{cases}
+\end{aligned}
 $$
 
 令块入口为 $S_0$，并记 $p_{ij}=\prod_{s=j+1}^{i}a_s$，空积为 $1$。块尾写入、块间更新及输出分别为

@@ -95,10 +95,12 @@ $$
 考虑 Pre-Norm 子层 `x_{l+1}=x_l+α_l F_l(N(x_l))`，标量 `α_l` 控制分支。单层和跨层雅可比为：
 
 $$
-J_l=I+\alpha_l J_{F_l\circ N}(x_l),\qquad
-J_{L:0}=J_{L-1}\cdots J_0,\qquad
-\|J_{L:0}\|_2\le
-\exp\left(\sum_{l=0}^{L-1}|\alpha_l|\|J_{F_l\circ N}(x_l)\|_2\right).
+\begin{aligned}
+J_l &= I+\alpha_l J_{F_l\circ N}(x_l),\\
+J_{L:0} &= J_{L-1}\cdots J_0,\\
+\lVert J_{L:0}\rVert_2
+ &\le \exp\!\left(\sum_{l=0}^{L-1}|\alpha_l|\,\lVert J_{F_l\circ N}(x_l)\rVert_2\right).
+\end{aligned}
 $$
 
 上界来自次乘性和 `1+x≤eˣ`，仅约束放大，不能保证最小奇异值或避免梯度衰减。DeepNorm 的做法是在 Post-Norm 结构中缩放主路后再归一化，并配套按深度调整初始化。它和上面的 Pre-Norm 分支缩放有不同的雅可比。[DeepNet §3](https://arxiv.org/abs/2203.00555)
