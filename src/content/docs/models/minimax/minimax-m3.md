@@ -41,21 +41,37 @@ sidebar:
 ### 2.1 双分支数学计算与分组块选择（§3.1, Eq. 5–8）
 
 1. **轻量 Index 分支（4 Heads × 128d，跨组共享单头 Key）**：
-   对于输入 $\mathbf{X} \in \mathbb{R}^{N\times d}$，先线性映射出 $H_{kv}=4$ 组 Query 与 **仅有 1 头的共享 Key**：
+   对于输入 $\mathbf{X} \in \mathbb{R}^{N\times d}$，先线性映射出 $H_{\mathrm{kv}}=4$ 组 Query 与 **仅有 1 头的共享 Key**：
 
-$$
-\mathbf{Q}^{\mathrm{idx}} = \mathbf{X}\mathbf{W}_q^{\mathrm{idx}} \in \mathbb{R}^{N\times H_{kv}\times d_{\mathrm{idx}}}, \qquad \mathbf{K}^{\mathrm{idx}} = \mathbf{X}\mathbf{W}_k^{\mathrm{idx}} \in \mathbb{R}^{N\times 1\times d_{\mathrm{idx}}}
-$$
+   $$
+   \begin{aligned}
+   \mathbf{Q}^{\mathrm{idx}}
+     &=\operatorname{Reshape}(\mathbf{X}\mathbf{W}_q^{\mathrm{idx}})
+       \in\mathbb{R}^{N\times H_{\mathrm{kv}}\times d_{\mathrm{idx}}},\\
+   \mathbf{K}^{\mathrm{idx}}
+     &=\mathbf{X}\mathbf{W}_k^{\mathrm{idx}}
+       \in\mathbb{R}^{N\times d_{\mathrm{idx}}}.
+   \end{aligned}
+   $$
 
-将序列划为大小 $b=128$ 的块 $\mathcal{B}_1,\dots,\mathcal{B}_B$，以 **逐块 Max-Pooling** 计算第 $i$ 个 Query 对第 $r$ 组第 $b$ 块的重要性分数：
+   将序列划为长度 $B_k=128$ 的块 $\mathcal{B}_1,\dots,\mathcal{B}_B$，由第 $i$ 个 Query 在第 $r$ 组对第 $b$ 块的因果可见位置取最大值。记 $b(i)$ 为当前位置所在块，$\mathcal{B}^{\mathrm{past}}_i=\{1,\dots,b(i)-1\}$，$k_i=\min(k-1,b(i)-1)$：
 
-$$
-M_{i,b}^{\mathrm{idx},(r)} = \max_{j\in\mathcal{B}_b,\, j\le i}\frac{\big(\mathbf{Q}^{\mathrm{idx}}\big)_i^{(r)}\big(\mathbf{K}^{\mathrm{idx}}\big)_j^\top}{\sqrt{d_{\mathrm{idx}}}}, \qquad \mathcal{I}_i^{(r)} = \operatorname{TopK}_{b\in\{1,\dots,B\}}\!\big(M_{i,\cdot}^{\mathrm{idx},(r)},\, k\big) \cup \{\text{local\_block}(i)\}
-$$
+   $$
+   \begin{aligned}
+   M_{i,b}^{\mathrm{idx},(r)}
+     &=\max_{\substack{j\in\mathcal{B}_b\\ j\le i}}
+       \frac{(\mathbf{Q}^{\mathrm{idx}})_i^{(r)}(\mathbf{K}^{\mathrm{idx}})_j^{\top}}
+            {\sqrt{d_{\mathrm{idx}}}},\\
+   \mathcal{I}_i^{(r)}
+     &=\{b(i)\}\cup
+       \operatorname{TopK}_{b\in\mathcal{B}^{\mathrm{past}}_i}
+       \bigl(M_{i,b}^{\mathrm{idx},(r)},k_i\bigr).
+   \end{aligned}
+   $$
 
-`M3` 中设置 $k=16, b=128$（即每个 Query 最多仅关注 $16 \times 128 = 2,048$ 个历史 Token），且第 $r$ 组内全部 $16$ 个 Query 头共享同组选中块集 $\mathcal{I}_i^{(r)}$；
+   按论文 §3.2 的 Local Block 约定，局部块占用一个名额，无可见位置的块不进入候选。M3 中 $k=16$，每个 Query 最多读取 $16\cdot128=2{,}048$ 个可见 token（含当前位置），第 $r$ 组的 16 个 Query 头共享块集合。
 2. **主分支精确注意与 `Gradient Detach + KL Loss`（§3.2）**：
-   主分支仅聚合并计算 $\mathcal{I}_i^{(r)}$ 内的精确 Softmax 注意力（复杂度与序列长度 $N$ 脱钩，固定为 $O(k B_k)$）。训练时，**切断 Index 分支从主分支回传的梯度**，单独对选中的可见 Token 子集用稀疏 KL 散度将 $\mathbf{S}^{\mathrm{idx}}$ 对齐至组平均的主分支注意力分布，辅以 Indexer Warmup 和前 3 层特征差异开关（`M3` 前 3 层 `sparse_disable_index_value=[0,0,0,1,1,...]`）。
+   主分支仅聚合并计算 $\mathcal{I}_i^{(r)}$ 内的精确 Softmax 注意力（复杂度与序列长度 $N$ 脱钩，对每个 Query 的读取量上界为 $\mathcal{O}(k B_k)$）。训练时，**切断 Index 分支从主分支回传的梯度**，单独对选中的可见 Token 子集用稀疏 KL 散度将 索引分布对齐至组平均的主分支注意力分布，辅以 Indexer Warmup 和前 3 层特征差异开关（`M3` 前 3 层 `sparse_disable_index_value=[0,0,0,1,1,...]`）。
 
 ### 2.2 三项硬核 GPU Kernel 共设计（§4）
 

@@ -34,27 +34,27 @@ description: "推导稀疏专家路由、负载均衡与通信成本，并对照
 
 $$
 z=XW,\quad
-\widehat z_{ti}=z_{ti}+\epsilon_{ti}\operatorname{softplus}((XW_{\rm noise})_{ti}),
+\widehat z_{ti}=z_{ti}+\epsilon_{ti}\operatorname{softplus}((XW_\mathrm{noise})_{ti}),
 \quad
 g_{ti}=\frac{\mathbf1[i\in S_t]e^{\widehat z_{ti}}}
 {\sum_{j\in S_t}e^{\widehat z_{tj}}},\quad
-S_t=\operatorname{TopK}(\widehat z_t).
+S_t=\operatorname{TopKIndices}_K(\widehat z_t).
 $$
 
 噪声为独立标准正态。专家 importance 是各 token 分配给该专家的权重之和，load 是专家接收 token 数的可微概率估计。论文用两者各自跨专家变异系数的平方作惩罚，分别控制贡献与实际工作量。GShard 先全专家 softmax，再对两个候选的权重归一化。Algorithm 1 按组容量执行派发，第 2 路通过抽样决定是否派发，并检查剩余容量，因此候选 Top-2 不保证有两条实际路由。
 
-Switch 对全专家概率 `p[t,i]` 取最大值。容量足够时输出为入选专家变换乘以该概率，溢出位置通过残差路径继续流动。设每组平均为 `T/E` 个 token，容量近似为该平均值乘容量因子后取整。Switch §2 的辅助项采用实际 Top-1 选择比例和平均路由概率：
+Switch 对全专家概率 `p[t,i]` 取最大值。容量足够时输出为入选专家变换乘以该概率，溢出位置通过残差路径继续流动。设每组平均为 `T/E` 个 token，容量近似为该平均值乘容量因子后取整。Switch §2 的辅助项采用容量裁剪前的 Top-1 选择比例和平均路由概率：
 
 $$
 f_i=\frac1T\sum_t\mathbf1[\arg\max_j p_{tj}=i],\quad
 P_i=\frac1T\sum_t p_{ti},\quad
-\mathcal L_{\rm bal}=\alpha E\sum_i f_iP_i.
+\mathcal{L}_\mathrm{bal}=\alpha E\sum_i f_iP_i.
 $$
 
-均匀分配时 `f_i=P_i=1/E`，损失为 `α`。固定离散的 `f` 反传时，对 logit 的导数为下面的形式，方向上会降低高负载专家的概率：
+均匀分配时 `f_i=P_i=1/E`，损失为 `α`。固定离散的 `f` 反传时，对 logit 的导数为下面的形式，其符号由专家负载比例与当前 token 的概率加权平均负载之差决定：
 
 $$
-\frac{\partial\mathcal L_{\rm bal}}{\partial z_{ti}}
+\frac{\partial\mathcal{L}_\mathrm{bal}}{\partial z_{ti}}
 =\frac{\alpha E}{T}p_{ti}\left(f_i-\sum_jp_{tj}f_j\right).
 $$
 
@@ -65,9 +65,9 @@ $$
 $$
 \begin{aligned}
 s_{ti}&=\sigma((XW)_{ti}),&
-S_t&=\operatorname{TopK}_{i\in\mathcal A_t}(s_{ti}+b_i),\\
+S_t&=\operatorname{TopKIndices}_K\!\left((s_{ti}+b_i)_{i\in\mathcal{A}_t}\right),\\
 g_{ti}&=\rho\,\frac{\mathbf1[i\in S_t]s_{ti}}{\sum_{j\in S_t}s_{tj}},&
-y_t&=\sum_{i\in S_t}g_{ti}F_i(x_t)+\sum_{j=1}^{E_s}F_j^{\rm shared}(x_t).
+y_t&=\sum_{i\in S_t}g_{ti}F_i(x_t)+\sum_{j=1}^{E_s}F_j^\mathrm{shared}(x_t).
 \end{aligned}
 $$
 
@@ -112,9 +112,9 @@ weights = scale * weights / weights.sum(-1, keepdim=True)
 SwiGLU 每专家有两个 `[d,m]` 输入投影和一个 `[m,d]` 输出投影。省略偏置、激活和逐元素门控。总专家参数量、单 token 专家乘加与路由乘加分别为：
 
 $$
-P_{\rm experts}=3dm(E+E_s),\qquad
-{\rm MAC}_{\rm experts}=3dm(K+E_s),\qquad
-{\rm MAC}_{\rm router}=dE.
+P_\mathrm{experts}=3dm(E+E_s),\qquad
+\mathrm{MAC}_\mathrm{experts}=3dm(K+E_s),\qquad
+\mathrm{MAC}_\mathrm{router}=dE.
 $$
 
 以 V3 的 `d=7168,m=2048,E=256,K=8,E_s=1` 为例，每专家权重约 44.0M，单层专家总量约 11.32B，单 token 激活专家乘加约 396.4M，另有约 1.84M 路由乘加。不含注意力和其他层。训练激活和 dispatch 缓冲与实际分配数相关。理想无丢弃每组全局共有 `TK` 个分配，临时 FFN 中间量量级为 `O(TKm)`。张量并行、重算、固定容量余量和专家复制会改变每卡占用。

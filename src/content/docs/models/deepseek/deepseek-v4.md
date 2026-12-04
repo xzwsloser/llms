@@ -56,20 +56,20 @@ $$
 X_{l+1} = B_l X_l + C_l \mathcal{F}_l(A_l X_l)
 $$
 
-直接学习无约束矩阵 $B_l$ 在深层堆叠后极易出现信号发散与梯度崩溃。mHC 的核心创新是将 $B_l$ 严格投影至 **Birkhoff 多面体（双随机矩阵流形 $\mathcal{M}$）**：
+直接学习无约束矩阵 $B_l$ 在深层堆叠后极易出现信号发散与梯度崩溃。mHC 对 $B_l$ 施加 **Birkhoff 多面体（双随机矩阵集合 $\mathcal{M}$）** 约束，记流数为 $n=n_{\mathrm{hc}}$：
 
 $$
-B_l \in \mathcal{M} \coloneq \left\{ M \in \mathbb{R}^{n \times n} \;\middle|\; M\mathbf{1}_n = \mathbf{1}_n,\;\; \mathbf{1}_n^T M = \mathbf{1}_n^T,\;\; M \ge 0 \right\}
+B_l \in \mathcal{M} \coloneq \left\{ M \in \mathbb{R}^{n \times n} \;\middle|\; M\mathbf{1}_n = \mathbf{1}_n,\;\; \mathbf{1}_n^\top M = \mathbf{1}_n^\top,\;\; M \ge 0 \right\}
 $$
 
-由于任何双随机矩阵均满足谱范数 $\|B_l\|_2 \le 1$ 且集合 $\mathcal{M}$ 对矩阵乘法封闭，理想双随机矩阵的连乘使残差混合主路在二范数下非扩张，部分方向仍可能衰减。有限步投影、输入依赖的门与子层分支也会影响整网雅可比。$A_l = \sigma(\tilde{A}_l)$ 与 $C_l = 2\sigma(\tilde{C}_l)$ 保证非负有界不抵消。实现上对 $\tilde{B}_l$ 取指数得 $M^{(0)} = \exp(\tilde{B}_l)$ 后运行 $t_{\max} = 20$ 步 **Sinkhorn-Knopp** 交替行列归一化收敛至 $B_l$（§2.2 式 2–8）。
+由于任何双随机矩阵均满足谱范数 $\|B_l\|_2 \le 1$ 且集合 $\mathcal{M}$ 对矩阵乘法封闭，理想双随机矩阵的连乘使残差混合主路在二范数下非扩张，部分方向仍可能衰减。有限步投影、输入依赖的门与子层分支也会影响整网雅可比。$A_l = \sigma(\tilde{A}_l)$ 与 $C_l = 2\sigma(\tilde{C}_l)$ 保证非负有界不抵消。实现上对 $\tilde{B}_l$ 取指数得 $M^{(0)} = \exp(\tilde{B}_l)$ 后运行 $t_{\max} = 20$ 步 **Sinkhorn-Knopp** 交替做列、行归一化，得到近似双随机的 $B_l$（§2.2 式 2–8）。
 
 ### 2.2 混合注意力：CSA ⊕ HCA ⊕ SWA（§2.3）
 
 1. **Compressed Sparse Attention (CSA, $m=4$)**：
-   - **重叠序列压缩**：先投影出两组 KV 候选 $C^a, C^b \in \mathbb{R}^{n \times 512}$ 及权重矩阵 $Z^a, Z^b$，加上位置偏置 $B^a, B^b \in \mathbb{R}^{4 \times 512}$，沿 $2m=8$ 个邻近位置作跨段重叠 Softmax 加权求和，将全局序列长度压缩 $4\times$ 为 $C^{\text{Comp}} \in \mathbb{R}^{(n/4) \times 512}$（式 9–12）。
+   - **重叠序列压缩**：先投影出两组 KV 候选 $C^a,C^b\in\mathbb{R}^{T\times512}$（$T$ 为序列长度） 及权重矩阵 $Z^a, Z^b$，加上位置偏置 $B^a,B^b\in\mathbb{R}^{m\times512}$，沿 $2m=8$ 个邻近位置作跨段重叠 Softmax 加权求和，将全局序列长度压缩 $4\times$ 为 $C^{\mathrm{comp}}\in\mathbb{R}^{\lfloor T/m\rfloor\times512}$（式 9–12）。
    - **FP4 Lightning Indexer**：$64$ 头 $\times 128$ 维索引器与主分支共享低秩查询 $\mathbf{c}_t^Q$，在序列上按 $\operatorname{ReLU}$ 评分选出 Top-$k$ 个压缩块（Pro 选 `1024`，Flash 选 `512`）。
-   - **Shared-KV MQA + 相对 RoPE 还原（§2.3.3）**：所有 $n_h$ 个查询头共享同一份 512 维压缩条目（兼具 K 与 V 角色），并在末 64 维施加部分 RoPE。由于 $V$ 携带了被加权的位置旋转，论文巧妙地对 Core Attention 输出 $\mathbf{o}_{t,i}$ 的末 64 维施加**逆向 $\operatorname{RoPE}(-i)$**，从而将绝对位置彻底还原为相对距离关联！
+   - **Shared-KV MQA + 相对 RoPE 还原（§2.3.3）**：所有 $n_h$ 个查询头共享同一份 512 维压缩条目（兼具 K 与 V 角色），并在末 64 维施加部分 RoPE。由于 $V$ 携带了被加权的位置旋转，论文巧妙地对 Core Attention 输出 $\mathbf{o}_{t,i}$（$t$ 是查询位置，$i$ 是头下标） 的末 64 维施加**逆向 $\operatorname{RoPE}(-t)$**，从而使旋转子空间中每个值向量的贡献取决于键与查询的位置差。
    - **Attention Sink 与分组输出投影**：Softmax 分母引入可学习偏置项 $\exp(z'_h)$（式 27）允许头注意力总和小于 1；为消减 $n_h \times 512$（Pro 高达 $65{,}536$ 维）输出投影代价，将 $n_h$ 头切为 $g$ 组（Pro `16` 组、Flash `8` 组），先降维至 $d_g = 1024$ 再汇总至 $d$。
 2. **Heavily Compressed Attention (HCA, $m'=128$)**：不做跨块重叠、不用索引器，直接以非重叠 128:1 压缩成 $\mathbb{R}^{(n/128) \times 512}$ 后执行全局密集 Shared-KV MQA，负责极低成本捕获全局长程摘要。
 3. **并行 SWA 分支 (`n_win = 128`)**：因严格因果性要求，当前 token 不能读取自身尚未凑齐的压缩块，故每一层的 CSA/HCA 均并联一条未压缩的最近 `128` tokens 滑动窗口分支兜底局部精密推理。
@@ -113,9 +113,17 @@ $$
 2. **Interleaved Thinking 升级（§5.1.1 Fig. 7）**：与 V3.2 不同，V4 在工具调用场景下**跨新 User 消息轮次也全程保留历史 `<think>`**（仅普通闲聊在下一轮 User 到来时清除思考），避免百万级长程 Agent 重复推演；另新增 `Quick Instruction` 专用后缀 Token（`<|action|>`, `<|query|>`, `<|domain|>` 等，Table 5），零重算预填充并行输出辅助路由判断。
 3. **Full-Vocabulary On-Policy Distillation（全词表在策略蒸馏，§5.1.2）**：**完全废除 V3.2 末期的混合 RL 阶段**，改由 **10 个以上领域专家教师**通过反向 KL 统一蒸馏单个学生模型：
 
-$$
-\mathcal{L}_{\text{OPD}}(\theta) = \sum_{i=1}^N w_i \cdot \mathbb{D}_{\text{KL}}\!\left(\pi_\theta \parallel \pi_{E_i}\right)
-$$
+   $$
+   \begin{aligned}
+   \mathcal{L}_{\mathrm{OPD}}(\theta)
+    &= \sum_{i=1}^{N} w_i\,D_{\mathrm{KL}}(\pi_\theta\Vert\pi_{E_i}),\\
+   D_{\mathrm{KL}}\bigl(\pi_\theta(\cdot\mid s_t)\Vert\pi_{E_i}(\cdot\mid s_t)\bigr)
+    &= \sum_{v\in\mathcal{V}}\pi_\theta(v\mid s_t)
+    \log\frac{\pi_\theta(v\mid s_t)}{\pi_{E_i}(v\mid s_t)}.
+   \end{aligned}
+   $$
+
+   上式第一行使用报告式 (29) 的教师加权记号。第二行展开每个前缀上的全词表反向 KL，$s_t=(x,y_{<t})$ 来自学生 rollout，$w_i$ 为教师权重，$\mathcal{V}$ 为词表。依据 [DeepSeek-V4 §5.1.2、§5.2.2](https://arxiv.org/html/2606.19348v1)（检索日期 2026-12-04）。
 
    针对已有近似方法用停梯度对数比估计方差过大的痛点，V4 直接在全词表（$V=129{,}280$）上用定制 TileLang 核精确计算反向 KL；为省下存储巨量 logits 的空间，分布式调度系统**仅缓存教师最后一层 hidden state**，训练前向按教师 ID 分批排序（保证显存中同一时刻最多驻留 1 个教师 Prediction Head）在线重构全词表 logits（§5.2.2）。
 

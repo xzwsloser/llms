@@ -43,17 +43,21 @@ sidebar:
 这是 Llama 4 Scout 得以将上下文推至史无前例的 **`10M` Tokens** 且不丢失超长距召回的关键架构创新（核验自 `configuration_llama4.py` L169–191 与 `modeling_llama4.py` L321–371）：
 
 1. **4 层一循环（`no_rope_layer_interval = 4`）**：
-   - **前 3 层（Chunked Attention + RoPE + QK-Norm）**：将长序列切分为无重叠、大小固定为 **`attention_chunk_size = 8,192`** tokens 的局部注意力块，在块内施加 $\theta = 500,000$ 的标准 RoPE。因最远相对距离永久不超过 8K，彻底规避超长序列下的 RoPE 高频角度外推衰减，并将计算复杂度压缩至线性 $O(L \cdot 8192)$；
+   - **前 3 层（Chunked Attention + RoPE + QK-Norm）**：将长序列切分为无重叠、大小固定为 **`attention_chunk_size = 8,192`** tokens 的局部注意力块，在块内施加 $\theta=500{,}000$ 的标准 RoPE。因最远相对距离永久不超过 8K，彻底规避超长序列下的 RoPE 高频角度外推衰减，并将计算复杂度压缩至线性 $\mathcal{O}(TW)$，其中 $T$ 为序列长度、$W=8{,}192$ 为块长；
    - **第 4 层（Full Global Attention + NoPE）**：将 `no_rope_layers[l] = 0`，彻底去掉位置旋转编码，允许任意历史 Token 全局直连聚合跨块长程依赖。
    - **QK-Norm 分化**：`Scout` 在所有 RoPE 层启用无参数权重 RMSNorm（`Llama4TextWeightlessRMSNorm`）归一化 $Q$ 与 $K$（`use_qk_norm = true`）以压制 `10M` 长上下文数值爆表；而 `Maverick`（`1M`）出于吞吐均衡默认将 `use_qk_norm` 设为 `false`。
 2. **推理期 Query 动态温度缩放（Attention Temperature Tuning, `arXiv:2501.19399`）**：
-   - 移除 RoPE 虽能泛化外推，但随上下文 $p$ 暴增至百万级，NoPE 层的 Softmax 分母变大导致注意力权重熵扁平化（稀释关键记忆）。为此 `modeling_llama4.py` L363–370 对所有 NoPE 层 Query 在每个位置 $p$ 施加递增的对数增益：
+   - 移除 RoPE 虽能泛化外推，但随上下文 $p$ 暴增至百万级，NoPE 层的 Softmax 分母变大导致注意力权重熵扁平化（稀释关键记忆）。为此 `modeling_llama4.py` L363–370 在启用温度调节的 NoPE 层中，对从零编号的位置 $p$ 施加递增的对数增益。Scout 的配置为 $a=\texttt{attn\_scale}$、$F=\texttt{floor\_scale}$：
 
 $$
-s(p) = 1.0 + \text{attn\_scale} \cdot \ln\!\left(1 + \left\lfloor \frac{p + 1}{\text{floor\_scale}} \right\rfloor\right) = 1.0 + 0.1 \cdot \ln\!\left(1 + \left\lfloor \frac{p + 1}{8192} \right\rfloor\right), \qquad Q'_p = s(p) \cdot Q_p
+\begin{aligned}
+s(p)&=1+a\ln\!\left(1+\left\lfloor\frac{p+1}{F}\right\rfloor\right),
+ &&a=0.1,\quad F=8{,}192,\\
+\mathbf{q}'_p&=s(p)\,\mathbf{q}_p.
+\end{aligned}
 $$
 
-当 $p \approx 10^7$ 时，$s(p) \approx 1 + 0.1 \times \ln(1221) \approx 1.71$，使模型无需在训练阶段穷举 10M 长度即可实现超远距离锐利聚焦。
+当 $p \approx 10^7$ 时，$s(p)\approx1+0.1\ln(1{,}221)\approx1.71$，使模型无需在训练阶段穷举 10M 长度即可实现超远距离锐利聚焦。
 
 ### 2.3 Top-1 + Shared Expert 细粒度 MoE 与交替稠密层
 
@@ -70,12 +74,12 @@ $$
 
 基于 HF `config.json` 精确核算文本骨干（`H=5120, L=48, n_q=40, n_kv=8, d_h=128, V=202048`）：
 
-1. **Embedding &amp; LM Head**：$2 \times 202048 \times 5120 = 2.069\text{B}$；
-2. **单层 Attention（无 Bias）**：$H(n_q d_h) + 2H(n_{kv} d_h) + (n_q d_h)H = 5120\times 5120 \times 2 + 2\times 5120 \times 1024 = 62.91\text{M}$；
+1. **Embedding &amp; LM Head**：$2VH\approx2.069\times10^9$；
+2. **单层 Attention（无 Bias）**：$2H(n_q+n_{\mathrm{kv}})d_h\approx62.91\times10^6$；
 3. **FFN / MoE 层参数量**：
-   - `1` 个 `I=8192` SwiGLU 专家：$3 \times 5120 \times 8192 = 125.83\text{M}$；
-   - **Scout 单 MoE 层（16+1 专家 + 路由器）**：$17 \times 125.83\text{M} + 0.08\text{M} = 2.139\text{B}$（激活部分 `2 × 125.83M = 251.66M`）；
-   - **Maverick 单 MoE 层（128+1 专家）**：$129 \times 125.83\text{M} + 0.66\text{M} = 16.233\text{B}$（激活 `251.66M`）；**单 Dense 层（`I=16384`）**：$251.66\text{M}$。
+   - `1` 个 `I=8192` SwiGLU 专家：$3HI\approx125.83\times10^6$；
+   - **Scout 单 MoE 层（16+1 专家 + 路由器）**：$17\cdot3HI+16H\approx2.139\times10^9$（激活部分 `2 × 125.83M = 251.66M`）；
+   - **Maverick 单 MoE 层（128+1 专家）**：$129\cdot3HI+128H\approx16.233\times10^9$（激活 `251.66M`）；**单 Dense 层（`I=16384`）**：$3H I_{\mathrm{dense}}\approx251.66\times10^6$。
 4. **整模总量与 KV Cache 校验**：
    - **Scout 文本骨干**：总计 **`107.770B`**，激活 **`17.173B`**（加上 MetaCLIP 视觉塔与投影层约官方标称 `109B`）；
    - **Maverick 文本骨干**：总计 **`400.712B`**（`24×16.233B + 24×0.252B + ...`），激活 **`17.185B`**（含视觉塔约 `402B`）；
@@ -102,7 +106,7 @@ $$
 
 - **闭源推理线**：`Muse Spark` / `Muse Wonder` 等承担前沿长程智能体、推理力度可控与安全虚拟机工具执行任务（架构与参数规模 **`未公开`**）；
 - **开源端侧回馈 — `Muse Glimmer-30B`（`2026-08` · Apache 2.0）**：面向 24GB 显存端侧设备从 `Muse Spark` 蒸馏而来的 `29.6B` 模型（`27.854B` 带 **Gated Attention** 文本基座 + `~1.8B` `50L ViT-G/14`），核心配置经 `research/llama/muse-glimmer-30b/config.json` 核验如下：
-  - **极简 GQA 16:1 + 3:1 SWA-2048/Full NoPE**：`52` 层按 `[Local, Local, Local, Global]` 周期排布（`39` 层 `sliding_window=2048` + RoPE $\theta=500\text{K}$；`13` 层全局 `Full NoPE`），GQA 采用 `32Q / 2KV`（`d_h=128`），使全局长序列 KV 增长压低至仅 **`13.00 KiB/token`**（SWA 部分封顶仅 `78.00 MiB`）！
+  - **极简 GQA 16:1 + 3:1 SWA-2048/Full NoPE**：`52` 层按 `[Local, Local, Local, Global]` 周期排布（`39` 层 `sliding_window=2048` + RoPE $\theta=500{,}000$；`13` 层全局 `Full NoPE`），GQA 采用 `32Q / 2KV`（`d_h=128`），使全局长序列 KV 增长压低至仅 **`13.00 KiB/token`**（SWA 部分封顶仅 `78.00 MiB`）！
   - **DFlash 块扩散投机加速（`arXiv:2602.06036`）**：原生附带 `5` 层块扩散草稿网络（单步一次生成 `16` 个 Token 块由主模型并行核验），配合 4-bit `K-Quant-17GB` 量化，在单张 **RTX 5090** 上实测从 `74.9 tok/s` 暴涨 `3.1×` 至 **`233.4 tok/s`**（Mac M5 Max 达 `50.2 tok/s`）。
 
 ---

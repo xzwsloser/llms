@@ -34,13 +34,15 @@ MQA/GQA 压缩头维，MLA 改良每位置的表示方式，三者均保留全�
 
 ### MHA、MQA 与 GQA
 
-设批大小为 `B`，隐藏宽度为 `d`，查询和缓存长度分别为 `T,L`，查询头数为 `H`，KV 头数为 `G`，且 `G 整除 H`。行向量约定下，输入投影分别产生 `[B,T,H,d_k]`、`[B,L,G,d_k]` 和 `[B,L,G,d_v]`。将 `g(h)` 定义为同组头对应的 KV 下标。分数与输出为
+设批大小为 `B`，隐藏宽度为 `d`，查询和缓存长度分别为 `T,L`，查询头数为 `H`，KV 头数为 `G`，且 `G 整除 H`。每个头的 Q、K、V 向量视为列向量，投影分别产生 `[B,T,H,d_k]`、`[B,L,G,d_k]` 和 `[B,L,G,d_v]`。查询头和 KV 头均从零编号，$g(h)$ 表示查询头 $h$ 对应的 KV 头。$M_{bts}$ 是从查询位置 $t$ 到键位置 $s$ 的加性掩码。分数与输出为
 
 $$
-g(h)=\left\lfloor\frac{h}{H/G}\right\rfloor,\quad
-a_{bhts}=\operatorname{softmax}_{s}\left(
-\frac{q_{bth}^{\mathsf T}k_{bsg(h)}}{\sqrt{d_k}}+M_{bts}\right),\quad
-o_{bth}=\sum_s a_{bhts}v_{bsg(h)}.
+\begin{aligned}
+g(h)&=\left\lfloor\frac{h}{H/G}\right\rfloor,\\
+z_{bhts}&=\frac{q_{bth}^\top k_{bs,g(h)}}{\sqrt{d_k}}+M_{bts},\\
+a_{bhts}&=\frac{\exp(z_{bhts})}{\sum_{u=1}^{L}\exp(z_{bhtu})},\\
+o_{bth}&=\sum_{s=1}^{L}a_{bhts}v_{bs,g(h)}.
+\end{aligned}
 $$
 
 掩码将未来位置和跨样本位置设为负无穷。点积由 `d_k` 项组成，假设分量独立且单位方差，点积方差为 `d_k`，缩放控制 softmax 输入尺度。各头输出拼接成 `[B,T,H*d_v]`，再映射到 `[B,T,d]`。MHA、MQA 分别是 `G=H` 和 `G=1` 的边界。GQA 原论文还给出从 MHA 检查点转换的方案，将组内 K/V 权重取均值后继续训练。[Vaswani 等 §3.2](https://arxiv.org/abs/1706.03762)，[Shazeer §2–3](https://arxiv.org/abs/1911.02150)，[Ainslie 等 §2](https://arxiv.org/abs/2305.13245)
@@ -51,9 +53,9 @@ $$
 
 $$
 \begin{aligned}
-q_{th}^{C\mathsf T}U_h^K c_s + q_{th}^{R\mathsf T} k_s^R
-  &= ((U_h^K)^{\mathsf T}q_{th}^C)^{\mathsf T}c_s
-     + q_{th}^{R\mathsf T}k_s^R,\\
+(q_{th}^C)^{\top}U_h^K c_s + (q_{th}^R)^\top k_s^R
+  &= ((U_h^K)^{\top}q_{th}^C)^{\top}c_s
+     + (q_{th}^R)^{\top}k_s^R,\\
 \sum_s a_{hts}U_h^Vc_s &= U_h^V\left(\sum_s a_{hts}c_s\right).
 \end{aligned}
 $$
@@ -62,18 +64,19 @@ $$
 
 ### DSA 的可学习索引
 
-令索引头数为 `H_I`，索引头宽为 `d_I`。查询、共享索引键、头权重的形状分别为 `[B,T,H_I,d_I]`、`[B,L,d_I]`、`[B,T,H_I]`。主注意力根据选中键的真实分数重新归一化：
+令索引头数为 `H_I`，索引头宽为 `d_I`。查询、共享索引键、头权重的形状分别为 `[B,T,H_I,d_I]`、`[B,L,d_I]`、`[B,T,H_I]`。对单条样本省略批下标。设 $k_t$ 为 2,048 与可见位置数的较小值，主注意力根据选中键的缩放打分 $z_{hts}$ 重新归一化：
 
 $$
 \begin{aligned}
-I_{ts}&=\sum_{j=1}^{H_I}w_{tj}^{I}\operatorname{ReLU}
- ((q_{tj}^{I})^{\mathsf T}k_s^{I}),\\
-S_t&=\operatorname{TopK}_{s\le t}(I_{ts}),\qquad
-a_{hts}=\frac{\exp z_{hts}}{\sum_{u\in S_t}\exp z_{htu}}\quad(s\in S_t).
+I_{ts}&=\sum_{j=1}^{H_I}w_{tj}^{I}
+  \operatorname{ReLU}\!\left((q_{tj}^{I})^\top k_s^I\right),\\
+S_t&=\operatorname{TopKIndices}_{k_t}\!\left((I_{ts})_{s\le t}\right),\\
+a_{hts}&=\frac{\exp(z_{hts})}{\sum_{u\in S_t}\exp(z_{htu})}
+  \quad(s\in S_t).
 \end{aligned}
 $$
 
-V3.2 §2.1–2.2 先冻结主模型、用稠密主注意力的跨头汇总分布作为索引监督，再切到稀疏训练，KL 在选中集合内归一化，索引器输入从主计算图分离。稀疏训练每查询选 2,048 个 KV。离散索引决定候选范围，主注意力依旧用自身的分数决定权重。[DeepSeek-V3.2 §2](https://arxiv.org/abs/2512.02556)
+V3.2 §2.1–2.2 先冻结主模型、用稠密主注意力的跨头汇总分布作为索引监督，再切到稀疏训练，KL 在选中集合内归一化，索引器输入从主计算图分离。稀疏训练按查询选择最多 2,048 个因果可见的 KV。离散索引决定候选范围，主注意力依旧用自身的分数决定权重。[DeepSeek-V3.2 §2](https://arxiv.org/abs/2512.02556)
 
 ### CSA、HCA 与 CSA2 的序列压缩
 
@@ -82,20 +85,20 @@ V3.2 §2.1–2.2 先冻结主模型、用稠密主注意力的跨头汇总分布
 $$
 \widehat C_{i,a}=\sum_{s\in J_i}
  \frac{\exp(Z_{i,s,a}+P_{i,s,a})}{\sum_{u\in J_i}\exp(Z_{i,u,a}+P_{i,u,a})}C_{i,s,a},
- \qquad \widehat C\in\mathbb R^{\lfloor L/m\rfloor\times c}.
+ \qquad \widehat C\in\mathbb{R}^{\lfloor L/m\rfloor\times c}.
 $$
 
-V4 CSA 对当前 `m` 个位置和上一组位置使用两套投影，上一组缺失时掩掉该支。窗口跨度最多 `2m`，步长仍为 `m`。索引键另走压缩路径，Top-K 压缩条目与最近 `W` 个未压缩局部条目一起参与 softmax。V4 HCA 使用 `m'=128` 的非重叠分组，扫描全部可见压缩条目。查询仅访问严格早于自身所在块的压缩条目。对从零编号的位置 `t`，压缩条目 `i` 满足 `i < floor(t/m)`。同块历史由滑窗提供。两者均用同一压缩条目充当 K/V，并在主注意力后分组投影。输出组数 `g`、中间宽度 `d_g` 时，输出投影权重数是 `Hc,d_g+g d_g d`，直接投影则为 `Hc,d`。报告 §2.3.3 在主核前对查询头和共享 KV 头做 RMSNorm，旋转最后 64 维。由于值也带有位置旋转，输出头的最后 64 维再按查询位置的相反数旋转，使该部分的贡献与相对位置有关。
+V4 CSA 对当前 `m` 个位置和上一组位置使用两套投影，上一组缺失时掩掉该支。窗口跨度最多 `2m`，步长仍为 `m`。索引键另走压缩路径，Top-K 压缩条目与最近 `W` 个未压缩局部条目一起参与 softmax。V4 HCA 使用 `m'=128` 的非重叠分组，扫描全部可见压缩条目。查询仅访问严格早于自身所在块的压缩条目。对从零编号的位置 `t`，压缩条目 `i` 满足 `i < floor(t/m)`。同块历史由滑窗提供。两者均用同一压缩条目充当 K/V，并在主注意力后分组投影。输出组数为 $g$、每组中间宽度为 $d_g$，忽略偏置时，两级投影的权重数为 $Hc\,d_g+gd_gd$，直接投影为 $Hc\,d$。报告 §2.3.3 在主核前对查询头和共享 KV 头做 RMSNorm，旋转最后 64 维。由于值也带有位置旋转，输出头的最后 64 维再按查询位置的相反数旋转，使该部分的贡献与相对位置有关。
 
-对于已经完成位置掩码、暂不计输出映射的主核，V4 的每个查询头对同一个压缩 KV 向量计算点积，并用该向量作值。设可见压缩条目与局部窗口的合并列表为 S，注意力 sink 的 logit 为 βₕ，它进入分母并对应零值：
+对于已经完成位置掩码、暂不计输出映射的主核，V4 的每个查询头对同一个压缩 KV 向量计算点积，并用该向量作值。设查询位置 $t$ 的可见条目为 $S_t$，注意力 sink 的 logit 为 $\beta_h$，它进入分母并对应零值：
 
 $$
-o_{th}=\frac{\sum_{s\in S}\exp(z_{ths})\,C_s}
-{\exp(\beta_h)+\sum_{s\in S}\exp(z_{ths})},\qquad
-z_{ths}=\frac{q_{th}^{\mathsf T}C_s}{\sqrt{c}}.
+o_{th}=\frac{\sum_{s\in S_t}\exp(z_{ths})\,C_s}
+{\exp(\beta_h)+\sum_{s\in S_t}\exp(z_{ths})},\qquad
+z_{ths}=\frac{q_{th}^{\top}C_s}{\sqrt{c}}.
 $$
 
-V4.1-Flash 的 CSA2 去掉压缩组重叠与压缩 logits 的位置嵌入，从主 KV 投影出 indexer K。Full 层生成主 KV、索引键及 Top-K，Reindex 层共享两套键并重算 Top-K，Reuse 层还复用最近一次 Top-K。三种模式均保留层自己的查询与局部 KV。Decoder 首个 Full 层以块内索引最大值评估候选块，后续 Reindex 层只在候选池内评分。（V4 §2.3，V4.1-Flash §2.3）
+V4.1-Flash 的 CSA2 去掉压缩组重叠与压缩 logits 的位置嵌入，从主 KV 投影出 indexer K。Full 层生成主 KV、索引键及 Top-K，Reindex 层共享两套键并重算 Top-K，Reuse 层还复用最近一次 Top-K。三种模式均保留层自己的查询与局部 KV。Decoder 首个 Full 层以块内索引最大值评估候选块，后续 Reindex 层只在候选池内评分。（V4 §2.3，V4.1-Flash §2.3，检索日期 2026-12-04）
 
 ## 5. 算法流程（含 SVG 流程图）
 

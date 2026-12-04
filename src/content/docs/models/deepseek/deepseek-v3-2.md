@@ -94,17 +94,17 @@ DeepSeek-V3.2（与实验版 V3.2-Exp 架构完全相同）仅在原 DeepSeek-V3
    - 目标对齐：先将当前 Query 在所有注意力头上的注意力权重相加并沿序列维度 $L_1$ 归一化得到稠密目标分布 $p_{t,:} \in \mathbb{R}^t$，最小化 KL 散度（式 3）：
 
      $$
-     \mathcal{L}^I = \sum_t \mathbb{D}_{\text{KL}}\!\left( p_{t,:} \;\middle\|\; \operatorname{Softmax}(I_{t,:}) \right)
+     \mathcal{L}^I = \sum_t D_{\mathrm{KL}}\!\left( p_{t,:} \;\middle\|\; \operatorname{softmax}(I_{t,:}) \right)
      $$
 
    - 超参：学习率 `1e-3`，训练 `1,000` 步 × `16` 条 `128K` 序列 = **`2.1B` tokens**。
 
 2. **阶段二：Sparse Training Stage（943.7B Tokens）**：
-   - 启用 `Top-2048` 稀疏掩码，解冻全部参数。
+   - 启用 `Top-2048` 稀疏掩码，解冻主干参数；主注意力的监督分布只在选中集合内归一化。
    - **计算图梯度解耦（Detach）**：关键工程与优化技巧——索引器输入从主干计算图中 `detach`，索引器仅受 $\mathcal{L}^I$（式 4，仅在选中的 $\mathcal{S}_t$ 集合上计算 KL）驱动，而主模型仅受标准语言建模损失驱动：
 
      $$
-     \mathcal{L}^I = \sum_t \mathbb{D}_{\text{KL}}\!\left( p_{t,\mathcal{S}_t} \;\middle\|\; \operatorname{Softmax}(I_{t,\mathcal{S}_t}) \right)
+     \mathcal{L}^I = \sum_t D_{\mathrm{KL}}\!\left( p_{t,\mathcal{S}_t} \;\middle\|\; \operatorname{softmax}(I_{t,\mathcal{S}_t}) \right)
      $$
 
    - 超参：学习率 `7.3e-6`，每步 `480` 条 `128K` 序列 × `15,000` 步 = **`943.7B` tokens**。
@@ -117,7 +117,7 @@ DeepSeek-V3.2 沿用专家蒸馏 + **单一混合 RL 阶段**（避免多阶段�
 
 ### 5.1 Scaling GRPO 四大稳定核心机制（§3.1）
 
-1. **Unbiased KL Estimate（无偏 KL 估计，式 7）**：针对标准 K3 估计器在 $\pi_\theta \ll \pi_{\text{ref}}$ 时产生有偏且方差爆炸梯度的问题，论文在 K3 项外乘以重要性采样比。记 $a=o_{i,t}$、$x=(q,o_{i,<t})$，单样本估计为：
+1. **Unbiased KL Estimate（无偏 KL 估计，式 7）**：针对标准 K3 估计器在 $\pi_\theta \ll \pi_{\mathrm{ref}}$ 时产生有偏且方差爆炸梯度的问题，论文在 K3 项外乘以重要性采样比。记 $a=o_{i,t}$、$x=(q,o_{i,<t})$，单样本估计为：
 
    $$
    \begin{aligned}
@@ -129,9 +129,9 @@ DeepSeek-V3.2 沿用专家蒸馏 + **单一混合 RL 阶段**（避免多阶段�
 
    在固定前缀上，若行为策略覆盖目标策略所需的支持集，对 `r` 和 K3 项一同求导，对行为策略采样取期望即可恢复对应的条件 KL 梯度。
 
-2. **Off-Policy Sequence Masking（离策略负样本序列屏蔽，式 8–9）**：大 Batch 多 Mini-batch 更新与推理/训练框架差异会引入离策略度。仅当整条样本具有**负优势**（$\hat{A}_{i,t} < 0$）且推理策略与当前训练策略平均对数比 KL 超过阈值 $\delta$ 时，屏蔽该序列损失 $M_{i,t} = 0$（保留正样本和低偏离错误样本）。
+2. **Off-Policy Sequence Masking（离策略负样本序列屏蔽，式 8–9）**：大 Batch 多 Mini-batch 更新与推理/训练框架差异会引入离策略度。当 $\widehat A_{i,t}<0$，且该回答的样本平均对数比 $\frac{1}{|o_i|}\sum_{u=1}^{|o_i|}\log\!\bigl[\pi_{\mathrm{old}}(o_{i,u}\mid q,o_{i,<u})/\pi_\theta(o_{i,u}\mid q,o_{i,<u})\bigr]$ 超过阈值 $\delta$ 时，掩码 $M_{i,t}=0$，对应 token 的裁剪策略项被屏蔽（式 (8)–(9)）（保留正样本和低偏离错误样本）。
 3. **Keep Routing（MoE 路由路径冻结复用）**：自 DeepSeek-V3-0324 起引入的关键技巧——**记录推理框架 Rollout 采样时每个 token 激活的路由专家索引**，在训练更新前向中强制使用完全相同的路由路径，防止激活子空间突变引发训练崩溃。
-4. **Keep Sampling Mask（采样截断掩码复用）**：保存 Rollout 执行 `top-p` / `top-k` 截断时的词汇掩码并在计算训练策略 $\pi_\theta$ 时复用，确保 $\pi_\theta$ 与 $\pi_{\text{old}}$ 严格共享同一行动子空间。
+4. **Keep Sampling Mask（采样截断掩码复用）**：保存 Rollout 执行 `top-p` / `top-k` 截断时的词汇掩码并在计算训练策略 $\pi_\theta$ 时复用，确保 $\pi_\theta$ 与 $\pi_{\mathrm{old}}$ 严格共享同一行动子空间。
 
 ### 5.2 Thinking in Tool-Use 与 85,267 条 Agent 任务合成（§3.2）
 

@@ -36,45 +36,53 @@ GLM-4.5 §3.5 在 slime 中同时支持 colocated 同步通路和 disaggregated 
 
 ### 同步长尾与异步稳态
 
-令一批包含 B 条轨迹，完成时长为 X_i，设备时分阶段的训练和切换耗时分别为 T_T 和 T_S。同步批次的近似时间、样本吞吐和逻辑槽位气泡比例为
+令一批包含 $B$ 条轨迹，第 $i$ 条轨迹的完成时长为 $X_i$，设备时分阶段的训练和切换耗时分别为 $T_{\mathrm{T}}$ 和 $T_{\mathrm{S}}$。同步批次的近似时间、样本吞吐和逻辑槽位气泡比例为
 
 $$
-T_{\mathrm{sync}}=\max_{i\le B}X_i+T_T+T_S,\qquad
-\lambda_{\mathrm{sync}}=\frac{B}{\mathbb E[T_{\mathrm{sync}}]},\qquad
-\beta_{\mathrm{slot}}=1-\frac{\sum_i X_i}{B\max_i X_i}.
+\begin{aligned}
+X_{\max} &= \max_{1\le i\le B}X_i,\\
+T_{\mathrm{sync}} &= X_{\max}+T_{\mathrm{T}}+T_{\mathrm{S}},\\
+\lambda_{\mathrm{sync}} &= \frac{B}{\mathbb{E}[T_{\mathrm{sync}}]},\\
+\beta_{\mathrm{slot}} &= 1-\frac{\sum_{i=1}^B X_i}{B X_{\max}}\qquad (X_{\max}>0).
+\end{aligned}
 $$
 
-这个气泡模型假设每条轨迹占一个固定逻辑槽位。工具等待计在轨迹耗时中，连续 batching 可以混填 GPU，因此该比例只衡量屏障损失，GPU idle 需按实际 kernel 时间单独测量。若各 X_i 独立同分布且非负，批次尾部分布与期望为
+这个气泡模型假设每条轨迹占一个固定逻辑槽位。工具等待计在轨迹耗时中，连续 batching 可以混填 GPU，因此该比例只衡量屏障损失，GPU idle 需按实际 kernel 时间单独测量。若各 $X_i$ 独立同分布且非负，令 $F$ 为单条轨迹时长的累积分布函数，则批次最大耗时的分布与期望为
 
 $$
-\Pr(\max_i X_i\le x)=F(x)^B,\qquad
-\mathbb E[\max_i X_i]=\int_0^\infty(1-F(x)^B)\,\mathrm dx.
+\begin{aligned}
+\Pr(X_{\max}\le x) &= F(x)^B,\\
+\mathbb{E}[X_{\max}] &= \int_0^\infty\bigl(1-F(x)^B\bigr)\,\mathrm dx.
+\end{aligned}
 $$
 
-例如 B 为 64 时，单条轨迹有 1% 的概率超过某时限，一批至少一条超时的概率约 47%。同源环境故障和同一提示的多样本可相关，应直接测批次尾分布。全异步下，令 C 为平均在途轨迹数，T_R 为平均在途时长（含工具等待），q 为完成轨迹经组装、验证和过滤后可用的比例，训练单步消费 b 条轨迹、每步耗时 T_T，则稳态近似上限为
+例如 $B=64$ 时，单条轨迹有 1% 的概率超过某时限，一批至少一条超时的概率约 47%。同源环境故障和同一提示的多样本可相关，应直接测批次尾分布。全异步下，令 $C$ 为平均在途轨迹数，$T_{\mathrm{R}}$ 为单条轨迹的在途时长（含工具等待），$q$ 为完成轨迹经组装、验证和过滤后的可用比例。训练单步消费 $b$ 条轨迹，耗时 $T_{\mathrm{T}}$，则稳态近似上限为
 
 $$
-\lambda_{\mathrm{async}}\le \min\!\left(q\frac{C}{\mathbb E[T_R]},\frac{b}{T_T}\right).
+\lambda_{\mathrm{async}}\le \min\!\left(\frac{qC}{\mathbb{E}[T_{\mathrm{R}}]},\frac{b}{T_{\mathrm{T}}}\right).
 $$
 
-第一项使用 Little 定律，比较时须计入固定集群总卡数并重新估计各池速度。GRPO 等组、权重发布暂停与队列反压都可能使吞吐低于此上限。若学习步速率约为 u，权重每 K 步发布，最长轨迹从最早动作到更新的时长为 A，且版本对应 learner 步数，则在发布间隔稳定且传输延迟可忽略时，最老 token 的步数滞后约至 K−1+uA；A 同时包含生成、凑组、排队。实际系统可用行为版本和消费版本逐 token 核算。
+第一项使用 Little 定律，比较时须计入固定集群总卡数并重新估计各池速度。GRPO 等组、权重发布暂停与队列反压都可能使吞吐低于此上限。若学习步速率约为 $u$，权重每 $K$ 步发布，最长轨迹从最早动作到被消费的时长为 $A$，且版本对应 learner 步数，则在发布间隔稳定且传输延迟可忽略时，最老 token 的步数滞后约至 $K-1+uA$。$A$ 同时包含生成、凑组和排队。实际系统可用行为版本和消费版本逐 token 核算。
 
 ### Direct Double-Sided Importance Sampling
 
-设 m_t 标记有效模型动作，s_t 是采样时实际看到的前缀，a_t 为原样保留的动作，ℓ_t^R 为 rollout 记录的行为 log-prob。GLM-5 §4.1.2 式 (3)–(5) 写出的目标可整理为
+设 $m_t$ 标记有效模型动作，$s_t$ 是采样时实际看到的前缀，$a_t$ 为原样保留的动作，$\ell_t^{\mathrm{R}}$ 为 rollout 记录的行为 log-prob。GLM-5 §4.1.2 式 (3)–(5) 写出的目标可整理为
 
 $$
-r_t=\exp\!\left(\log\pi_\theta(a_t\mid s_t)-\ell_t^R\right),\qquad
-f(r;\epsilon_\ell,\epsilon_h)=
-\begin{cases}
-r,&1-\epsilon_\ell<r<1+\epsilon_h,\\
-0,&\text{其他情况}.
+\begin{aligned}
+r_t(\theta) &= \exp\!\left(\log\pi_\theta(a_t\mid s_t)-\ell_t^{\mathrm{R}}\right),\\
+f(r;\epsilon_{\mathrm{low}},\epsilon_{\mathrm{high}})
+&=\begin{cases}
+r, & 1-\epsilon_{\mathrm{low}}<r<1+\epsilon_{\mathrm{high}},\\
+0, & \text{其他情况}.
 \end{cases}
+\end{aligned}
 $$
 
 $$
-J(\theta)=\mathbb E_{t:m_t=1}
-\left[f(r_t;\epsilon_\ell,\epsilon_h)\,\widehat A_t\log\pi_\theta(a_t\mid s_t)\right].
+J(\theta)=\mathbb{E}_{t\mid m_t=1}
+\left[f(r_t(\theta);\epsilon_{\mathrm{low}},\epsilon_{\mathrm{high}})
+\,\widehat A_t\log\pi_\theta(a_t\mid s_t)\right].
 $$
 
 式 (5) 使用严格不等式，落在边界也置零。PPO 的 `min(r*A, clamp(r)*A)` 按 advantage 符号决定何侧饱和；这里两侧越界都移除动作梯度。使用保存的行为概率作为分母，省去旧策略重算；分母应与采样实际用到的 temperature、top-p、约束等契约一致，否则只可视为行为代理。按固定状态做单步重要性采样需要行为分布覆盖目标分布；硬掩码即使在此条件下也引入偏差，而且逐 token 比率无法校正轨迹状态访问分布。
@@ -124,10 +132,10 @@ $$
 
 发布关键路径还含 pack、量化、reshard、加载及切版本，串行时相加，可重叠时取流水瓶颈。异步每 K 个 learner step 发布一次，发布对训练单步的平均通信量约为 RW/K（逻辑接收口径）。同卡可消减跨池链路流量，训练 TP/PP/EP 到推理布局的 rank 间流量仍可能显著。GLM-4.5 §3.5 披露 BF16 训练与在线 block-wise FP8 rollout 权重量化；线传格式和同步拓扑需按部署验证。MoE 的激活参数规模主要影响运行时计算，完整权重发布仍取决于需传送的专家权重。
 
-**常驻与峰值显存。** 单 rank 记训练权重、梯度、优化器、激活、工作区合计为 M_T，rollout 权重、KV、工作区合计为 M_R。能释放或换出另一阶段状态时，同卡峰值可近似为两者较大值加共享常驻和切换临时量；若保留在途 KV 或双份权重，应计入同一时刻的峰值。独立池每 rank 分别满足自己的容量约束，集群合计会计入两池完整分片后的常驻副本，热更新双缓冲可额外抬高接收侧峰值。以下 KV 模型用每层实际缓存的总宽度 d_KV，传统注意力计入 K 与 V，MLA 按压缩布局及额外位置分量计，混合层则逐层求和。
+**常驻与峰值显存。** 单 rank 记训练权重、梯度、优化器、激活、工作区合计为 M_T，rollout 权重、KV、工作区合计为 M_R。能释放或换出另一阶段状态时，同卡峰值可近似为两者较大值加共享常驻和切换临时量；若保留在途 KV 或双份权重，应计入同一时刻的峰值。独立池每 rank 分别满足自己的容量约束，集群合计会计入两池完整分片后的常驻副本，热更新双缓冲可额外抬高接收侧峰值。以下模型中，$\mathcal{J}$ 是在途请求集合，$\mathcal{H}$ 是当前 rank 持有的注意力层集合，$L_{j,\ell}$ 为请求 $j$ 在层 $\ell$ 持有的有效缓存长度。$d_{\mathrm{KV},\ell}$ 是该层每个位置的存储总宽度，$s_{\mathrm{KV},\ell}$ 是每元素字节数。传统注意力计入 K 与 V，MLA 按压缩布局和额外位置分量计。
 
 $$
-M_{\mathrm{KV}}\approx s_{\mathrm{KV}}\sum_{j\in\text{在途请求}}\sum_{\ell\in\text{本 rank 层}}L_{j,\ell}\,d_{\mathrm{KV},\ell}.
+M_{\mathrm{KV}}\approx \sum_{j\in\mathcal{J}}\sum_{\ell\in\mathcal{H}}L_{j,\ell}\,d_{\mathrm{KV},\ell}\,s_{\mathrm{KV},\ell}.
 $$
 
 共享块按实物计一次，另计分页、索引和量化元数据。若 decode 端缺少 δ 个 token 的 KV 块，P→D 传输与该段缓存字节成正比。PD 主要收益来自减少干扰与分别扩容，其收益须覆盖 KV 搬运、排队和各池资源闲置。前缀长度 h 已命中、增量长度 d 时，新增投影随 d 扩张；全注意力新增 query 仍对已有上下文做注意力，计算项约随 dh+d² 增长。命中避免前缀重算，不能据此把总注意力成本写成仅与 d 有关。稀疏注意力另计 indexer 搜索。

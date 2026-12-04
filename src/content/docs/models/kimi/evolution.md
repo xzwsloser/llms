@@ -33,7 +33,7 @@ sidebar:
 ### 2.1 优化器演进：把 Muon 推向万亿与 3T 多头独立正交时代
 
 1. **Moonlight（验证一致 RMS 尺度）**：发现朴素 Muon 在不同张量纵横比下学习步长失配，加入 Weight Decay 与 $0.2\sqrt{\max(n, m)}$ RMS 对齐，实现相对 AdamW `2×` 算力效率；
-2. **Kimi K2（MuonClip / 逐头不对称 QK-Clip）**：突破 MLA 无法用 QK-Norm 的物理约束，按头监控 $S_{\max}^h$ 并对私有 $\mathbf{W}_{qc}^h, \mathbf{W}_{kc}^h$ 施加 $\sqrt{\gamma_h}$、私有 $\mathbf{W}_{qr}^h$ 施加 $\gamma_h$ 而豁免共享 $\mathbf{k}^R$，保障 `15.5T` 训练全程零尖峰；
+2. **Kimi K2（MuonClip / 逐头不对称 QK-Clip）**：突破 MLA 无法用 QK-Norm 的物理约束，按头监控 $S_{\max}^{(h)}$ 并对私有 $\mathbf{W}_{\mathrm{qc}}^{(h)},\mathbf{W}_{\mathrm{kc}}^{(h)}$ 施加 $\sqrt{\gamma_h}$、私有 $\mathbf{W}_{\mathrm{qr}}^{(h)}$ 施加 $\gamma_h$ 而豁免共享 $\mathbf{k}^R$，保障 `15.5T` 训练全程零尖峰；
 3. **Kimi K3（Per-Head Muon + P2P 通信）**：将注意力矩阵的 Newton-Schulz 分解彻底切分为按 Head 独立的细矩阵（既防止大梯度头吞并小头方向，又顺带减小了矩阵乘尺寸），配合分布式 **P2P 拉取** 取代全卡 All-Gather，撑起 `2.8T` 高稳态训练。
 
 ### 2.2 序列混合架构：从 64H MLA 到 3:1 KDA + NoPE Gated MLA/DSA

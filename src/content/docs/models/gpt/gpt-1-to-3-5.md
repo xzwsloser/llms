@@ -33,13 +33,13 @@ sidebar:
 
 ## 二、模型架构
 
-OpenAI 在 GPT-1 至 GPT-3.5 阶段奠定了当今几乎所有自回归大语言模型的骨架。输入序列 $x = (x_1, \dots, x_L)$ 首先经过词嵌入矩阵 $W_E \in \mathbb{R}^{V \times H}$ 与可学习绝对位置嵌入矩阵 $W_P \in \mathbb{R}^{L_{\max} \times H}$ 相加，进入 $L$ 层堆叠的 Decoder-Only Transformer Block，最终通过最终层归一化与共享或独立的 LM Head 投影至词表 Logits。
+OpenAI 在 GPT-1 至 GPT-3.5 阶段奠定了当今几乎所有自回归大语言模型的骨架。输入序列 $x=(x_1,\dots,x_T)$ 首先经过词嵌入矩阵 $W_E \in \mathbb{R}^{V \times H}$ 与可学习绝对位置嵌入矩阵 $W_P \in \mathbb{R}^{T_{\max} \times H}$ 相加，进入 $L$ 层堆叠的 Decoder-Only Transformer Block，最终通过最终层归一化与共享或独立的 LM Head 投影至词表 Logits。
 
 ### 2.1 核心架构演进：Post-LN → Pre-LN 与交替局部带状注意力
 
 1. **GPT-1 的 Post-LN 与任务微调范式**：沿用原始 Transformer Decoder 结构（仅保留因果掩码自注意力与 GELU FFN），残差块按 $x_{l+1} = \mathrm{LN}(x_l + \mathrm{Sublayer}(x_l))$ 排布。预训练阶段使用无监督下一词预测目标，下游通过加入 `<start>` / `<extract>` / `<delim>` 特有定界符与线性分类头执行全参微调。
 2. **GPT-2 的两大持久工程贡献**：
-   - **Pre-LN（前置层归一化）**：将 LayerNorm 移至每个子层输入端，并在最后一个 Transformer Block 之后增加一层额外的 LayerNorm，同时对残差分支权重按 $1 / \sqrt{N}$（$N = 2L$ 为残差层数）缩放初始化，彻底缓解深层网络梯度消失与训练初期不稳定。
+   - **Pre-LN（前置层归一化）**：将 LayerNorm 移至每个子层输入端，并在最后一个 Transformer Block 之后增加一层额外的 LayerNorm，同时对残差分支权重按 $1/\sqrt{N}$（$N = 2L$ 为残差层数）缩放初始化，彻底缓解深层网络梯度消失与训练初期不稳定。
    - **Byte-level BPE 分词**：不再依赖语言特定分词器，而是直接以 UTF-8 字节为基本字母表构建 `50,257` 词表（256 字节底座 + 50,000 次合并 + 1 个 `<|endoftext|>` 符号），使模型天然零样本覆盖任意 UTF-8 文本与特殊符号而不出现 `<unk>`。
 3. **GPT-3 的尺度跃迁与交替稀疏注意力**：
    - 在架构上直接复用 GPT-2 的 Pre-LN + GELU FFN + 可学习位置编码主干，将层数扩展至 `96` 层、隐藏维度 `12288`、每头维度 `128`。
@@ -47,54 +47,62 @@ OpenAI 在 GPT-1 至 GPT-3.5 阶段奠定了当今几乎所有自回归大语言
 
 ### 2.2 模块张量流与公式
 
-在标准的 Pre-LN GPT-2/3 单层内，给定输入张量 $X^{(l)} \in \mathbb{R}^{B \times L \times H}$：
+在标准的 Pre-LN GPT-2/3 单层内，给定输入张量 $X^{(l)} \in \mathbb{R}^{B \times T \times H}$：
 
 $$
 \begin{aligned}
-U^{(l)} &= X^{(l)} + \mathrm{MHA}_{\rm causal}\bigl(\mathrm{LN}_1(X^{(l)})\bigr),\\
+U^{(l)} &= X^{(l)} + \mathrm{MHA}_\mathrm{causal}\bigl(\mathrm{LN}_1(X^{(l)})\bigr),\\
 A^{(l)} &= \mathrm{GELU}\bigl(\mathrm{LN}_2(U^{(l)})W_1 + b_1\bigr),\\
 X^{(l+1)} &= U^{(l)} + A^{(l)}W_2 + b_2.
 \end{aligned}
 $$
 
-其中 $W_1 \in \mathbb{R}^{H \times 4H}$，$W_2 \in \mathbb{R}^{4H \times H}$，传统标准 MLP 仍使用双矩阵 `GELU(xW_1)` 而非后来流行的三矩阵门控 `SwiGLU`。输出 Logits 通过共享的权重绑定（Weight Tying）映射产生：$Z = \mathrm{LN}_f(X^{(L)}) W_E^\top \in \mathbb{R}^{B \times L \times V}$。
+其中 $W_1 \in \mathbb{R}^{H \times 4H}$，$W_2 \in \mathbb{R}^{4H \times H}$，传统标准 MLP 仍使用双矩阵 `GELU(xW_1)` 而非后来流行的三矩阵门控 `SwiGLU`。输出 Logits 通过共享的权重绑定（Weight Tying）映射产生：$Z = \mathrm{LN}_f(X^{(L)}) W_E^\top \in \mathbb{R}^{B \times T \times V}$。
 
 ---
 
 ## 三、参数量、KV Cache 与计算复杂度推导
 
-以 **GPT-3 175B** 为典型核算样本（$L = 96, H = 12288, I = 4H = 49152, n_q = n_{kv} = 96, d_h = 128, V = 50257, L_{\max} = 2048$）：
+以 **GPT-3 175B** 为典型核算样本（$L = 96, H = 12288, I = 4H = 49152, n_q = n_{\mathrm{kv}} = 96, d_h = 128, V = 50257, T_{\max} = 2048$）：
 
 1. **Embedding（含 Weight Tying 与可学习位置编码）**：
 
    $$
-   P_{\text{emb}} = V \cdot H + L_{\max} \cdot H = 50257 \times 12288 + 2048 \times 12288 \approx 0.643\text{B}
+   P_{\mathrm{emb}} = (V+T_{\max})H = (50{,}257+2{,}048)\cdot12{,}288 = 642{,}723{,}840.
    $$
 
 2. **单层 Attention（MHA，$W_Q, W_K, W_V, W_O$ 均含 Bias）**：
 
    $$
-   P_{\text{attn}}^{(1)} = 4 H^2 + 4H = 4 \times 12288^2 + 4 \times 12288 \approx 0.604\text{B}
+   P_{\mathrm{attn}}^{(1)} = 4H^2+4H \approx 0.604\times10^9.
    $$
 
 3. **单层标准 GELU FFN（$I = 4H$）**：
 
    $$
-   P_{\text{ffn}}^{(1)} = 2 \cdot H \cdot (4H) + (4H + H) = 8H^2 + 5H = 8 \times 12288^2 + 61440 \approx 1.208\text{B}
+   P_{\mathrm{ffn}}^{(1)} = 2HI+(I+H) = 8H^2+5H \approx 1.208\times10^9.
    $$
 
 4. **96 层总参数校验**：
 
    $$
-   P_{\text{total}} = P_{\text{emb}} + 96 \times (0.604\text{B} + 1.208\text{B} + 4H) + 2H \approx 0.643\text{B} + 173.95\text{B} \approx 174.6\text{B}
+   \begin{aligned}
+   P_{\mathrm{total}}
+     &= P_{\mathrm{emb}} + L\bigl(P_{\mathrm{attn}}^{(1)}+P_{\mathrm{ffn}}^{(1)}+4H\bigr)+2H\\
+     &= 174{,}604{,}259{,}328 \approx 174.6\times10^9.
+   \end{aligned}
    $$
 
-   与论文 `175B`（精确 `174.6B`）完全一致。
+   按上述组件核算约 174.6B，与 GPT-3 论文表 2.1 的 175B 取整口径一致。两次子层 LayerNorm 共计每块 $4H$，输出 LayerNorm 计 $2H$。
 
 5. **推理期 KV Cache 占用（FP16 基准，按 Full Attention 统计）**：由于采用标准 **96 头 MHA** 且无 GQA/MQA，单 token KV Cache 高达：
 
    $$
-   \text{KV}_{\text{per-token}} = 2 \times L \times n_{kv} \times d_h \times 2\text{ B} = 2 \times 96 \times 96 \times 128 \times 2\text{ B} = 4,718,592\text{ B} = 4.50\text{ MiB/token}
+   \begin{aligned}
+   M_{\mathrm{KV}}^{(\mathrm{tok})}
+     &= 2 L n_{\mathrm{kv}}d_h \cdot 2\,\mathrm{B}\\
+     &= 4{,}718{,}592\,\mathrm{B} = 4.50\,\mathrm{MiB}.
+   \end{aligned}
    $$
 
    即在仅 `2048` 上下文窗口下，单条序列就需要约 `9.0 GiB` KV Cache，这直接揭示了为何后续大模型必须引入 MQA/GQA、MLA 与滑动窗口混合设计。
@@ -115,7 +123,7 @@ $$
 | **Wikipedia** | `3B` | `3%` | `3.4` |
 
 - **数据清洗**：以 WebText 为正例训练线性分类器对 Common Crawl 评分，结合随机 Pareto 采样保留高分文档，并做文档级 MinHash-LSH 模糊去重（Fuzzy Deduplication）。
-- **超参细节**：`300B` tokens、Adam（$\beta_1=0.9, \beta_2=0.95, \epsilon=10^{-8}$）、Cosine Decay 至 `10%` 峰值学习率（175B 模型峰值 $lr = 6 \times 10^{-5}$）、Batch Size 从 `32K` tokens 线性爬坡至 `3.2M` tokens，总预训练算力约为 $3.14 \times 10^{23}$ FLOPs。
+- **超参细节**：`300B` tokens、Adam（$\beta_1=0.9, \beta_2=0.95, \epsilon=10^{-8}$）、Cosine Decay 至 `10%` 峰值学习率（175B 模型峰值 $\eta = 6 \times 10^{-5}$）、Batch Size 从 `32K` tokens 线性爬坡至 `3.2M` tokens，总预训练算力约为 $3.14 \times 10^{23}$ FLOPs。
 - **核心发现**：175B 参数解锁了显著的 **In-Context Learning（上下文学习）** 能力——模型无需任何梯度更新，仅靠 Prompt 中少量示例即可完成新任务。
 
 ---
@@ -125,16 +133,27 @@ $$
 未经指令微调的 GPT-3 只是一台“补全概率机器”，经常偏离用户意图、编造事实或输出有害内容。OpenAI 在 **InstructGPT**（Ouyang et al., 2022 `arXiv:2203.02155`）及后续 **ChatGPT (`gpt-3.5-turbo`)** 中系统确立了现代对齐管线（技术细节见 [经典对齐算法专题](/llms/topics/posttraining/rlhf-ppo-dpo/)）：
 
 1. **阶段 1 — SFT（有监督微调）**：约 `13K` 条人工编写的示范 Prompt-Response 对微调 GPT-3 基座（16 epochs，cosine decay，最终发现少量过拟合对后续 RM/RL 反而有利）。
-2. **阶段 2 — Reward Model（RM）**：采用 `6B` 参数模型去掉 unembedding 层加标量头，基于同一 Prompt 下 `K = 4 ~ 9` 个候选回复构成的 $\binom{K}{2}$ 人工排序对训练 **Bradley-Terry** 成对排名损失：
+2. **阶段 2 — Reward Model（RM）**：采用 `6B` 参数模型去掉 unembedding 层加标量头，基于同一 Prompt 下 `K = 4 ~ 9` 个候选。记 $\mathcal{P}_x$ 为同一提示的全部 $\binom{K}{2}$ 个有序偏好对，胜者为 $y_w$、负者为 $y_l$。InstructGPT §3.2 式 (1) 的比较组均值可等价写成显式求和：
 
    $$
-   \mathcal{L}_{\text{RM}}(\theta) = -\frac{1}{\binom{K}{2}} \mathbb{E}_{(x, y_w, y_l)} \left[ \log \sigma\!\left(r_\theta(x, y_w) - r_\theta(x, y_l)\right) \right]
+   \mathcal{L}_{\mathrm{RM}}(\theta)
+     = -\mathbb{E}_{x,\mathcal{P}_x}\!\left[
+       \frac{1}{\binom{K}{2}}\sum_{(y_w,y_l)\in\mathcal{P}_x}
+       \log\sigma\bigl(r_\theta(x,y_w)-r_\theta(x,y_l)\bigr)
+       \right].
    $$
 
 3. **阶段 3 — PPO-ptx 强化学习**：以 KL 散度约束防止策略偏离 SFT 基座导致“奖励黑客（Reward Hacking）”，同时按比例 $\gamma$ 混入预训练语言建模梯度防止通用 NLP 能力退化（Alignment Tax）：
 
    $$
-   \mathcal{J}_{\text{PPO-ptx}}(\phi) = \mathbb{E}_{(x,y)\sim D_{\pi_\phi^{\text{RL}}}} \left[ r_\theta(x,y) - \beta \log \frac{\pi_\phi^{\text{RL}}(y|x)}{\pi^{\text{SFT}}(y|x)} \right] + \gamma \mathbb{E}_{x\sim D_{\text{pretrain}}} \left[ \log \pi_\phi^{\text{RL}}(x) \right]
+   \begin{aligned}
+   \mathcal{J}_{\mathrm{PPO\text{-}ptx}}(\phi)
+     &= \mathbb{E}_{(x,y)\sim\mathcal{D}_{\pi_\phi}}
+        \!\left[r_\theta(x,y)-\beta\log
+        \frac{\pi_\phi(y\mid x)}{\pi_{\mathrm{SFT}}(y\mid x)}\right]\\
+     &\quad+\gamma\,\mathbb{E}_{x\sim\mathcal{D}_{\mathrm{pretrain}}}
+        \bigl[\log\pi_\phi(x)\bigr].
+   \end{aligned}
    $$
 
 **核心实证结论**：在盲测人类偏好评估中，**`1.3B` 参数的 InstructGPT（RLHF）显著击败了未对齐的 `175B` GPT-3（135× 参数差异）**；同时 `PPO-ptx` 在保留 SQuAD / TriviaQA 等基准性能的前提下将真实性（TruthfulQA）提升近一倍。

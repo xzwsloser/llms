@@ -52,13 +52,17 @@ DeepSeek 在 2024 上半年用三步完成从标准稠密模型到“MLA + 细�
 标准 MHA 需为长度 $L$ 的序列在每层缓存 $2 n_h d_h L$ 个元素，GQA/MQA 虽通过跨头共享 K/V 降低显存，但在 DeepSeek-V2 的消融实验中（Appendix D.1）精度明显落后于 MHA。MLA 通过**低秩键值联合压缩 + 解耦旋转位置编码（Decoupled RoPE）**实现“显存低如 GQA-2.25 组、效果强于完整 MHA”的突破（Table 1, §2.1.2–§2.1.3）：
 
 1. **键值低秩联合压缩与矩阵吸收**：
-   对于注意力输入 $\mathbf{h}_t \in \mathbb{R}^{5120}$，下投影矩阵 $W^{DKV} \in \mathbb{R}^{512 \times 5120}$ 将其压缩为单个联合潜向量 $\mathbf{c}_t^{KV} \in \mathbb{R}^{512}$，推理时缓存 $\mathbf{c}_t^{KV}$ 作为内容分支，位置键单独缓存（同时训练期也压缩 Query 至 $\mathbf{c}_t^Q \in \mathbb{R}^{1536}$ 以节省激活显存）：
+   对于注意力输入 $\mathbf{h}_t \in \mathbb{R}^{5120}$，下投影矩阵 $W^{\mathrm{DKV}} \in \mathbb{R}^{512 \times 5120}$ 将其压缩为单个联合潜向量 $\mathbf{c}_t^{KV} \in \mathbb{R}^{512}$，推理时缓存 $\mathbf{c}_t^{KV}$ 作为内容分支，位置键单独缓存（同时训练期也压缩 Query 至 $\mathbf{c}_t^Q \in \mathbb{R}^{1536}$ 以节省激活显存）：
 
    $$
-   \mathbf{c}_t^{KV} = W^{DKV} \mathbf{h}_t, \qquad \mathbf{k}_t^C = W^{UK} \mathbf{c}_t^{KV}, \qquad \mathbf{v}_t^C = W^{UV} \mathbf{c}_t^{KV}
+   \begin{aligned}
+    \mathbf{c}_t^{\mathrm{KV}} &= W^{\mathrm{DKV}}\mathbf{h}_t,\\
+    \mathbf{k}_{t,i}^{C} &= W_i^{\mathrm{UK}}\mathbf{c}_t^{\mathrm{KV}},\\
+    \mathbf{v}_{t,i}^{C} &= W_i^{\mathrm{UV}}\mathbf{c}_t^{\mathrm{KV}}.
+    \end{aligned}
    $$
 
-   在自回归解码阶段，$W^{UK}$ 可被左乘吸收进各 Query 头投影矩阵 $W^Q$，$W^{UV}$ 可被右乘吸收进输出矩阵 $W^O$，从而无需把 KV 展开回 `128 × 128 = 16384` 维。
+   在自回归解码阶段，键变换可吸收进当前查询 $(W_i^{\mathrm{UK}})^\top\mathbf{q}_{t,i}^C$，值变换可移到潜向量的加权和之后，从而无需把 KV 展开回 `128 × 128 = 16384` 维。
 
 2. **解耦 RoPE（Decoupled RoPE）解决位置矩阵不可交换问题（§2.1.3 式 14–19）**：
    若直接在 $\mathbf{k}_t^C$ 上施加 RoPE，位置旋转矩阵 $R_\Theta$ 会夹在 $W^Q$ 与 $W^{UK}$ 之间，破坏矩阵吸收的结合律。因此 V2 为位置信息开辟独立的低维通道 $d_h^R = 64$：多头 $\mathbf{q}_{t,i}^R \in \mathbb{R}^{64}$ 与**所有头共享的单个键** $\mathbf{k}_t^R \in \mathbb{R}^{64}$：

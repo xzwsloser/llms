@@ -50,8 +50,15 @@ sidebar:
 1. **移除 QKV-Bias + 引入 QK-Norm（`Dehghani et al., 2023`）**：放弃了 Qwen2/2.5 在注意力投影中保留的偏置项，改为对每个 Query 头和 Key 头在施加 RoPE ($\theta = 10^6$) 之前分别执行独立的 **per-head RMSNorm**：
 
 $$
-\tilde{\mathbf{q}}_{t,h} = \operatorname{RoPE}\!\left( \operatorname{RMSNorm}(\mathbf{q}_{t,h}; \gamma_q) \right), \qquad \tilde{\mathbf{k}}_{t,h} = \operatorname{RoPE}\!\left( \operatorname{RMSNorm}(\mathbf{k}_{t,h}; \gamma_k) \right)
+\begin{aligned}
+\widetilde{\mathbf{q}}_{t,h}
+  &= \operatorname{RoPE}_t\!\left(\operatorname{RMSNorm}(\mathbf{q}_{t,h};\boldsymbol\gamma_q)\right),\\
+\widetilde{\mathbf{k}}_{t,g}
+  &= \operatorname{RoPE}_t\!\left(\operatorname{RMSNorm}(\mathbf{k}_{t,g};\boldsymbol\gamma_k)\right).
+\end{aligned}
 $$
+
+其中 $t$ 是 token 位置，$h$ 与 $g$ 分别为查询头和 KV 头，RoPE 的相位据 $t$ 选取。依据 [Qwen3 §2](https://arxiv.org/abs/2505.09388)（检索日期 2026-12-04）。
 
    这从根本上防止深层网络（如 `94` 层的 235B）注意力 logits 在 36T tokens 训练中失控增长。
 2. **GQA 压缩率倍增**：`235B` 将 KV 头进一步压缩至 **`4` 个**（64 Q / 4 KV，即 16:1 GQA），在维持极深层数（94 层）的同时把 KV Cache 压在 `188 KiB/token`（甚至显著低于 80 层的 Qwen2.5-72B 所需 `320 KiB/token`）。

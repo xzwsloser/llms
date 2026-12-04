@@ -39,27 +39,34 @@ sidebar:
 传统的 **Gated DeltaNet (GDN)** 为每个注意力头使用一个 **标量遗忘因子** $\alpha_t \in (0, 1)$，即所有键通道被迫按相同速度遗忘历史信息：
 
 $$
-\mathbf{S}_t^{\text{GDN}} = \alpha_t \left(\mathbf{I} - \beta_t \mathbf{k}_t \mathbf{k}_t^\top\right)\mathbf{S}_{t-1} + \beta_t \mathbf{k}_t \mathbf{v}_t^\top
+\mathbf{S}_t=\alpha_t(\mathbf{I}-\beta_t\mathbf{k}_t\mathbf{k}_t^{\top})\mathbf{S}_{t-1}+\beta_t\mathbf{k}_t\mathbf{v}_t^{\top}.
 $$
 
-**KDA 的核心改进**在于将标量 $\alpha_t$ 细化为 **通道级（Channel-wise）对角衰减矩阵 $\operatorname{Diag}(\bm{\alpha}_t)$**（其中 $\bm{\alpha}_t \in (0,1)^{d_k}$ 由低秩线性层生成），先按维精确衰减历史记忆再执行 Delta 增量擦写：
-
-$$
-\mathbf{S}_t = \left(\mathbf{I} - \beta_t \mathbf{k}_t \mathbf{k}_t^\top\right)\operatorname{Diag}(\bm{\alpha}_t)\,\mathbf{S}_{t-1} + \beta_t \mathbf{k}_t \mathbf{v}_t^\top, \qquad \tilde{\mathbf{o}}_t = \mathbf{S}_t^\top \mathbf{q}_t
-$$
-
-与一般化的非绑定对角加低秩转移矩阵（DPLR: $(\mathbf{D} - \mathbf{a}_t\mathbf{b}_t^\top)\mathbf{S}_{t-1}$）相比，**KDA 通过强约束把 $\mathbf{a}_t$ 与 $\mathbf{b}_t$ 同时绑定为同一个归一化键向量 $\mathbf{k}_t$**（再附加标量写入强度 $\beta_t$）。该结构约束在理论上完美保留了对有限 RNN 状态矩阵进行“联想记忆键值精确覆写”的梯度下降解释；在工程上则产生了惊人的算子简化收益！
-
-### 2.2 硬件友好的 WY / UT 块内并行与 `~100%` 算子提速（§3.1–§3.2）
-
-在 Chunk 大小 $C$ 的并行化计算中，通用 DPLR 需要构造 4 个独立的二阶分块矩阵以避开连续矩阵求逆及浮点除法溢出，无法充分利用 GPU 半精度 Tensor Core。而 KDA 利用 $\mathbf{a}_t=\mathbf{b}_t=\mathbf{k}_t$ 带来的对称性，将累积对角衰减矩阵记为 $\bm{\Gamma}_{[t]}^{1\to C}$（第 $r$ 行为 $\prod_{i=1}^r \bm{\alpha}_{[t]}^i$），通过 **UT Transform** 构造伪值 $\widetilde{\mathbf{V}}_{[t]} = \mathbf{U}_{[t]} - \mathbf{W}_{[t]}\mathbf{S}_{[t]}$，把整个块的前向压缩为：
+**KDA 的核心改进**在于将标量 $\alpha_t$ 细化为 **通道级（Channel-wise）对角衰减矩阵 $\operatorname{Diag}(\boldsymbol{\alpha}_t)$**（其中 $\boldsymbol{\alpha}_t \in (0,1)^{d_k}$ 由低秩线性层生成），先按维精确衰减历史记忆再执行 Delta 增量擦写：
 
 $$
 \begin{aligned}
-\mathbf{Q}' &= \bm{\Gamma}_{[t]}^{1\to C}\odot\mathbf{Q}_{[t]},\\
-\mathbf{K}' &= \mathbf{K}_{[t]} / \bm{\Gamma}_{[t]}^{1\to C},\\
+\overline{\mathbf{S}}_{t-1}
+  &=\operatorname{Diag}(\boldsymbol{\alpha}_t)\mathbf{S}_{t-1},\\
+\mathbf{S}_t
+  &=(\mathbf{I}-\beta_t\mathbf{k}_t\mathbf{k}_t^{\top})\overline{\mathbf{S}}_{t-1}
+   +\beta_t\mathbf{k}_t\mathbf{v}_t^{\top},\\
+\widetilde{\mathbf{o}}_t&=\mathbf{S}_t^{\top}\mathbf{q}_t.
+\end{aligned}
+$$
+
+这里 $\mathbf{q}_t,\mathbf{k}_t\in\mathbb{R}^{d_k}$，$\mathbf{v}_t\in\mathbb{R}^{d_v}$，$\mathbf{S}_t\in\mathbb{R}^{d_k\times d_v}$，$\beta_t$ 是各头独立的标量。若记 $D_t=\operatorname{diag}(\boldsymbol{\alpha}_t)$，则状态转移的线性部分为 $D_t-\mathbf k_t(\beta_tD_t\mathbf k_t)^\top$。一般 DPLR 允许秩一项两侧使用独立向量；KDA 的两侧因子来自同一归一化键，右侧吸收了通道衰减。先衰减再擦除的次序由这一乘法结构决定。依据 [Kimi Linear §3、§3.1](https://arxiv.org/html/2510.26692v1#S3)（检索日期 2026-12-04）。
+
+### 2.2 硬件友好的 WY / UT 块内并行与 `~100%` 算子提速（§3.1–§3.2）
+
+在 Chunk 大小 $C$ 的并行化计算中，通用 DPLR 需要构造 4 个独立的二阶分块矩阵以避开连续矩阵求逆及浮点除法溢出，无法充分利用 GPU 半精度 Tensor Core。而 KDA 利用擦除项共享基础键向量的结构，将累积对角衰减矩阵记为 $\boldsymbol{\Gamma}_{[t]}^{1\to C}$（第 $r$ 行是 $\prod_{i=1}^r\boldsymbol{\alpha}_{[t]}^{(i)}$，乘法按元素执行），通过 **UT Transform** 构造伪值 $\widetilde{\mathbf{V}}_{[t]} = \mathbf{U}_{[t]} - \mathbf{W}_{[t]}\mathbf{S}_{[t]}$，其中 $\mathbf{S}_{[t]}$ 是入块状态，下面的除法按元素执行：
+
+$$
+\begin{aligned}
+\mathbf{Q}' &= \boldsymbol{\Gamma}_{[t]}^{1\to C}\odot\mathbf{Q}_{[t]},\\
+\mathbf{K}' &= \mathbf{K}_{[t]} / \boldsymbol{\Gamma}_{[t]}^{1\to C},\\
 \mathbf{O}_{[t]} &= \underbrace{\mathbf{Q}'\mathbf{S}_{[t]}}_{\text{跨块状态读取}}
- + \underbrace{\operatorname{Tril}(\mathbf{Q}'\mathbf{K}'^\top)\,\widetilde{\mathbf{V}}_{[t]}}_{\text{块内因果计算}}.
+ + \underbrace{\operatorname{Tril}\bigl(\mathbf{Q}'(\mathbf{K}')^{\top}\bigr)\,\widetilde{\mathbf{V}}_{[t]}}_{\text{块内因果计算}}.
 \end{aligned}
 $$
 
@@ -72,7 +79,7 @@ $$
 `Kimi Linear` 论文 Table 1 & §5.2 给出了清晰的消融准则（均在 1.4T 公平对比与缩放实验下验证）：
 
 1. **输出门激活：`Sigmoid` 远胜 `Swish` 与无门控**：
-   - 无输出门验证 PPL 为 `5.67`；采用与 Qwen3-Next early GDN 类似的 `Swish` 门控恶化至 `5.81`；采用 **`Sigmoid` 低秩数据门控** ($\mathbf{W}_o [\sigma(\mathbf{W}_g^\uparrow\mathbf{W}_g^\downarrow \mathbf{x}_t)\odot\operatorname{RMSNorm}(\tilde{\mathbf{o}}_t)]$) 达最佳 `5.65`；
+   - 无输出门验证 PPL 为 `5.67`；采用与 Qwen3-Next early GDN 类似的 `Swish` 门控恶化至 `5.81`；采用 **`Sigmoid` 低秩数据门控** ($\mathbf{W}_o [\sigma(\mathbf{W}_g^\uparrow\mathbf{W}_g^\downarrow \mathbf{x}_t)\odot\operatorname{RMSNorm}(\widetilde{\mathbf{o}}_t)]$) 达最佳 `5.65`；
 2. **因果短卷积 (`ShortConv`, `k=4`)**：移除后验证 PPL 从 `5.65` 退化至 `5.70`；
 3. **混布配比 `3:1` 是帕累托最优**：
    - `0:1` (纯 MLA)：验证 PPL `5.77`（最差）；

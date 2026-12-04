@@ -33,8 +33,8 @@ sidebar:
    - `LLaMA-1` 至 `Llama 3.1` 连续三代坚定打磨纯 Dense 架构，将 `405B` 与 `15.6T` tokens 推到物理极限（单 token KV Cache 高达 `504 KiB`、单步激活全参开销巨大）；
    - `Llama 4` 终于全面拥抱细粒度 **Top-1 + Shared Expert MoE**，仅用 `17B` 激活参数即实现超越 `405B Dense` 的多模态实力。但耐人寻味的是，当 Meta 在 `2026-08` 为消费级端侧显卡打造 24GB 极限 Agent 模型 `Muse Glimmer-30B` 时，反而回到 **52 层 Dense + 16:1 GQA + 3:1 SWA**，以便彻底躲开 MoE 巨额显存权重驻留问题。
 2. **位置编码与长上下文的三级跨越**：
-   - `LLaMA-1/2`：标准 RoPE（$\theta=10,000$），上限仅 `2K–4K`；
-   - `Llama 3.1`：$\theta=500,000$ + 分段频率波长缩放 + 6 步渐进训练 → **`128K`**；
+   - `LLaMA-1/2`：标准 RoPE（$\theta=10{,}000$），上限仅 `2K–4K`；
+   - `Llama 3.1`：$\theta=500{,}000$ + 分段频率波长缩放 + 6 步渐进训练 → **`128K`**；
    - `Llama 4 Scout`：**iRoPE（Interleaved RoPE &amp; NoPE）**——3 层 8K 局部块内做 RoPE，第 4 层做全序列 NoPE 搭配对数位置温度增益 `1 + 0.1 ln(1 + floor((p+1)/8192))` → 在极低计算增长下直达 **`10M` Tokens**。
 3. **KV Cache 持续降维压缩轨迹**：
    - `65B MHA (2,560 KiB/tok)` → `70B GQA-8 (320 KiB/tok)` → `405B GQA 16:1 (504 KiB/tok)` → `Llama 4 17B-MoE (192 KiB/tok)` → `Muse Glimmer-30B (52L × 39 SWA-2048 封顶 78MiB + 13 Full 仅 13 KiB/tok)`。

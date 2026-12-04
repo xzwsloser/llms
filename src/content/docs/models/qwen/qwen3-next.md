@@ -59,7 +59,7 @@ sidebar:
    \end{aligned}
    $$
 
-   其中写入残差 $\mathbf{e}_t$ 保证重复键仅修正差值而非像传统线性注意力一样无限累加外积；末尾对各头输出先做 **RMSNorm** 再乘以输出门控 $\operatorname{Gate}(\mathbf{W}_z \mathbf{x}_t)$ 投影回残差流。
+   其中写入残差 $\mathbf{e}_t$ 保证重复键仅修正差值而非像传统线性注意力一样无限累加外积；末尾对各头输出先做 **RMSNorm** 再乘以输出门控 $\operatorname{SiLU}(W_z\mathbf{x}_t)$ 投影回残差流。此处门控采用 SiLU，见 [Transformers v4.57.0 的 `Qwen3NextRMSNormGated.forward`](https://github.com/huggingface/transformers/blob/v4.57.0/src/transformers/models/qwen3_next/modeling_qwen3_next.py#L68-L83)（检索日期 2026-12-04）。
 3. **Gated Softmax Attention（全局层）**：在 12 个全注意力层中应用高头维（`d_h = 256`）与 **Partial RoPE**（仅旋转 25% 即前 `64` 维），并在 Attention 输出端乘以可学习 Sigmoid 门控抑制 Attention Sink 与异常大激活。
 
 ### 2.2 极高稀疏 MoE 与 Zero-Centered RMSNorm

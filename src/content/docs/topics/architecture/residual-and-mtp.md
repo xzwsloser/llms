@@ -37,9 +37,9 @@ u_i^k &= M_k
 \begin{bmatrix}
 \operatorname{RMSNorm}(h_i^{k-1})\\
 \operatorname{RMSNorm}(\operatorname{Emb}(t_{i+k}))
-\end{bmatrix}, \qquad M_k\in\mathbb R^{d\times 2d},\\
+\end{bmatrix}, \qquad M_k\in\mathbb{R}^{d\times 2d},\\
 h_{1:T-k}^{k}&=\operatorname{TRM}_k(u_{1:T-k}^k),\qquad
-p_{i+k+1}^{k}=\operatorname{softmax}(W_{\rm out}h_i^k).
+p_{i+k+1}^{k}=\operatorname{softmax}(W_\mathrm{out}h_i^k).
 \end{aligned}
 $$
 
@@ -48,9 +48,9 @@ $$
 V3 报告 Eq. (24) 的单序列形式以主输入长度 `T` 为分母，虽然第 `k` 层只供给 `T-k` 个有效目标。Eq. (25) 对额外深度取平均并乘权重。对有监督的固定长单序列：
 
 $$
-\mathcal L=\mathcal L_0+
- \frac{\lambda}{D}\sum_{k=1}^{D}\mathcal L_k,\qquad
-\mathcal L_k=-\frac{1}{T}\sum_{i=1}^{T-k}\log p_{i+k+1}^{k}[t_{i+k+1}].
+\mathcal{L}=\mathcal{L}_0+
+ \frac{\lambda}{D}\sum_{k=1}^{D}\mathcal{L}_k,\qquad
+\mathcal{L}_k=-\frac{1}{T}\sum_{i=1}^{T-k}\log p_{i+k+1}^{k}[t_{i+k+1}].
 $$
 
 如果改用每深度有效目标平均，同一深度的梯度会乘 `T/(T-k)`。打包样本需同时对齐块内样本级掩码、shifted embedding 的有效范围和监督目标掩码，避免预测链或注意力跨样本。MTP 训练用真实中间 token，解码中的连续提议要用已提议 token，通常还需要主模型验证才能得到目标模型分布。[DeepSeek-V3 §2.2、Fig. 3](https://arxiv.org/abs/2412.19437)
@@ -68,7 +68,7 @@ $$
 $$
 A_l=\sigma(\widetilde A_l),\qquad
 C_l=2\sigma(\widetilde C_l),\qquad
-B_l\in\{M\ge0:M\mathbf1=\mathbf1,\ \mathbf1^{\mathsf T}M=\mathbf1^{\mathsf T}\}.
+B_l\in\{M\ge0:M\mathbf1=\mathbf1,\ \mathbf1^{\top}M=\mathbf1^{\top}\}.
 $$
 
 该集合是 Birkhoff 多面体。对任意双随机矩阵，最大绝对列和与行和均为 1，因此谱范数至多 1。全 1 向量还是特征值 1 的右特征向量，故谱范数恰为 1。两个这样的矩阵相乘仍保持非负和两种单位和。于是给定混合系数时，纯残差链在 Frobenius 范数下非扩张，同时保持各流之和：
@@ -76,19 +76,19 @@ $$
 $$
 \|B_l\|_2\le\sqrt{\|B_l\|_1\|B_l\|_\infty}=1,\quad
 \|B_{L-1}\cdots B_0 X_0\|_F\le\|X_0\|_F,\quad
-\mathbf1^{\mathsf T}B_l X_l=\mathbf1^{\mathsf T}X_l.
+\mathbf1^{\top}B_l X_l=\mathbf1^{\top}X_l.
 $$
 
-完整微分还有 `dB_l[X_l] X_l` 型动态系数项，以及子层与读写映射的导数，纯残差结论无法直接界定整网梯度。即便系数固定，多次平均也可能衰减流间差异。V4 技术报告 §2.2 采用 Sinkhorn-Knopp，将原始 logits 逐元素指数化，并交替归一化列与行：
+完整微分还有 $\bigl(\mathrm{d} B_l(X_l)[\Delta X_l]\bigr)X_l$ 型动态系数项，以及子层与读写映射的导数，纯残差结论无法直接界定整网梯度。即便系数固定，多次平均也可能衰减流间差异。V4 技术报告 §2.2 采用 Sinkhorn-Knopp，将原始 logits 逐元素指数化，并交替归一化列与行：
 
 $$
 M^{(0)}_{ij}=\exp(\widetilde B_{l,ij}),\quad
 N^{(s)}_{ij}=\frac{M^{(s-1)}_{ij}}{\sum_a M^{(s-1)}_{aj}},\quad
 M^{(s)}_{ij}=\frac{N^{(s)}_{ij}}{\sum_b N^{(s)}_{ib}},\quad
-B_l\approx M^{(20)}.
+B_l=M^{(20)}.
 $$
 
-正矩阵在交替归一化极限中达到双随机约束。有限迭代的最后一步保证行和，列和有近似误差，极端 logits 与低精度还会影响收敛。若行和为 1 且最大列和不超过 `1+δ`，单层谱界可放宽为 `sqrt(1+δ)`，因此应按层监测行列和误差。
+正矩阵在交替归一化极限中达到双随机约束。有限迭代的最后一步将行和归一为 1，列和只近似为 1，极端 logits 与低精度还会影响收敛。若行和为 1 且最大列和不超过 `1+δ`，单层谱界可放宽为 `sqrt(1+δ)`，因此应按层监测行列和误差。
 
 ### 残差缩放与深度循环复用
 

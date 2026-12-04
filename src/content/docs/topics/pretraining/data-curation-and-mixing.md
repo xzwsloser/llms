@@ -22,29 +22,34 @@ description: "从 MinHash-LSH 与分类器筛选推导到 Group DRO、重复数�
 
 流水线先建立可追溯的文档清单，再在文档、领域、训练阶段三个层次控制采样。每条记录至少带来源、快照、语言、领域、长度、近重复簇和可追溯的改写父 ID。将清洗与评估去污染前移，能避免评估样本经翻译、合成和图文转换重新进入训练。对代码保留文件路径和版本关系，对含个人信息的来源按规则脱敏或排除。
 
-设文档质量分为 $s(x)$，阶段 $h$ 中领域 $i$ 的硬过滤阈值为 $\tau_{h,i}$。一种工程抽象是先在域内做过滤或软重采样，再以领域权重 $\alpha_{h,i}$ 合并。这里 $P_i$ 是筛选前领域分布，$Z_{h,i}$ 是归一化常数，$f_{h,i}$ 可取指示函数，也可取随打分变化的非负权重。
+设文档质量分为 $s(x)$，阶段 $h$ 中领域 $i$ 的硬过滤阈值为 $\tau_{h,i}$。一种工程抽象是先在域内做过滤或软重采样，再以领域权重 $\alpha_{h,i}$ 合并。$\Delta_K$ 表示 $K$ 维概率单纯形。这里 $P_i$ 是筛选前领域分布，$Z_{h,i}$ 是归一化常数，$f_{h,i}$ 可取指示函数，也可取随打分变化的非负权重。
 
 $$
-P_h(x)=\sum_{i=1}^{K}\alpha_{h,i}P_{h,i}(x),\qquad
-P_{h,i}(x)=\frac{P_i(x)f_{h,i}(s(x))}{Z_{h,i}},\qquad
-\alpha_h\in\Delta_K.
+\begin{aligned}
+Z_{h,i} &= \mathbb{E}_{x\sim P_i}\bigl[f_{h,i}(s(x))\bigr],\\
+P_{h,i}(x) &= \frac{P_i(x)f_{h,i}(s(x))}{Z_{h,i}}\quad(Z_{h,i}>0),\\
+P_h(x) &= \sum_{i=1}^{K}\alpha_{h,i}P_{h,i}(x),
+\qquad \boldsymbol\alpha_h\in\Delta_K.
+\end{aligned}
 $$
 
-领域比例要标记单位。若按文档抽取、保留完整文档且无截断和填充，领域文档概率为 $q_i$、平均长度为 $\bar L_i$，则长时间内的 token 份额约为 $q_i\bar L_i/\sum_jq_j\bar L_j$。要达到指定 token 份额，应令 $q_i\propto\alpha_i/\bar L_i$，或直接维护 token 配额。若数据加载器会截断或掩蔽，还要在最终 pack 上重新统计可监督 token。该式是针对采样单位的推导。
+领域比例要标记单位。若固定训练阶段、按域抽取完整文档且无截断和填充，领域文档概率为 $q_i$、被选中文档的域内平均长度为 $\bar L_i$，则长时间内的 token 份额约为 $q_i\bar L_i/\sum_jq_j\bar L_j$。要达到指定 token 份额，应令 $q_i\propto\alpha_i/\bar L_i$，或直接维护 token 配额。若数据加载器会截断或掩蔽，还要在最终 pack 上重新统计可监督 token。该式是针对采样单位的推导。
 
 ## 4. 数学公式与推导
 
 ### 4.1 MinHash 与 LSH 的候选概率
 
-将文档转成连续 $n$-gram（shingle）的集合 $A,B$。取并集上均匀随机的排列 $\pi$，定义 $h_\pi(A)=\arg\min_{a\in A}\pi(a)$。假定 $A,B$ 非空，且排列无并列。两侧最小元素相同，当且仅当并集最小元素在交集中。并集的每个元素等概率排第一，故单个分量的碰撞概率直接等于集合的 Jaccard 相似度 $s$。
+将文档转成连续 $n$-gram（shingle）的集合 $A,B$。取并集上均匀随机的排列 $\pi$，定义 $h_\pi(A)=\operatorname*{arg\,min}_{a\in A}\pi(a)$。假定 $A,B$ 非空，且排列无并列。两侧最小元素相同，当且仅当并集最小元素在交集中。并集的每个元素等概率排第一，故单个分量的碰撞概率直接等于集合的 Jaccard 相似度 $s$。
 
 $$
+\begin{aligned}
 \Pr[h_\pi(A)=h_\pi(B)]
-=\Pr[\arg\min_{u\in A\cup B}\pi(u)\in A\cap B]
-=\frac{|A\cap B|}{|A\cup B|}=s.
+&=\Pr\!\left[\operatorname*{arg\,min}_{u\in A\cup B}\pi(u)\in A\cap B\right]\\
+&=\frac{|A\cap B|}{|A\cup B|}=s.
+\end{aligned}
 $$
 
-使用 $m$ 个独立排列，签名 $H(A)$ 的形状为 $[m]$。匹配分量比例 $\hat s$ 是 $m$ 个 Bernoulli 变量的均值，因此 $\mathbb E[\hat s]=s$，$\operatorname{Var}(\hat s)=s(1-s)/m$。实际使用伪随机哈希近似排列，独立性、并列和哈希空间大小会影响该理想模型。短正文无 shingle 时应从索引旁路，并按精确重复或专用短文本规则处理。[Broder，集合相似度与抽样](https://doi.org/10.1109/SEQUEN.1997.666900)
+使用 $m$ 个独立排列，签名 $H(A)$ 的形状为 $[m]$。匹配分量比例 $\hat s$ 是 $m$ 个 Bernoulli 变量的均值，因此 $\mathbb{E}[\hat s]=s$，$\operatorname{Var}(\hat s)=s(1-s)/m$。实际使用伪随机哈希近似排列，独立性、并列和哈希空间大小会影响该理想模型。短正文无 shingle 时应从索引旁路，并按精确重复或专用短文本规则处理。[Broder，集合相似度与抽样](https://doi.org/10.1109/SEQUEN.1997.666900)
 
 把 $m=br$ 个签名分量重排为 $[b,r]$。一带内 $r$ 个分量全相同才构成一票，概率为 $s^r$。在 band 独立的理想模型下，所有 $b$ 带均未命中的概率为 $(1-s^r)^b$，取补集得到：
 
@@ -57,26 +62,27 @@ $s_p$ 是候选概率达到 $p$ 的相似度。常用的 $b^{-1/r}$ 对应期望
 
 ### 4.2 DoReMi 的参考归一化、极小极大与在线解
 
-令 $D_i$ 表示第 $i$ 个领域，$\ell_\theta$ 为按 token 计的负对数似然。先在初始配比 $\alpha_{\rm ref}$ 训练小参考模型并冻结。代理模型同时与最坏领域权重对抗。下面把参考拟合和代理阶段写在一起，$\Delta_K=\{\alpha\ge0:\sum_i\alpha_i=1\}$。
+令 $D_i$ 表示第 $i$ 个领域，$\ell_\theta$ 为按 token 计的负对数似然。先在初始配比 $\alpha_{\mathrm{ref}}$ 训练小参考模型并冻结。代理模型同时与最坏领域权重对抗。下面把参考拟合和代理阶段写在一起，$\Delta_K=\{\boldsymbol\alpha\in\mathbb{R}_{\ge0}^{K}:\sum_i\alpha_i=1\}$。
 
 $$
 \begin{aligned}
-\theta_{\rm ref}&\in\arg\min_\phi \sum_i\alpha_{{\rm ref},i}\mathbb E_{D_i}\ell_\phi,\\
-g_i(\theta)&=\mathbb E_{D_i}[\ell_\theta-\ell_{\theta_{\rm ref}}],\\
-\min_\theta\max_{\alpha\in\Delta_K}L(\theta,\alpha)
-&=\min_\theta\max_{\alpha\in\Delta_K}\sum_i\alpha_i g_i(\theta)
-=\min_\theta\max_i g_i(\theta).
+\theta_{\mathrm{ref}}
+&\in\operatorname*{arg\,min}_{\phi}\sum_i\alpha_{\mathrm{ref},i}\,\mathbb{E}_{x\sim D_i}[\ell_\phi(x)],\\
+g_i(\theta)&=\mathbb{E}_{x\sim D_i}[\ell_\theta(x)-\ell_{\theta_{\mathrm{ref}}}(x)],\\
+L(\theta,\boldsymbol\alpha)&=\sum_i\alpha_i g_i(\theta),\\
+\min_\theta\max_{\boldsymbol\alpha\in\Delta_K}L(\theta,\boldsymbol\alpha)
+&=\min_\theta\max_i g_i(\theta).
 \end{aligned}
 $$
 
 最大值等式来自加权平均不超过最大分量，将全部质量放到任一最大分量即可取等。内层寻找当前相对参考模型落后最多的领域，外层调整 $\theta$ 降低此类差距。参考减法抵消一部分由文体、领域熵和预测难度造成的原始损失差异，其效果依赖参考模型与配比。这里的双层结构是对手最大化嵌套于代理最小化。最终的大模型是在平均权重上另行训练，算法没有反传穿过大模型训练过程。取逐 token 负对数似然时，批次估计按有效 token 归一。[DoReMi，§2 与 Algorithm 1](https://arxiv.org/html/2305.10429)
 
-论文 Algorithm 1 从均匀域配比构造代理小批次。域内执行先取正部、再对有效 token 求平均。若 $B_{t,i}$ 是域 $i$ 的有效 token 位置集合，则：
+论文 Algorithm 1 从均匀域配比构造代理小批次。域内执行先取正部、再对有效 token 求平均。若 $B_{t,i}$ 是域 $i$ 的有效 token 位置集合，且 $|B_{t,i}|>0$，则：
 
 $$
 \lambda_{t,i}=\frac{1}{|B_{t,i}|}
 \sum_{(x,j)\in B_{t,i}}
-\bigl[\ell_{\theta_{t-1},j}(x)-\ell_{\theta_{\rm ref},j}(x)\bigr]_+ .
+\bigl[\ell_{\theta_{t-1},j}(x)-\ell_{\theta_{\mathrm{ref}},j}(x)\bigr]_+ .
 $$
 
 因此 $\lambda_{t,i}$ 与有符号 $g_i$ 的经验值可以不同。代理梯度步骤按论文记法更新加权目标 $L(\theta,\alpha_t)$。实现小批次时可在所有数据并行 rank 汇总每域和与计数，再做除法。缺域需通过批次覆盖或显式定义缺失处理策略，避免用零除结果更新。
@@ -84,21 +90,24 @@ $$
 指数更新可由带 KL 近端项的镜像上升推导。固定 $\lambda_t$ 后最大化 $\langle a,\lambda_t\rangle-\eta^{-1}\operatorname{KL}(a\|\alpha_{t-1})$。令 $a$ 的分量导数等于同一个单纯形拉格朗日乘子，得 $\log(a_i/\alpha_{t-1,i})=\eta\lambda_{t,i}+\mathrm{const}$。归一化，再与均匀分布混合：
 
 $$
-\tilde\alpha_{t,i}=
-\frac{\alpha_{t-1,i}\exp(\eta\lambda_{t,i})}
-{\sum_j\alpha_{t-1,j}\exp(\eta\lambda_{t,j})},\qquad
-\alpha_{t,i}=(1-c)\tilde\alpha_{t,i}+\frac{c}{K},\qquad
-\bar\alpha=\frac1T\sum_{t=1}^T\alpha_t.
+\begin{aligned}
+\widetilde\alpha_{t,i}
+&=\frac{\alpha_{t-1,i}\exp(\eta\lambda_{t,i})}
+{\sum_j\alpha_{t-1,j}\exp(\eta\lambda_{t,j})},\\
+\alpha_{t,i} &=(1-c)\widetilde\alpha_{t,i}+\frac{c}{K},\\
+\overline{\boldsymbol\alpha}
+&=\frac{1}{T}\sum_{t=1}^{T}\boldsymbol\alpha_t.
+\end{aligned}
 $$
 
 平滑前两域的对数权重比每步增加 $\eta(\lambda_{t,i}-\lambda_{t,j})$。平滑提供 $c/K$ 的覆盖下限。实现可用 log-softmax 防止指数溢出，论文实验取 $\eta=1$、$c=10^{-3}$。在 The Pile 实验中，280M 代理权重迁移至 8B 主模型，以约 $1/2.6$ 的训练步数达到基线下游准确率。跨领域定义、训练课程或模型规模迁移时，需要重新用保留集验证。[DoReMi，§2–3](https://arxiv.org/html/2305.10429)
 
 ### 4.3 Data-Constrained Scaling 的重复收益衰减
 
-设唯一语料为 $U_D$ 个 token，额外重复次数为 $R_D$，总轮数为 $1+R_D$，在整轮且均匀复用的简化场景下训练消耗 $D=U_D(1+R_D)$。为每增加一轮设定相对保留系数 $q=1-\delta$，首次曝光权重为 1。对整数轮数求和：
+设唯一语料为 $U_D$ 个 token，额外重复次数为 $R_D$，总轮数为 $1+R_D$，在整轮且均匀复用的简化场景下训练消耗 $D=U_D(1+R_D)$。为每增加一轮设定相对保留系数 $q=1-\delta$，其中 $0<\delta<1$，首次曝光权重为 1。对整数轮数求和：
 
 $$
-D_{\rm eff}^{\rm geom}
+D_{\mathrm{eff}}^{\mathrm{geom}}
 =U_D\sum_{j=0}^{R_D}q^j
 =U_D\left[1+\frac{q}{1-q}(1-q^{R_D})\right].
 $$
@@ -106,11 +115,13 @@ $$
 精确的指数衰减长度为 $-1/\log q$，而几何和的饱和振幅为 $q/(1-q)$。当 $\delta$ 小，两者主阶均为 $1/\delta$。论文以同一拟合尺度 $R_D^\ast$ 进行参数化，推广到连续重复率：
 
 $$
-D'=U_D\left[1+R_D^\ast(1-e^{-R_D/R_D^\ast})\right],\qquad
-\frac{\partial D'}{\partial D}=e^{-R_D/R_D^\ast}\quad(U_D\ \mathrm{fixed}).
+\begin{aligned}
+D' &= U_D\left[1+R_D^\ast\bigl(1-e^{-R_D/R_D^\ast}\bigr)\right],\\
+\left.\frac{\partial D'}{\partial D}\right|_{U_D,R_D^\ast} &= e^{-R_D/R_D^\ast}.
+\end{aligned}
 $$
 
-当 $R_D/R_D^\ast$ 很小，$D'\approx U_D(1+R_D)$。当 $R_D$ 增大，$D'$ 逼近 $U_D(1+R_D^\ast)$，同样多的训练步数只换来很少的有效数据增益。论文进一步对过宽模型的参数收益做类似修正，把 $D',N'$ 代入经验损失 $\mathcal L=E+A/(N')^a+B/(D')^b$。论文的“约四轮内损失差异很小”限定在所测固定算力对比，数学上的饱和曲线也无法单独表达重复过多后实际损失回升。[Scaling Data-Constrained Language Models，§4 与衰减推导附录](https://www.jmlr.org/papers/v26/24-1000.html)
+当 $R_D/R_D^\ast$ 很小，$D'\approx U_D(1+R_D)$。当 $R_D$ 增大，$D'$ 逼近 $U_D(1+R_D^\ast)$，同样多的训练步数只换来很少的有效数据增益。论文进一步对过宽模型的参数收益做类似修正，把 $D',N'$ 代入经验损失 $\mathcal{L}=E+A/(N')^a+B/(D')^b$。论文的“约四轮内损失差异很小”限定在所测固定算力对比，数学上的饱和曲线也无法单独表达重复过多后实际损失回升。[Scaling Data-Constrained Language Models，§4 与衰减推导附录](https://www.jmlr.org/papers/v26/24-1000.html)
 
 在单域的粗略预算模型中，筛选后若仅剩 $U_i$ 唯一 token，阶段内分配 $T_i$ 个曝光 token，在 $T_i\ge U_i$ 且均匀复用时有 $R_i=T_i/U_i-1$。继续提高阈值会降低 $U_i$，并可能让相同 $T_i$ 更快进入饱和区。可在固定训练预算下交叉消融阈值和配比，并一起报告域内唯一 token、曝光曲线和保留集分数。这里逐域应用衰减律属于实验设计近似，领域间知识交互需通过训练验证。
 
@@ -155,7 +166,7 @@ alpha_sum += alpha
 | --- | --- | --- |
 | 抽取、规则与精确去重 | 总字节量为 $V$ 时，扫描和哈希为 $O(V)$，精确指纹表期望 $O(N)$ 空间。外存排序按记录数计 $O(N\log N)$ 比较 | 网页解压、PDF 解析及主机名分布长尾 |
 | MinHash 与建桶 | 每文档 $s_i$ 个唯一 shingle，朴素独立哈希需 $O(m\sum_i s_i)$，签名占 $O(Nm)$，生成 $Nb$ 条带记录。全局排序可用 $O(Nb\log(Nb))$ 次比较 | 同一桶大小为 $u$ 时全枚举会产生 $\binom u2$ 对，最坏二次。应监控大桶与实际候选数 |
-| 精确复核与聚类 | 对候选集合 $\mathcal C$，用有序集合归并的成本为 $O(\sum_{(i,j)\in\mathcal C}(s_i+s_j))$。并查集可流式吃入确认边，只需 $O(N)$ 节点状态 | 保留多粒度索引会增加 I/O。跨快照和跨模态重复需要额外特征 |
+| 精确复核与聚类 | 对候选集合 $\mathcal{C}$，用有序集合归并的成本为 $O(\sum_{(i,j)\in\mathcal{C}}(s_i+s_j))$。并查集可流式吃入确认边，只需 $O(N)$ 节点状态 | 保留多粒度索引会增加 I/O。跨快照和跨模态重复需要额外特征 |
 | 模型筛选与改写 | fastText 受词/子词特征总量支配。稠密 Transformer 打分每层的注意力算术项约 $O(L^2d)$、投影和 FFN 项约 $O(Ld^2)$。改写还需按生成长度付出自回归解码 | 长文切块、重叠上下文与多次生成会放大消费 |
 | DoReMi | 若一批有 $M$ 个有效 token，额外域统计与更新为 $O(M+K)$，所需域状态 $O(K)$。总成本主要来自参考训练、代理训练及参考前向 | 提前缓存参考损失可省重复前向，但按 token 存储是 $O(D)$，tokenizer、分块及掩码必须一致 |
 | 训练 packing | 对 $N$ 个样本，有序剩余容量结构可把 best-fit 候选查找维持在每样本对数时间。无跨样本依赖要求时可用样本内 mask 或对应变长内核 | 平均长度、超长文档分布和边界索引。普通稠密掩码不会自动省掉所有跨样本或 padding 算术 |

@@ -49,36 +49,44 @@ Llama 3 的语言主干、视觉适配和训练阶段见 [The Llama 3 Herd of Mo
 
 ## 三、参数量与 KV Cache 核算
 
-以 **Llama-3.1-405B** 为典型核算样本（$L = 126, H = 16384, I = 53248, n_q = 128, n_{kv} = 8, d_h = 128, V = 128256$）：
+以 **Llama-3.1-405B** 为典型核算样本（$L = 126, H = 16384, I = 53248, n_q = 128, n_{\mathrm{kv}} = 8, d_h = 128, V = 128256$）：
 
 1. **Embedding &amp; Unembedding（独立参数）**：
 
    $$
-   P_{\text{emb+head}} = 2 \times 128256 \times 16384 = 4.203\text{B}
+   P_{\mathrm{emb+head}}=2VH=2\cdot128{,}256\cdot16{,}384=4{,}202{,}692{,}608.
    $$
 
 2. **单层 Attention（GQA 16:1，无 Bias）**：
 
    $$
-   P_{\text{attn}}^{(1)} = H(n_q d_h) + 2H(n_{kv} d_h) + (n_q d_h)H = 2H^2 + \frac{1}{8}H^2 = 2.125 \times 16384^2 = 570.43\text{M}
+   \begin{aligned}
+   P_{\mathrm{attn}}^{(1)}
+     &=2Hn_qd_h+2Hn_{\mathrm{kv}}d_h\\
+     &=\tfrac{17}{8}H^2\approx570.43\times10^6.
+   \end{aligned}
    $$
 
 3. **单层 SwiGLU FFN**：
 
    $$
-   P_{\text{ffn}}^{(1)} = 3 \times 16384 \times 53248 = 2,617.25\text{M} \approx 2.617\text{B}
+   P_{\mathrm{ffn}}^{(1)}=3HI=2{,}617{,}245{,}696.
    $$
 
 4. **126 层总量校验**：
 
    $$
-   P_{\text{total}} = 4.203 + 126 \times (0.57043 + 2.61725 + 3.28\times 10^{-5}) \approx 405.853\text{B}
+   \begin{aligned}
+   P_{\mathrm{total}}
+    &=P_{\mathrm{emb+head}}+L\bigl(P_{\mathrm{attn}}^{(1)}+P_{\mathrm{ffn}}^{(1)}+2H\bigr)+H\\
+    &=405{,}853{,}388{,}800\approx405.853\times10^9.
+   \end{aligned}
    $$
 
-5. **BF16 KV Cache 对比**：
-   - **Llama-3.1-8B**：`32L × 2 × 8 × 128 × 2B = 128.00 KiB/token`（128K 下约 `15.63 GiB`）；
-   - **Llama-3.1-70B**：`80L × 2 × 8 × 128 × 2B = 320.00 KiB/token`（128K 下约 `39.06 GiB`）；
-   - **Llama-3.1-405B**：`126L × 2 × 8 × 128 × 2B = 504.00 KiB/token`（128K 满序列单条请求即占 **`61.52 GiB`**——尽管比 MHA 省 16 倍，依然逼近单张 80GB H100 上限，这也直接逼迫 Meta 在下一代 **Llama 4** 上转向 MoE + 3:1 Chunked/NoPE）。
+5. **BF16 KV Cache 对比（单序列，131,072 token）**：
+   - **Llama-3.1-8B**：`32L × 2 × 8 × 128 × 2B = 128.00 KiB/token`（128K 下约 `16 GiB`）；
+   - **Llama-3.1-70B**：`80L × 2 × 8 × 128 × 2B = 320.00 KiB/token`（128K 下约 `40 GiB`）；
+   - **Llama-3.1-405B**：`126L × 2 × 8 × 128 × 2B = 504.00 KiB/token`（128K 满序列单条请求即占 **`63 GiB`**——尽管比 MHA 省 16 倍，依然逼近单张 80GB H100 上限，这也直接逼迫 Meta 在下一代 **Llama 4** 上转向 MoE + 3:1 Chunked/NoPE）。
 
 ---
 

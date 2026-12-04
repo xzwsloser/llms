@@ -122,7 +122,7 @@ sidebar:
      (\mathbf{q}_{t,h}^C)^\top (W_h^{UK} \mathbf{c}_j^{KV}) = \big((W_h^{UK})^\top \mathbf{q}_{t,h}^C\big)^\top \mathbf{c}_j^{KV} \triangleq (\tilde{\mathbf{q}}_{t,h}^C)^\top \mathbf{c}_j^{KV}
      $$
 
-     对于 Value 投影 $W_h^{UV} \in \mathbb{R}^{128 \times 512}$，令 $a_{t,j,h} = \operatorname{Softmax}_j(s_{t,j,h})$，则输出可先在 512 维潜空间加权后再统一恢复：
+     对于 Value 投影 $W_h^{UV} \in \mathbb{R}^{128 \times 512}$，令 $a_{t,j,h} = \operatorname{softmax}_j(s_{t,j,h})$，则输出可先在 512 维潜空间加权后再统一恢复：
 
      $$
      \mathbf{u}_t = \sum_{h=1}^{128} W_h^O \left(\sum_{j=1}^t a_{t,j,h} W_h^{UV} \mathbf{c}_j^{KV}\right) = \sum_{h=1}^{128} W_h^O W_h^{UV} \left(\sum_{j=1}^t a_{t,j,h} \mathbf{c}_j^{KV}\right)
@@ -181,7 +181,7 @@ sidebar:
 2. **训练目标与调度**：交叉熵损失为
 
    $$
-   \mathcal{L}_{\text{MTP}} = \frac{\lambda}{D} \sum_{k=1}^D \mathcal{L}_{\text{MTP}}^k
+   \mathcal{L}_{\mathrm{MTP}} = \frac{\lambda}{D} \sum_{k=1}^D \mathcal{L}_{\mathrm{MTP}}^k
    $$
 
    其中前 `10T` tokens 设 $\lambda = 0.3$，后 `4.8T` tokens 降为 $\lambda = 0.1$（§4.2 L793）。
@@ -270,16 +270,32 @@ sidebar:
    - **Rule-Based RM**（§5.2.1）：数学题验证指定框内答案、编程题通过编译器跑测试用例，防止奖励黑客。
    - **Model-Based RM 与自反馈**：§5.2.1 的奖励模型由 V3 SFT 检查点训练，偏好数据包含产生该奖励的思维链（CoT）；§5.4.2 进一步在开放通用场景引入 Constitutional AI 式自反馈，利用 DeepSeek-V3 多数投票结果作为奖励源（Table 8 显示 `DeepSeek-V3 (maj@6)` 在 RewardBench 均分达 **`89.6`**）。
 2. **GRPO 目标函数**（§5.2.2 式 (26)–(28)）：
-   省去独立 Critic（Value）模型，对每个问题 $q$ 从旧策略 $\pi_{\theta_{\text{old}}}$ 采样一组输出 $\{o_1, \dots, o_G\}$，用组内标准化奖励计算优势 $A_i = \frac{r_i - \operatorname{mean}(\{r_j\})}{\operatorname{std}(\{r_j\})}$：
+   对问题 $q\sim\mathcal{D}$，从固定旧策略 $\pi_{\mathrm{old}}(\cdot\mid q)$ 独立采样 $G$ 条回答 $o_{1:G}$。以下沿用论文的回答级记号（§5.2.2，式 (26)–(28)）：
 
    $$
    \begin{aligned}
-   \mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}\Bigg[\frac{1}{G}\sum_{i=1}^G \Bigg(&\min\left(\frac{\pi_\theta(o_i|q)}{\pi_{\theta_{\text{old}}}(o_i|q)}A_i,\ \operatorname{clip}\left(\frac{\pi_\theta(o_i|q)}{\pi_{\theta_{\text{old}}}(o_i|q)}, 1-\epsilon, 1+\epsilon\right)A_i\right) \\
-   &- \beta \mathbb{D}_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})\Bigg)\Bigg]
+   \mathcal{J}_{\mathrm{GRPO}}(\theta)
+    &= \mathbb{E}_{q,\,o_{1:G}}\!\left[\frac{1}{G}\sum_{i=1}^G
+          \bigl(U_i(\theta)-\beta\widehat D_i\bigr)\right],\\
+   U_i(\theta)
+    &= \min\!\left\{r_i(\theta)A_i,\,
+       \operatorname{clip}\bigl(r_i(\theta),1-\epsilon,1+\epsilon\bigr)A_i\right\},\\
+   r_i(\theta)
+    &= \frac{\pi_\theta(o_i\mid q)}{\pi_{\mathrm{old}}(o_i\mid q)}.
    \end{aligned}
    $$
 
-其中逐样本非负散度估计量为 $\rho_i^{\text{ref}} - \log \rho_i^{\text{ref}} - 1$（令 $\rho_i^{\text{ref}} = \frac{\pi_{\text{ref}}(o_i|q)}{\pi_\theta(o_i|q)}$，该估计量逐样本非负，且当采样分布为 $\pi_\theta$ 时其期望等于 $\mathbb{D}_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$）。
+   令 $R_i$ 为回答奖励，$\mu_R,\sigma_R$ 为组内均值与标准差。当 $\sigma_R>0$ 时，组内优势和参考策略惩罚为：
+
+   $$
+   \begin{aligned}
+   A_i &= \frac{R_i-\mu_R}{\sigma_R},\\
+   z_i &= \frac{\pi_{\mathrm{ref}}(o_i\mid q)}{\pi_\theta(o_i\mid q)},\\
+   \widehat D_i &= z_i-\log z_i-1.
+   \end{aligned}
+   $$
+
+   $\widehat D_i$ 是逐样本非负的 K3 估计量。在当前策略上采样且两策略具有共同支持时，期望等于相应的反向 KL。上式的数据来自旧策略，二者的采样口径应分别理解。依据 [DeepSeek-V3 §5.2.2](https://arxiv.org/html/2412.19437v2#S5.SS2)（检索日期 2026-12-04）。
 
 ---
 

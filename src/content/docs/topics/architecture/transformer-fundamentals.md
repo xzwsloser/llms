@@ -34,7 +34,7 @@ description: "从雅可比、参数预算和频域推导现代 Transformer 的�
 
 ### 4.1 LayerNorm 与 RMSNorm 的雅可比
 
-令 `P=I-11^ᵀ/d` 为去均值投影，`D_γ=diag(γ)`。LayerNorm 的分母来自中心化后的平方均值，RMSNorm 的分母来自原向量。对 `v/ρ` 求微分得到 `dv/ρ-v dρ/ρ^2`，LayerNorm 再用 `dv=P dx`。
+令 $P=I-\mathbf{1}\mathbf{1}^\top/d$ 为去均值投影，$D_\gamma=\operatorname{diag}(\gamma)$ 为增益矩阵。LayerNorm 的分母来自中心化后的平方均值，RMSNorm 的分母来自原向量。对 `v/ρ` 求微分得到 `dv/ρ-v dρ/ρ^2`，LayerNorm 再用 `dv=P dx`。
 
 $$
 \begin{aligned}
@@ -49,12 +49,15 @@ $$
 
 LayerNorm 对全一方向的导数精确为零。以 RMSNorm 为例，在增益矩阵之前，径向 `x` 的系数是 `ε/ρ_R^3`，正交方向的系数是 `1/ρ_R`；LayerNorm 在中心化子空间上有同样的径向结论。非均匀增益可改变输出方向，因此这些系数描述的是乘以 `D_γ` 之前的算子。RMSNorm 保留均值分量，两者在 `ε>0` 时对整体缩放均只有近似不变性。依据 Layer Normalization §3、RMSNorm §3。
 
-Zero-Centered RMSNorm 存储的是增量 `w`，初始化为零，初始有效增益为一。设 `x̄=x/ρ_R`，上游梯度为 `g`，跨 token 共享的增益梯度需要沿所有使用位置求和。
+Zero-Centered RMSNorm 存储的是增量 `w`，初始化为零，初始有效增益为一。用 $t$ 标识共享参数的使用位置，设 $\bar x_t=x_t/\rho_R(x_t)$，上游梯度为 $g_t$。
 
 $$
-y=(\mathbf1+w)\odot\bar x,\qquad
-\nabla_w\mathcal L=\sum_{\text{token}}g\odot\bar x,\qquad
-\nabla_x\mathcal L=J_R^\top g\quad(\gamma=\mathbf1+w).
+\begin{aligned}
+y_t&=(\mathbf{1}+w)\odot\bar x_t,\\
+\nabla_w\mathcal{L}&=\sum_t g_t\odot\bar x_t,\\
+\nabla_{x_t}\mathcal{L}&=J_R(x_t)^\top g_t,
+\qquad \gamma=\mathbf{1}+w.
+\end{aligned}
 $$
 
 在前向映射上，`γ=1+w` 与普通 RMSNorm 一一对应。若优化器对存储参数施加 AdamW 衰减，衰减 `w` 会把有效增益拉向一，衰减 `γ` 会把增益拉向零。具体效果取决于归一化参数是否参与衰减；可学习增益仍可变号或超过一。Qwen3.8-Next 报告 §2.1 说明沿用 Qwen3-Next 的 zero-centered 设定。
@@ -65,12 +68,12 @@ $$
 
 $$
 \begin{aligned}
-x_+^{\rm Pre}&=x+F(N_{\rm in}(x)),\\
-g^{\rm Pre}&=g_+ + P_N^\top A^\top g_+,\\[0.35em]
-x_+^{\rm Post}&=N_{\rm out}(x+F(x)),\\
-g^{\rm Post}&=(I+A)^\top Q_N^\top g_+,\\[0.35em]
-x_+^{\rm Sandwich}&=x+N_{\rm out}(F(N_{\rm in}(x))),\\
-g^{\rm Sandwich}&=g_+ + P_N^\top A^\top Q_N^\top g_+.
+x_+^\mathrm{Pre}&=x+F(N_\mathrm{in}(x)),\\
+g^\mathrm{Pre}&=g_+ + P_N^\top A^\top g_+,\\[0.35em]
+x_+^\mathrm{Post}&=N_\mathrm{out}(x+F(x)),\\
+g^\mathrm{Post}&=(I+A)^\top Q_N^\top g_+,\\[0.35em]
+x_+^\mathrm{Sandwich}&=x+N_\mathrm{out}(F(N_\mathrm{in}(x))),\\
+g^\mathrm{Sandwich}&=g_+ + P_N^\top A^\top Q_N^\top g_+.
 \end{aligned}
 $$
 
@@ -100,9 +103,9 @@ $$
 $$
 \begin{aligned}
 \frac{\partial z}{\partial u}
- &=\mathbf 1_{\lvert u\rvert<10}\operatorname{SiLU}(\tilde a),\\
+ &=\mathbf{1}_{\lvert u\rvert<10}\operatorname{SiLU}(\tilde a),\\
 \frac{\partial z}{\partial a}
- &=\mathbf 1_{a<10}\,\tilde u\,[\sigma(\tilde a)+\tilde a\,\sigma(\tilde a)(1-\sigma(\tilde a))].
+ &=\mathbf{1}_{a<10}\,\tilde u\,[\sigma(\tilde a)+\tilde a\,\sigma(\tilde a)(1-\sigma(\tilde a))].
 \end{aligned}
 $$
 
@@ -117,7 +120,7 @@ $$
 \omega_j&=b^{-2j/d_r},&
 z'_{p,j}&=z_j e^{ip\omega_j},&
 v'_{q,j}&=v_j e^{iq\omega_j},\\
-\langle z'_p,v'_q\rangle_{\mathbb R}
+\langle z'_p,v'_q\rangle_{\mathbb{R}}
  &=\sum_j\Re\!\left(z_j\overline{v_j}\,e^{i(p-q)\omega_j}\right).
 \end{aligned}
 $$
@@ -140,32 +143,32 @@ YaRN 的 NTK-by-parts 用训练窗口内的旋转圈数 `r_j=L_0ω_j/(2π)` 区�
 
 $$
 \begin{aligned}
-\gamma_j^{\rm paper}
- &=\operatorname{clip}\left(\frac{r_j-\beta_{\rm slow}}{\beta_{\rm fast}-\beta_{\rm slow}},0,1\right),\\
+\gamma_j^\mathrm{paper}
+ &=\operatorname{clip}\left(\frac{r_j-\beta_\mathrm{slow}}{\beta_\mathrm{fast}-\beta_\mathrm{slow}},0,1\right),\\
 j(\beta)&=\frac{d_r\log(L_0/(2\pi\beta))}{2\log b},\\
-j_f&=\lfloor j(\beta_{\rm fast})\rfloor,\qquad j_s=\lceil j(\beta_{\rm slow})\rceil,\\
-\gamma_j^{\rm code}
+j_f&=\lfloor j(\beta_\mathrm{fast})\rfloor,\qquad j_s=\lceil j(\beta_\mathrm{slow})\rceil,\\
+\gamma_j^\mathrm{code}
  &=1-\operatorname{clip}\left(\frac{j-j_f}{j_s-j_f},0,1\right),\\
 \omega_j'&=\gamma_j\omega_j+(1-\gamma_j)\omega_j/s .
 \end{aligned}
 $$
 
-实际实现夹紧索引边界，并在上下端点重合时给分母加小量。DeepSeek-V3 发布配置使用 `L_0=4096`、`s=40`、`β_fast=32`、`β_slow=1`。频率只改相位；YaRN 另用经验打分尺度调节注意力熵。对全部维度都旋转的情况，把旋转后的 Q 和 K 各乘 `m(s)`，等效于把 logit 乘 `m^2=1/t`，其中 `t` 为相对于原 logit 的 softmax 温度。
+上式末行的 $\gamma_j$ 代入论文值或代码值即可得到各自的混频。实际实现夹紧索引边界，并在上下端点重合时给分母加小量。DeepSeek-V3 发布配置使用 `L_0=4096`、`s=40`、`β_fast=32`、`β_slow=1`。频率只改相位；YaRN 另用经验打分尺度调节注意力熵。对全部维度都旋转的情况，把旋转后的 Q 和 K 各乘 `m(s)`，等效于把 logit 乘 `m^2=1/t`，其中 $\tau$ 为相对于原 logit 的 softmax 温度，$Q^{\mathrm{rot}},K^{\mathrm{rot}}$ 表示旋转后、幅值缩放前的查询与键。
 
 $$
 m(s)=1+0.1\log s,\qquad
-\mathrm{logits}=\frac{Q'K'^\top}{t\sqrt{d_h}},\qquad t=m(s)^{-2}.
+\mathrm{logits}=\frac{Q^{\mathrm{rot}}(K^{\mathrm{rot}})^\top}{\tau\sqrt{d_h}},\qquad\tau=m(s)^{-2}.
 $$
 
 部分旋转时，直接放大正余弦只会放大旋转部分的内积。DeepSeek-V3 的官方 MLA 对完整打分乘 `m(s)^2`；本地 HF 适配对旋转部分使用 `m(s;a)/m(s;c)` 的幅度，对完整分数乘 `m(s;c)^2`，其中 `m(s;k)=1+0.1kln s`，`a=mscale`，`c=mscale_all_dim`，此处 `s>1`。因此旋转部分的最终因子为 `m(s;a)^2`，内容部分为 `m(s;c)^2`。发布配置两者皆为 1，因而与官方推理代码在打分放置上对齐。来源为 YaRN 论文的 NTK-by-parts 与 Attention Scaling 段，以及两份 DeepSeek-V3 实现。
 
 ### 4.5 Qwen3 的 QK-Norm
 
-Qwen3 §2 的 QK-Norm 在 Q/K 投影并拆头后，分别沿最后一维做 RMSNorm。Qwen3-32B 的 Q、K 形状分别为 `[B,L,64,128]` 和 `[B,L,8,128]`。各有一组长度为 128 的增益，在各自的头和 token 间广播，V 走原有投影。随后施加 RoPE，再按 GQA 的 8:1 分组计算注意力。
+Qwen3 §2 的 QK-Norm 在 Q/K 投影并拆头后，分别沿最后一维做 RMSNorm。Qwen3-32B 的 Q、K 形状分别为 `[B,L,64,128]` 和 `[B,L,8,128]`。各有一组长度为 128 的增益，在各自的头和 token 间广播，V 走原有投影。随后施加 RoPE，再按 GQA 的 8:1 分组计算注意力。$g(h)$ 是查询头 $h$ 对应的 KV 头，键侧以同样方式归一化并使用独立增益。
 
 $$
 \begin{aligned}
-\hat q_h &= D_{\gamma_q}q_h/\sqrt{\lVert q_h\rVert_2^2/d_h+\epsilon},\\
+\hat q_{p,h} &= D_{\gamma_q}q_{p,h}/\sqrt{\lVert q_{p,h}\rVert_2^2/d_h+\epsilon},\\
 \ell_{pq,h} &= \frac{\langle R_p\hat q_{p,h},R_q\hat k_{q,g(h)}\rangle}{\sqrt{d_h}}.
 \end{aligned}
 $$
@@ -182,8 +185,8 @@ $$
 G&=\operatorname{unvec}\left(\sigma(W_u\,\operatorname{SiLU}(W_d v/n_r))\right),\\
 x&=\frac1{n_r}\sum_i G_i\odot\hat R_i,\qquad y=F(x),\\
 s&=2\sigma(W_w v/n_r),\qquad R_i'=R_i+s_i y,\\
-W_d&\in\mathbb R^{r\times n_r d},\quad W_u\in\mathbb R^{n_r d\times r},
-\quad W_w\in\mathbb R^{n_r\times n_r d}.
+W_d&\in\mathbb{R}^{r\times n_r d},\quad W_u\in\mathbb{R}^{n_r d\times r},
+\quad W_w\in\mathbb{R}^{n_r\times n_r d}.
 \end{aligned}
 $$
 

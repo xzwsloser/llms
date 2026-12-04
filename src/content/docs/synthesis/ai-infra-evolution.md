@@ -41,7 +41,7 @@ sidebar: { order: 4 }
 
 $$
 S_{i+1}=A_i S_i+U_i,qquad
-(A_j,U_j)circ(A_i,U_i)=(A_j A_i,A_j U_i+U_j).
+(A_j,U_j)\circ(A_i,U_i)=(A_j A_i,A_j U_i+U_j).
 $$
 
 KCP 交换的是 KDA 的转换和贡献，LASP-2 线性分支可利用其衰减结构聚合状态。对 LASP-2，若单片状态为 $[B,h,d_k,d_v]$，元素宽 $q$ 字节，则 $U=qBhd_kd_v$ 字节。$c$ 路环形 AllGather 前、反向各一次且同宽时，每卡共发送 $2(c-1)U$ 字节。Softmax 分支交换 KV token 时，载荷仍随序列长度增加。[Kimi K3 §5.1.2](https://arxiv.org/html/2607.24653v2) · [LASP-2 §3.2–3.5](https://arxiv.org/html/2502.07563)
@@ -85,11 +85,11 @@ OCP MXFP4 用 32 个 E2M1 值共享一个 E8M0 scale，忽略对齐与额外元�
 | EAGLE-3 | Kimi K3 将预训练的一层 MTP 微调为融合多层 AttnRes 特征的草稿头，并做七步展开训练。 | 多层特征和训练时展开用于提升多步候选质量，线上收益随验证树、接受率和批量变化。[Kimi K3 后训练章节](https://arxiv.org/html/2607.24653v2) · [EAGLE-3 §3](https://arxiv.org/abs/2503.01840) |
 | DFlash 块扩散 | 草稿器在单步并行提案一块位置，再交目标模型验证。 | Muse Glimmer-30B 的五层草稿器使用 16-token 块。模型卡所列 RTX 5090、4-bit K-Quant 配置下，从 **74.9 到 233.4 tok/s，约 3.1×**。[DFlash](https://arxiv.org/abs/2602.06036) · [Muse Glimmer-30B 模型卡](https://huggingface.co/meta-models/Muse-Glimmer-30B) |
 
-令 $p_i$ 为前 $i-1$ 个草稿均通过时第 $i$ 个草稿通过的条件概率。对线性草稿、无 EOS 截断且验证轮总会再提交一个目标 token 的情形，期望提交数及相对逐 token 的耗时加速近似为
+令 $\gamma$ 为每轮草稿数，$p_i$ 为前 $i-1$ 个草稿均通过时第 $i$ 个草稿通过的条件概率。对线性草稿、无 EOS 截断且验证轮总会再提交一个目标 token 的情形，期望提交数及相对逐 token 的耗时加速近似为
 
 $$
 G_\gamma=1+\sum_{i=1}^{\gamma}\prod_{j=1}^i p_j,qquad
-S_T\approx\frac{G_\gamma T_1}{\gamma T_d+T_v(\gamma)+T_o}.
+S_{\mathrm{lat}}\approx\frac{G_\gamma T_1}{\gamma T_d+T_v(\gamma)+T_o}.
 $$
 
 $T_1$ 是基线单 token 耗时，$T_d$ 是单步草稿耗时，$T_v(\gamma),T_o$ 分别为整轮验证和其他开销。块式草稿应用整轮实测草稿耗时替代 $\gamma T_d$。树形候选须依验证拓扑统计实际提交数。多数候选拒绝、验证扩大 KV 访问或排队增长时，单请求收益与并发 goodput 可出现不同走势。[注意力与推理内核专题](/llms/topics/infra/attention-and-inference-kernels/)

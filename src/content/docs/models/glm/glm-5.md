@@ -94,7 +94,7 @@ DeepSeek-V3 训练仅挂载 1 层 MTP 却在推理时外推预测多步，存在
 1. **Multi-Task Rollout Orchestrator + TITO Gateway**：中心编排器通过 HTTP 微服务管理 `>1,000` 并发轨迹；**Token-in-Token-out (TITO)** 网关直接拦截推理侧原始 Token ID 与 `log π_rollout`，彻底根治“Text-in-Text-out 二次分词边界漂移”；
 2. **Reasoning RL (IcePop) 与 Direct Double-Sided IS**：
    - 在同步推理 RL 中采用 **IcePop**（$\beta=2, \epsilon_{\text{low}}=0.2, \epsilon_{\text{high}}=0.28, G=32$）剔除训练引擎与推理引擎概率比率 $\rho_{i,t} \notin [1/\beta, \beta]$ 的异常 Token；
-   - 在全异步 Agentic RL 中进一步提出 **直接双边重要性采样**（Eq. 3–5），直接以推理机输出的 $\pi_{\text{rollout}}$ 替代昂贵的历史 $\pi_{\theta_{\text{old}}}$ 检查点池计算 $r_t(\theta)=\pi_\theta/\pi_{\text{rollout}}$，一旦越界 $(1-\epsilon_\ell, 1+\epsilon_h)$ 即零梯度掩码，同时丢弃版本滞后 $w' - w_0 > \tau$ 的过时轨迹并在权重推送至 Rollout 机时 **重置优化器状态**；
+   - 在全异步 Agentic RL 中进一步提出 **直接双边重要性采样**（Eq. 3–5），直接以推理机输出的 $\pi_{\text{rollout}}$ 替代昂贵的历史 $\pi_{\theta_{\mathrm{old}}}$ 检查点池计算 $r_t(\theta)=\pi_\theta/\pi_{\text{rollout}}$，一旦越界 $(1-\epsilon_\ell, 1+\epsilon_h)$ 即零梯度掩码，同时丢弃版本滞后 $w' - w_0 > \tau$ 的过时轨迹并在权重推送至 Rollout 机时 **重置优化器状态**；
 3. **DSA RL 确定性工程洞见（§3.2）**：由于 `K=2048` 索引回放存储和跨机传输代价不可接受，智谱发现 SGLang/CUDA 非确定性 TopK 算子会导致 RL 数步后熵迅速坍缩，最终在 **训练引擎强行改用确定性 `torch.topk` 并默认冻结 DSA Indexer 参数**；
 4. **DP-Aware 一致性哈希路由 + PD 分离**：同一 Rollout ID 全程绑定至固定 DP Rank 最大化 RadixCache 复用，并将 Prefill 与 Decode 物理分离避免长上下文重算抢占解码长尾；
 5. **跨阶段在策略蒸馏（Cross-Stage OPD，§3.5 Eq. 2）**：以 `G=1, BS=1024` 使用各前序阶段专家 Teacher 构造无梯度优势信号 $\hat{A}_{i,t} = \operatorname{sg}[\log(\pi_{\text{teacher}} / \pi_\theta)]$，一次性治愈连续多阶段 RL 带来的能力遗忘。

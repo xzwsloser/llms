@@ -51,13 +51,16 @@ DeepSeek-V4.1-Flash 针对智能体时代“超长输入、重 Prefill 与海量
 ### 2.1 Causal Encoder-Decoder (CED)：Prefill 计算减半（§2.2）
 
 针对长上下文 Agent 工具调用频发导致 Prefill 占比飙升的问题，V4.1-Flash 借鉴 YoCo 将 40 层骨干划分为 **20 层 Causal Encoder（L0–19）+ 20 层 Decoder（L20–39）**：
-- **全局注意力直接投影**：所有 Decoder 层（$l > L/2 = 20$）的全局 KV 条目不再从本层隐状态 $H_l$ 计算，而是**直接从第 20 层（Encoder 末层）隐状态 $H_{20}$ 投影生成**（实际上在 CSA2 下全部 Decoder 共用由 L20 产出的那一套全局 Main KV，§2.2 式 1、§2.3.1）：
+- **全局注意力直接投影**：用从零编号的层索引 $l$ 和输出状态 $H^{\mathrm{enc}}$ 改写报告 §2.2 式 (1)。Decoder 的全局 KV 候选 $C_l$ 和压缩权重 $Z_l$ 均由 Encoder 末层的输出投影。CSA2 的实际配置只在 L20 构造全局主 KV，由后续 Decoder 层共享（§2.3.1）：
 
-$$
-C_l = H_{L/2} W_l^{KV}, \qquad Z_l = H_{L/2} W_l^{Z}, \qquad l > \frac{L}{2}
-$$
+  $$
+  \begin{aligned}
+  C_l &= H^{\mathrm{enc}} W_l^{\mathrm{KV}},\\
+  Z_l &= H^{\mathrm{enc}} W_l^Z,\qquad l\in\{20,\ldots,39\}.
+  \end{aligned}
+  $$
 
-- **Prefill 跳过 Decoder 主体**：面对未命中前缀的 $N$ 个新 Token，Prefill 仅需前向执行 **前 20 层 Encoder**（仅 **8 B** 激活参数！），复杂度由 $\mathcal{O}(NL)$ 降至 $\mathcal{O}(NL/2 + n_{\text{win}} L/2) \approx \mathcal{O}(NL/2)$。仅每层各自的 SWA 局部状态需用 **Decoder SWA Bounded Replay** 补算最后 $n_{\text{win}} = 128$ 个 token，使得全 40 层均保留深层局部建模能力。
+- **Prefill 跳过 Decoder 主体**：面对未命中前缀的 $N$ 个新 Token，Prefill 仅需前向执行 **前 20 层 Encoder**（仅 **8 B** 激活参数！），在报告的层与 token 计数口径下，原本为 $NL$，启用 bounded replay 后约为 $NL/2+n_{\mathrm{win}}L/2$，其中 $L=40$ 是总层数。$N\gg n_{\mathrm{win}}$ 时约减半。仅每层各自的 SWA 局部状态需用 **Decoder SWA Bounded Replay** 补算最后 $n_{\text{win}} = 128$ 个 token，使得全 40 层均保留深层局部建模能力。
 
 ### 2.2 CSA2：压缩维度 × 跨层复用 × 层次化索引（§2.3）
 
@@ -66,16 +69,19 @@ $$
    - **Full Mode**（Encoder `L2, L8, L14`；Decoder `L20`）：完整生成本层 Main KV、投影 Indexer $K^I$ 并运行索引器选 Top-512；
    - **Reindex Mode**（Decoder `L24, L28, L32, L36`）：**复用 `L20` 的 Main KV 与 $K^I$**，仅计算本层 Indexer $Q^I$ 重新打分挑选不同的 Top-512；
    - **Reuse Mode**（Encoder 每组后 5 层共 15 层；Decoder 每组后 3 层共 15 层）：完全复用前序的 Main KV **与** Top-512 索引，省掉全部 KV 生成与索引运算——占全网 75% 的 Reuse 层在推理期**仅需 15 个 Prefill Kernel / 11 个 Decode Kernel**（§3.2）！
-3. **Hierarchical Sparse Indexer（层次化稀疏索引器 §2.3.2）**：仅用于 Decoder（Post-training 期间同步感知引入）。由 `L20`（唯一扫全上下文的 Decoder Full 层）对全部位置按块（8 位置/块）取最大索引分，选出 `2,048` 个高分块构建最多 **`16,384` 个位置共享候选池**。后续 `L24/28/32/36` 的 Reindex 层只在该固定 `16,384` 候选池内打分选 Top-512，**彻底将深层索引复杂度从 $\mathcal{O}(L)$ 变为与上下文长度无关的 $\mathcal{O}(1)$**。
+3. **Hierarchical Sparse Indexer（层次化稀疏索引器 §2.3.2）**：仅用于 Decoder（Post-training 期间同步感知引入）。由 `L20`（唯一扫全上下文的 Decoder Full 层）对全部位置按块（8 位置/块）取最大索引分，选出 `2,048` 个高分块构建最多 **`16,384` 个位置共享候选池**。后续 `L24/28/32/36` 的 Reindex 层只在该固定 `16,384` 候选池内打分选 Top-512，**彻底将深层索引复杂度从按有效上下文长度 $T$ 扫描的 $\mathcal{O}(T)$，变成对固定容量候选池打分**。
 
 ### 2.3 FP4 Main KV Cache、Single-Pass mHC、Engram 与 DSpark（§2.4）
 
 1. **FP4 Main KV Cache（§2.4.4）**：全局 KV 只存 `[2, 8, 14, 20]` 共 4 层（其中 L2/8/14 经 $m=2$ 序列减半，等价有效存储 **2.5 层单倍序列长度**的 512 维向量！）。在后训练引入 **Post-RoPE QAT**：主干 KV（含非 RoPE 与 RoPE 64 维）统一量化为 **E2M1（每 16 通道配 1 个 E4M3 scale）**，并因 RMSNorm（最大权重 ~1）把 512 维特征 L2 范数界定在 $\sqrt{512} \approx 22.6$（远低于 $448 \times 6 = 2688$）而安全**省去 NVFP4 的二级全局 Scale**；解码时在注意力前反量化以兼容多硬件平台；SWA KV 因敏感仍维持 FP8。由此 HBM 全局 KV 压缩至 **`890 Bytes/token`**。
 2. **Single-Pass mHC &amp; Mega-mHC Kernel（§2.4.1）**：V4 的三步核顺序执行导致 $(4n+4)d$ 激活访存（两倍于理论下限 $(2n+2)d$）。V4.1 将输入混合系数向后移位一层的产物 $A_{l-1}$：
 
-$$
-X_{l+1} = B_l X_l + C_l \mathcal{F}_l(A_{l-1} X_l), \qquad (A_l, B_l, C_l) = \mathcal{H}(X_l)
-$$
+   $$
+   \begin{aligned}
+   X_{l+1} &= B_l X_l+C_l\mathcal{F}_l(A_{l-1}X_l),\\
+   (A_l,B_l,C_l)&=\mathcal{H}(X_l).
+   \end{aligned}
+   $$
 
    打破行内规约依赖后，单核 **Mega-mHC** 仅读写 $X_l$ 一遍即完成残差更新、上轮混合、pre-norm、FP8 转换与下轮系数计算，完美打平 **`(2n+2)d`** 理论极限（访存减半）。
 3. **Engram 196B 条件记忆（§2.4.2）**：均匀布置在 `L1` 与 `L14` 两层，涵盖 $\{2,3,4\}$-gram 共 8 个哈希头（压缩词表 `99,092`，单头维 `256`，素数级 ~`16M` 槽位/头），移除 V4 遗留短因果卷积以简化推理栈，采用 FP8 存储与 Sinkhorn 均衡优化。由于地址完全由输入 token ID 确定性哈希生成，推理时可通过 **Host DRAM RDMA 后台提前预取**完全掩盖通信。
@@ -119,11 +125,15 @@ DeepSeek-V4.1-Flash 在后训练刻意**冻结核心优化配方（SFT → Async
 2. **多脚手架异步扩展与 Checkpoint Merging（§5.1.2）**：将沙盒与统一轨迹控制层部署在非抢占 **DSec 平台**（支撑单物理机 `Sub-NUMA` 隔离并发超 **`2,500` 个容器**，全局百万级沙盒；含 `SCHED_IDLE` 与 AppArmor/eBPF 防作弊越狱机制），先后在 Claude Code、OpenCode、Pi、DSH 等异构 Scaffold 上扩展 RL 并周期性对不同路径 Checkpoint 做**模型合并（Model Merging）重初始化**以突破单次 RL 天花板。
 3. **连续可控推理强度 `reasoning_effort`（§5.1.4）**：在系统提示注入 `Reasoning Effort: {b} (range 1–100)`，同一 `(prompt, b)` 组内独立计算相对优势以防不同档位互相挤压，并将长度惩罚设为随 $b$ **指数衰减**：
 
-$$
-r_{b,j}^{\text{len}} = -\min\!\left( C_{\max},\; k(b)\,\frac{\ell_{b,j}}{L_{\text{norm}}} \right), \qquad k(b) = k_0 \exp\!\left( -\frac{b - b_{\min}}{\tau} \right)
-$$
+   $$
+   \begin{aligned}
+   r^{\mathrm{len}}(\ell,b)
+    &=-\min\!\left\{C_{\max},\,k(b)\frac{\ell}{L_{\mathrm{norm}}}\right\},\\
+   k(b)&=k_0\exp\!\left(-\frac{b-b_{\min}}{\tau}\right).
+   \end{aligned}
+   $$
 
-   使单模型权重无需切换即可沿帕累托前沿连续插值控制思考成本；2026-09 API 预设 `low=50, high=75, max=100`（评测发现 `b∈[60,80]` 即能以不到一半 token 换取接近满分收益，§5.3.2）。
+   其中 $\ell$ 为推理 token 数，$L_{\mathrm{norm}}$ 为参考长度，$C_{\max}$ 为扣分上限，$k_0$ 为最低强度 $b_{\min}$ 时的系数，$\tau$ 为衰减尺度。依据 [官方技术报告附录 C，式 (11)–(12)](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/DeepSeek_V41_Tech_Report.pdf)（检索日期 2026-12-04）。2026-09 API 预设 `low=50, high=75, max=100`（评测发现 `b∈[60,80]` 即能以不到一半 token 换取接近满分收益，§5.3.2）。
 
 ---
 

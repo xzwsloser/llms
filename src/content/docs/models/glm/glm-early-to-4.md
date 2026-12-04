@@ -54,25 +54,30 @@ sidebar:
 - **DeepNorm 取代 Pre-LN / Sandwich-LN（§2.1, §3）**：团队实验对比发现 Pre-LN 在百亿参数上虽稳定但下游指标偏弱，而传统 Post-LN 与 Sandwich-LN 在 130B FP16 下早期即崩溃。因此 `GLM-130B` 引入 **DeepNorm**：
 
 $$
-\operatorname{DeepNorm}(\mathbf{x}) = \operatorname{LayerNorm}\big(\alpha \cdot \mathbf{x} + \operatorname{SubLayer}(\mathbf{x})\big), \qquad \alpha = (2N)^{1/2}
+\operatorname{DeepNorm}(\mathbf{x})=\operatorname{LayerNorm}\bigl(\alpha\mathbf{x}+F(\mathbf{x})\bigr),\qquad \alpha=\sqrt{2N}.
 $$
 
-同时对注意力与前馈网络中的关键投影权重（`ffn`、`v_proj`、`out_proj`）施加 $(2N)^{-1/2}$ 的 Xavier 正态初始化缩放，把残差主干与分支方差严格锁在有界区间内（$N=70$）。
-- **Embedding Gradient Shrink (EGS，§3 Eq.)**：百亿模型使用 `FP16` 混合精度（`Apex O2`）极易在早期因词嵌入层梯度比其余层高出数个数量级而引发整网 NaN 坍塌。`GLM-130B` 在前向图中插入无感知梯度缩放（$\alpha=0.1$）：
+这里 $F$ 是单个注意力或前馈子层，$N$ 是 Transformer 层数。模型同时对注意力与前馈网络中的关键投影权重（`ffn`、`v_proj`、`out_proj`）施加 $(2N)^{-1/2}$ 的 Xavier 正态初始化缩放，把残差主干与分支方差严格锁在有界区间内（$N=70$）。
+- **Embedding Gradient Shrink (EGS，§3 Eq.)**：百亿模型使用 `FP16` 混合精度（`Apex O2`）极易在早期因词嵌入层梯度比其余层高出数个数量级而引发整网 NaN 坍塌。`GLM-130B` 在前向图中插入无感知梯度缩放（$\lambda_{\mathrm{EGS}}=0.1$）：
 
 $$
-E_{\text{out}} = \alpha E + (1 - \alpha)\operatorname{stop\_grad}(E), \qquad \frac{\partial \mathcal{L}}{\partial E} \leftarrow 0.1 \cdot \frac{\partial \mathcal{L}}{\partial E_{\text{out}}}
+\begin{aligned}
+\mathbf{E}_{\mathrm{out}}
+  &= \lambda_{\mathrm{EGS}}\mathbf{E}+(1-\lambda_{\mathrm{EGS}})\operatorname{sg}(\mathbf{E}),\\
+\frac{\partial\mathcal{L}}{\partial\mathbf{E}}
+  &= \lambda_{\mathrm{EGS}}\frac{\partial\mathcal{L}}{\partial\mathbf{E}_{\mathrm{out}}}.
+\end{aligned}
 $$
 
-该技巧以几乎为零的计算延迟消除了早期训练震荡，最终使 `GLM-130B` 稳定跑完 `400B` tokens 并在免量化微调的情况下直接支持 **INT4 推理**（部署门槛低至 `4×RTX 3090` 或 `8×RTX 2080 Ti`）。
+式中 $\operatorname{sg}$ 表示停止梯度，第二行表示经该嵌入支路反传的梯度。该技巧以几乎为零的计算延迟消除了早期训练震荡，最终使 `GLM-130B` 稳定跑完 `400B` tokens 并在免量化微调的情况下直接支持 **INT4 推理**（部署门槛低至 `4×RTX 3090` 或 `8×RTX 2080 Ti`）。
 
 ### 2.2 GLM-4-9B 与 GLM-4-32B：GQA-2、SwiGLU 参数重平衡与 Partial RoPE
 
 到了 `GLM-4`（arXiv:2406.12793 §2 Architecture），智谱正式收敛至业界主流的自回归高效架构，并针对中文词元密度与推理带宽做了系统优化：
 
 1. **Extreme GQA-2 与 FFN 容量重分配**：
-   - 将 MHA 替换为 **极端 16:1 / 24:1 压缩率的 GQA (`n_kv=2`)**：在 `GLM-4-9B` 中为 `32Q / 2KV`，单 token BF16 KV Cache 仅需 $40 \times 2 \times 2 \times 128 \times 2\text{B} = 40.00\text{ KiB}$；在 `GLM-4-32B-0414` 中为 `48Q / 2KV`，即便 61 层也仅需 `61.00 KiB / token`。
-   - 由于极端 GQA 大幅削减了 Key/Value 投影矩阵参数（$W_K, W_V$ 仅占 $W_Q$ 的 $1/16 \sim 1/24$），为了维持层内总容量，`GLM-4` 将 SwiGLU 的 `intermediate_size` 从标准的 $8H/3 \approx 2.67H$ 提高至 **$10H/3$ 级别**（`9B` 为 `13696 = 3.34H`，`32B` 为 `23040 = 3.75H`）。
+   - 将 MHA 替换为 **极端 16:1 / 24:1 压缩率的 GQA (`n_kv=2`)**：在 `GLM-4-9B` 中为 `32Q / 2KV`，单 token BF16 KV Cache 仅需 $40\cdot2\cdot2\cdot128\cdot2\,\mathrm{B}=40\,\mathrm{KiB}$；在 `GLM-4-32B-0414` 中为 `48Q / 2KV`，即便 61 层也仅需 `61.00 KiB / token`。
+   - 由于极端 GQA 大幅削减了 Key/Value 投影矩阵参数（$W_K, W_V$ 仅占 $W_Q$ 的 $1/24$ 至 $1/16$），为了维持层内总容量，`GLM-4` 将 SwiGLU 的 `intermediate_size` 从标准的 $8H/3 \approx 2.67H$ 提高至 **$10H/3$ 级别**（`9B` 为 `13696 = 3.34H`，`32B` 为 `23040 = 3.75H`）。
 2. **No Bias Except QKV → Zero Bias**：
    - `GLM-4-9B` 保留 `attention_bias=true`（仅在 Q/K/V 线性层保留偏置，移除 `O_proj` 与 FFN 偏置），论文指出该设计可带来轻微的长度外推改善；
    - `GLM-4-32B-0414` 进一步设置 `attention_bias=false`，与 `GLM-4` 后续推理模型保持彻底无偏置的高吞吐 Kernel 兼容性，同时配合 **`partial_rotary_factor=0.5`**（仅对每头 128 维中的前 64 维施加 RoPE，后 64 维保留纯内容匹配），这成为后来 `GLM-4.5/5` 解耦内容与位置维度的设计前身。

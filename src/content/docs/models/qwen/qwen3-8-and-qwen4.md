@@ -46,28 +46,46 @@ sidebar:
 
 ### 2.1 Qwen Sparse Attention (QSA §2.1.2)：微块压缩的轻量索引器
 
-针对 DeepSeek DSA 索引器本身仍保留 $\mathcal{O}(n^2)$ 复杂度以及 Cross-layer IndexShare 在混合架构（相邻全注意力层间隔 3 层 GDN 导致相似度低，Fig. 5a）上表现不佳的问题，QSA 在层内对索引器执行**微块级序列压缩**：
+针对 DeepSeek DSA 索引器本身仍保留 $\mathcal{O}(n^2)$ 复杂度（$n$ 为序列长度）以及 Cross-layer IndexShare 在混合架构（相邻全注意力层间隔 3 层 GDN 导致相似度低，Fig. 5a）上表现不佳的问题，QSA 在层内对索引器执行**微块级序列压缩**：
 1. **压缩顺序铁律（先池化再 RoPE，式 12–14）**：先对非重叠微块（`indexer_compress_ratio` $r = 4$）做平均池化并做 RMSNorm 得 $\widehat{\mathbf{k}}_b$，再以块起始位置 $p_b = b\cdot r$ 施加 64 维 Partial RoPE（避免不同旋转相位的 Token 在平均池化中相互抵消）：
 
    $$
-   \widehat{\mathbf{k}}_b = \operatorname{RMSNorm}\!\left(\operatorname{AvgPool}(\mathbf{k}_{p_b:p_b+r-1})\right), \qquad \mathbf{q}_i^h = \operatorname{PRoPE}(\widehat{\mathbf{q}}_i^h, i), \qquad \bar{\mathbf{k}}_b = \operatorname{PRoPE}(\widehat{\mathbf{k}}_b, p_b)
+   \begin{aligned}
+   \widehat{\mathbf{q}}_{i}^{h}
+    &= \operatorname{RMSNorm}(W_Q^h\mathbf{x}_i),\qquad
+      \mathbf{k}_i=W_K\mathbf{x}_i,\\
+   \widehat{\mathbf{k}}_b
+    &= \operatorname{RMSNorm}\!\left(
+     \frac{1}{r}\sum_{j=p_b}^{p_b+r-1}\mathbf{k}_j\right),\\
+   \mathbf{q}_i^h &= \operatorname{PRoPE}(\widehat{\mathbf{q}}_i^h,i),\\
+   \bar{\mathbf{k}}_b &= \operatorname{PRoPE}(\widehat{\mathbf{k}}_b,p_b).
+   \end{aligned}
    $$
 
-2. **块因果打分与 Top-512 展开（式 15–16）**：采用 4 头 Query / 1 共享 Key 的 MQA 索引器（$d^I = 128$），仅对完整观测块（$p_b + r - 1 \le i$）计算 $\sum_{h=1}^4 \operatorname{ReLU}(\langle \mathbf{q}_i^h, \bar{\mathbf{k}}_b \rangle)$，按预算 `K = 2048` 选出 **Top-512** 个微块展开并强制拼入当前尾部未满块。多步 MTP 直接复用主干 Top-K 索引。
+2. **块因果打分与 Top-512 展开（式 15–16）**：采用 4 头 Query / 1 共享 Key 的 MQA 索引器（$d^I = 128$），仅对完整观测块（$p_b + r - 1 \le i$）计算 $\sum_{h=1}^4 \operatorname{ReLU}(\langle \mathbf{q}_i^h, \bar{\mathbf{k}}_b \rangle)$，按预算 `K = 2048` 在有效候选中选择至多 $\lceil K/r\rceil=512$ 个微块，展开并截到 $K$；当前尾部未满块始终可见（式 (15)–(16) 及其后说明）。多步 MTP 直接复用主干 Top-K 索引。
 3. **1M 实测加速与精度反超**：在 `1M` 上下文核级实测中，QSA 相对 FlashInfer Paged GQA 取得 **Prefill 7.6× / Decode 4.9×** 加速（§2.1.2 Fig. 6），且平均基准分由 `75.9` **反升至 `76.8`**（MRCR-512K 由 `30.66 → 40.53`）。
 
 ### 2.2 Gated Residual (GR §2.2)：精简版超连接兼替代 Pre-Norm
 
 Qwen3.8-Flash-Next 对标 DeepSeek `mHC` 与 Kimi `AttnRes` 后发现：在 4 分支流（$n_r = 4$）上，**细粒度逐元素门控读取才是核心，而 $n_r \times n_r$ 的残差流互混矩阵 $H_{\text{res}}$ 不仅毫无增益，还迫使每层多读取一整遍残差流且引入额外的双随机约束风险**。GR 设计如下（式 30–34）：
-1. **独立组归一化与低秩门控读取（$r = d/8 = 320$）**：
+1. **独立组归一化与低秩门控读取（秩为 $d/8=320$）**：
 
    $$
-   \widehat{\mathbf{R}}_i = \operatorname{RMSNorm}(\mathbf{R}_i; \boldsymbol{\gamma}_i), \qquad \mathbf{G} = \operatorname{unvec}\,\sigma\!\left(\mathbf{W}_u \operatorname{SiLU}\!\left(\tfrac{1}{n_r}\mathbf{W}_d \operatorname{vec}(\widehat{\mathbf{R}})\right)\right) \in \mathbb{R}^{4 \times d}, \qquad \mathbf{x} = \frac{1}{4}\sum_{i=1}^4 \mathbf{G}_i \odot \widehat{\mathbf{R}}_i
+   \begin{aligned}
+   \widehat{\mathbf{R}}_i &= \operatorname{RMSNorm}(\mathbf{R}_i;\boldsymbol\gamma_i),\\
+   \mathbf{v} &= \operatorname{vec}(\widehat{\mathbf{R}}),\\
+   \mathbf{G} &= \operatorname{unvec}\!\left(
+    \sigma\!\left(W_u\operatorname{SiLU}(W_d\mathbf{v}/n_r)\right)\right)
+    \in \mathbb{R}^{n_r\times d},\\
+   \mathbf{x} &= \frac{1}{n_r}\sum_{i=1}^{n_r}\mathbf{G}_i\odot\widehat{\mathbf{R}}_i .
+   \end{aligned}
    $$
 
    因读取操作本身已含组 RMSNorm 与门控缩放，**子层入口原有的 Pre-Norm 被直接移除**。
-2. **仅标量写回，取消 $H_{\text{res}}$**：$\mathbf{R}'_i = \mathbf{R}_i + s_i \mathbf{y}$，其中 $s = 2\sigma(\tfrac{1}{4}\mathbf{W}_w \operatorname{vec}(\widehat{\mathbf{R}})) \in \mathbb{R}^4$。
+2. **仅标量写回，取消 $H_{\text{res}}$**：$\mathbf{R}'_i = \mathbf{R}_i + s_i \mathbf{y}$，其中 $\mathbf{s}=2\sigma(W_w\mathbf{v}/n_r)\in\mathbb{R}^{n_r}$，$\mathbf{y}$ 为子层输出。
 3. **跨层路径机制剖析（§2.2 Fig. 7）**：由于无分支混洗，可精确追踪贡献占比 $\pi_{uv}$——实测 `4` 条流自发分化为 **`1` 条超长程高速通道**（平均跨越 `10.9` 层，把 Layer 0 GDN/MLP 特征直送深层全注意力汇聚）+ **`3` 条局部通道**（中位跨度 `1.2–3.5` 层）。推理期整条残差流安全量化为 **FP8** 传输而无损。
+
+上述索引与残差公式依据 [Qwen3.8-Next §2.1.2、§2.2](https://arxiv.org/html/2608.30320)（检索日期 2026-12-04）。
 
 ### 2.3 Off-Accelerator N-gram Embedding（51B，§2.3）
 

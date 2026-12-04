@@ -49,18 +49,24 @@ sidebar:
 
 在单次 Token 前向传播中，输入隐状态 $\mathbf{h}_0$ 依次经历：
 
-1. **Prelude（$L_0 \sim L_{25}$，26 层）**：单次通过，负责浅层词法、语法对齐及模态特征编码；
-2. **Loop Core（$L_{26} \sim L_{53}$，28 层共享权重，执行 $K=2$ 轮）**：
+1. **Prelude（$L_0,\dots,L_{25}$，26 层）**：单次通过，负责浅层词法、语法对齐及模态特征编码；
+2. **Loop Core（$L_{26},\dots,L_{53}$，28 层共享权重，执行 $K=2$ 轮）**：
    - **Pass 1（第一轮迭代）**：遍历 28 层构建跨文本全局上下文、提取初步推理草稿，并将主 KV 写入全局稀疏存储、算出 DSA 稀疏注意力检索索引；
    - **Pass 2（第二轮迭代）**：将 Pass 1 出口的隐状态重新馈回同一个 28 层权重块，对中间推演进行 **隐式自检（Self-Correction）、错误回溯与复杂约束消歧**；
-3. **Coda（$L_{54} \sim L_{77}$，24 层）**：单次通过，将二次精炼后的高维表征投影至词表 logits 空间。
+3. **Coda（$L_{54},\dots,L_{77}$，24 层）**：单次通过，将二次精炼后的高维表征投影至词表 logits 空间。
 
 ### 3.2 逐 Iteration 独立 Per-Token Gate（抑制残差激活膨胀）
 
 若简单地把标准残差层循环执行 2 遍，激活值范数会呈指数级累积漂移，导致后半段层分布失控（Norm Blow-up）。`GLM-5.4` 在循环更新处引入 **按迭代次序独立的 Per-Token 门控写入机制**：
 
 $$
-\mathbf{h}^{(k)} = \mathbf{h}^{(k-1)} + \mathbf{g}^{(k)}\!\left(\mathbf{h}^{(k-1)}\right) \odot \Delta \mathcal{F}_{\text{loop}}\!\left(\mathbf{h}^{(k-1)};\,\Theta_{\text{28L}}\right), \qquad k \in \{1, 2\}
+\begin{aligned}
+\Delta\mathbf{h}^{(k)}
+  &=\Delta F_{\mathrm{loop}}\bigl(\mathbf{h}^{(k-1)};\Theta_{\mathrm{core}}\bigr),\\
+\mathbf{h}^{(k)}
+  &=\mathbf{h}^{(k-1)}+g_k\bigl(\mathbf{h}^{(k-1)}\bigr)\,\Delta\mathbf{h}^{(k)},
+  \qquad k\in\{1,2\}.
+\end{aligned}
 $$
 
 （注：门控投影具体激活函数与偏置参数形式官方尚未公布完整源码，按 `未公开` 处理；其核心行为规律已在官方博客披露：）

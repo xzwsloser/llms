@@ -33,15 +33,25 @@ DeepSeek-R1 打开 `GRPO` 大门后，各大实验室在实际扩展 MoE 与长 
 
 ### 2.1 问题一：Token 级重要性采样裁剪扼杀“低概率分叉词”（Entropy Collapse）
 
-在 `GRPO / PPO` 中，一旦策略比率 $r_{i,t}(\theta) = \frac{\pi_\theta(o_{i,t})}{\pi_{\text{old}}(o_{i,t})}$ 超出 $[1-\epsilon, 1+\epsilon]$，目标梯度就会被直接置零（Clip Off）。虽然早期 DAPO 通过**提高上界（Clip-Higher, $\epsilon_{\text{high}} = 0.28$）**略微缓解熵坍塌，却仍会在激进更新时截掉关键转折词汇（如从惯性思路突然跳出的 `"Wait"`, `"Let's double check"`，这些词初始概率极低，比率极易越界）。
+令 $a_{i,t}=o_{i,t}$、$s_{i,t}=(q,o_{i,<t})$。token 级策略比率为 $r_{i,t}(\theta)=\pi_\theta(a_{i,t}\mid s_{i,t})/\pi_{\mathrm{old}}(a_{i,t}\mid s_{i,t})$。对 PPO／GRPO 的裁剪策略项，正优势只在比率超过上界时进入平坦区，负优势只在比率低于下界时进入平坦区。虽然早期 DAPO 通过**提高上界（Clip-Higher, $\epsilon_{\text{high}} = 0.28$）**略微缓解熵坍塌，却仍会在激进更新时截掉关键转折词汇（如从惯性思路突然跳出的 `"Wait"`, `"Let's double check"`，这些词初始概率极低，比率极易越界）。
 
 - **MiniMax-M1 / M2 的 `CISPO` 解法（`arXiv:2506.13585`）**：**只裁剪重要度权重本身并做 `stop_gradient`，而不裁剪目标损失中的对数似然项**：
 
 $$
-\mathcal{J}_{\text{CISPO}}(\theta) = \mathbb{E}\left[ \frac{1}{\sum_i |o_i|} \sum_{i=1}^G \sum_{t=1}^{|o_i|} \mathrm{sg}\!\left(\operatorname{clip}\!\left(r_{i,t}(\theta), 1-\epsilon_{\text{low}}^{\text{IS}}, 1+\epsilon_{\text{high}}^{\text{IS}}\right)\right) \hat{A}_{i,t} \log \pi_\theta(o_{i,t} \mid q, o_{i,<t}) \right]
+\begin{aligned}
+\widehat r_{i,t}
+  &=\operatorname{clip}\!\left(r_{i,t}(\theta),\,1-\epsilon_{\mathrm{low}}^{\mathrm{IS}},
+          \,1+\epsilon_{\mathrm{high}}^{\mathrm{IS}}\right),\\
+\mathcal{J}_{\mathrm{CISPO}}(\theta)
+ &=\mathbb{E}\!\left[
+ \frac{\sum_{i=1}^G\sum_{t=1}^{|o_i|}
+   \operatorname{sg}(\widehat r_{i,t})\,\widehat A_{i,t}
+   \log\pi_\theta(a_{i,t}\mid s_{i,t})}
+ {\sum_{i=1}^G |o_i|}\right].
+\end{aligned}
 $$
 
-**核心红利**：每一个 Token（无论概率多低、重要性权重多偏离）都保留真实对数概率梯度，使 MiniMax-M1 仅用 DAPO 一半训练步数即超越同级推理精度，仅耗费 `512×H800` 三周（约 53.47 万美元）便跑通 80K 长链 RL。
+**核心红利**：裁剪后的重要性权重以常数参与反传，因此裁剪本身不会把 $\nabla_\theta\log\pi_\theta(a_{i,t}\mid s_{i,t})$ 截断，使 MiniMax-M1 仅用 DAPO 一半训练步数即超越同级推理精度，仅耗费 `512×H800` 三周（约 53.47 万美元）便跑通 80K 长链 RL。
 
 ### 2.2 问题二：大型 MoE 稀疏激活路由引起 Token 级梯度方差爆炸
 
@@ -50,10 +60,15 @@ $$
 - **Qwen 阵营的 `GSPO`（Group Sequence Policy Optimization）**：彻底放弃 Token 级比值裁剪，改为对整条输出序列定义**长度归一化的序列级重要性比率**：
 
 $$
-s_i(\theta) = \left( \frac{\pi_\theta(y_i \mid x)}{\pi_{\theta_{\text{old}}}(y_i \mid x)} \right)^{\frac{1}{|y_i|}} = \exp\!\left( \frac{1}{|y_i|} \sum_{t=1}^{|y_i|} \log \frac{\pi_\theta(y_{i,t} \mid x, y_{i,<t})}{\pi_{\theta_{\text{old}}}(y_{i,t} \mid x, y_{i,<t})} \right)
+\begin{aligned}
+s_i(\theta)
+ &=\left(\frac{\pi_\theta(o_i\mid q)}
+                {\pi_{\mathrm{old}}(o_i\mid q)}\right)^{1/|o_i|}\\
+ &=\exp\!\left(\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}\log r_{i,t}(\theta)\right).
+\end{aligned}
 $$
 
-搭配整句同一优势权重，彻底匹配序列级可验证奖励（RLVR），从根本上消除了 MoE 路由微扰引起的训练崩溃，支撑 `Qwen3.5/3.8` 稳定训至数万亿 RL 采样步。
+整条回答共享同一裁剪比率与优势。Qwen 报告观察到 MoE 训练更稳定，结果取决于实验配置和 rollout 口径。[GSPO §4–5](https://arxiv.org/abs/2507.18071)（检索日期 2026-12-04）。
 - **DeepSeek-V3.2/V4 的补充稳态工具箱**：则通过 **Routing Replay（在策略更新梯度步强行锁定 Rollout 时使用的同组专家路由索引）** 与无偏 KL 估计保持 Token 级稳定更新。
 
 ### 2.3 问题三：SFT“死记硬背”窒息 RL 探索潜力

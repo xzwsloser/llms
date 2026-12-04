@@ -62,7 +62,7 @@ GLM-5 的 Issue–PR 拼接提供可追踪的跨文件因果线索，Llama 3 的
 
 ## 四、Scaling Laws 与矩阵级优化
 
-**训练预算与部署预算。** Chinchilla 用损失模型 $\mathcal L(N,D)=E+A N^{-\alpha}+B D^{-\beta}$ 拟合参数数 $N$ 和训练 token 数 $D$ 的收益。在稠密模型训练近似 $C\simeq 6ND$ 下，代入 $D=C/(6N)$ 并令导数为零，有
+**训练预算与部署预算。** Chinchilla 用损失模型 $\mathcal{L}(N,D)=E+A N^{-\alpha}+B D^{-\beta}$ 拟合参数数 $N$ 和训练 token 数 $D$ 的收益。在稠密模型训练近似 $C\simeq 6ND$ 下，代入 $D=C/(6N)$ 并令导数为零，有
 
 $$
 \alpha A N^{-\alpha}=\beta B D^{-\beta},
@@ -73,7 +73,7 @@ $$
 
 Chinchilla 的实验结果支持二者随算力近似同步扩张。LLaMA 把推理需求纳入取舍，允许较小模型训练更久，以换取较低的长期部署成本。GPT-4 §3.1 报告用最多约最终算力 $1/10{,}000$ 的运行拟合内部代码集最终损失，§3.2 的 HumanEval 子集预测使用最多约 $1/1{,}000$ 的算力。两项数字对应不同估计目标，外推成立的范围取决于指标、模型族和训练配方。MoE、长窗与多模态训练需另算激活参数、路由通信和注意力等成本。 [Chinchilla §3](https://arxiv.org/abs/2203.15556) · [LLaMA §1](https://arxiv.org/abs/2302.13971) · [GPT-4 §3.1–3.2](https://arxiv.org/abs/2303.08774)
 
-**Muon 改造的是矩阵动量的更新方向。** 给定矩阵动量 $M\in\mathbb R^{m\times n}$，若其秩为 $r$ 且截断到 $r$ 个非零奇异值的分解为 $U\Sigma V^\top$，极因子方向为 $UV^\top$。实现通常在归一化矩阵上用 Newton–Schulz 类多项式近似，随后应用 RMS 缩放、学习率与权重衰减。对由 $H$ 个头拼接的矩阵，张量布局从 $[H d_h,d_{\rm in}]$ 恢复为 $[H,d_h,d_{\rm in}]$。整体更新的行 Gram 矩阵含跨头块 $M_hM_j^\top$，每头分别近似极因子时仅使用 $M_hM_h^\top$。矩阵边界由此同时影响优化耦合、算子尺寸和分布式梯度聚合。 [Muon 参考实现](https://github.com/KellerJordan/Muon) · [Kimi K2 §2.1、算法 1](https://arxiv.org/abs/2507.20534) · [GLM-5 §2.1](https://arxiv.org/abs/2602.15763)
+**Muon 改造的是矩阵动量的更新方向。** 给定矩阵动量 $M\in\mathbb{R}^{m\times n}$，若其秩为 $r$ 且截断到 $r$ 个非零奇异值的分解为 $U\Sigma V^\top$，极因子方向为 $UV^\top$。实现通常在归一化矩阵上用 Newton–Schulz 类多项式近似，随后应用 RMS 缩放、学习率与权重衰减。对由 $H$ 个头拼接的矩阵，张量布局从 $[H d_h,d_\mathrm{in}]$ 恢复为 $[H,d_h,d_\mathrm{in}]$。整体更新的行 Gram 矩阵含跨头块 $M_hM_j^\top$，每头分别近似极因子时仅使用 $M_hM_h^\top$。矩阵边界由此同时影响优化耦合、算子尺寸和分布式梯度聚合。 [Muon 参考实现](https://github.com/KellerJordan/Muon) · [Kimi K2 §2.1、算法 1](https://arxiv.org/abs/2507.20534) · [GLM-5 §2.1](https://arxiv.org/abs/2602.15763)
 
 | 模型 | 变体与作用位置 | 公开证据 |
 | --- | --- | --- |

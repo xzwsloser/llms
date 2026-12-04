@@ -32,8 +32,8 @@ FlashAttention 降低了分数矩阵的显存 I/O，稠密全局层的配对运�
 统一用列向量表示 token，令特征维为 `r`、值头宽为 `d_v`，可分离的核为 `κ(q,k)=φ(q)ᵀφ(k)`。将求和移入内积：
 
 $$
-S_t=S_{t-1}+\phi(k_t)v_t^\top\in\mathbb R^{r\times d_v},\qquad
-z_t=z_{t-1}+\phi(k_t)\in\mathbb R^r .
+S_t=S_{t-1}+\phi(k_t)v_t^\top\in\mathbb{R}^{r\times d_v},\qquad
+z_t=z_{t-1}+\phi(k_t)\in\mathbb{R}^r .
 $$
 
 $$
@@ -41,7 +41,7 @@ o_t=\frac{\sum_{i\le t}\kappa(q_t,k_i)v_i}{\sum_{i\le t}\kappa(q_t,k_i)}
 =\frac{S_t^\top\phi(q_t)}{z_t^\top\phi(q_t)}.
 $$
 
-初态为零，正特征可帮助控制分母，工程上可加稳定项。Linear Transformers §3.2 使用逐元素 `ELU(x)+1`。指数点积核的 Taylor 展开含任意阶张量特征，有限维特征通常改变核或引入近似。读写各用 `O(rd_v)` 运算，状态大小与序列长度无关。当 `r=d_v=d` 时，时间与状态均为 `O(d²)`。以下 Delta 系列采用未归一化读出，无需维护 `z_t`。
+初态为零，正特征可帮助控制分母，工程上可加稳定项。Linear Transformers §3.2 使用逐元素 `ELU(x)+1`。指数点积核的 Taylor 展开含任意阶张量特征，有限维特征通常改变核或引入近似。读写各用 `O(rd_v)` 运算，状态大小与序列长度无关。当 $r=d_v=d$ 时，单头每 token 读写及状态元素数均为 $\mathcal{O}(d^2)$。以下 Delta 系列采用未归一化读出，无需维护 `z_t`。
 
 ### 4.2 Lightning Attention-2 的块内与块间乘法
 
@@ -156,18 +156,18 @@ Mamba 通过输入产生 `Δ_t,B_t,C_t`，分别参与保留、写入与读取�
 Mamba-2 让一头内的 `P` 个值通道共享标量离散转移 `a_t I_N`。将写入缩放并入 `b_t`，设 `b_t,c_t ∈ ℝ^N`、`x_t ∈ ℝ^P`，省略独立直连项：
 
 $$
-S_t=a_t S_{t-1}+b_t x_t^\top\in\mathbb R^{N\times P},\qquad y_t=S_t^\top c_t .
+S_t=a_t S_{t-1}+b_t x_t^\top\in\mathbb{R}^{N\times P},\qquad y_t=S_t^\top c_t .
 $$
 
 零初态展开后，令 `X,ℬ,𝒞` 以 token 为行：
 
 $$
 y_t=\sum_{j\le t}\left(\prod_{s=j+1}^{t}a_s\right)(c_t^\top b_j)x_j,\qquad
-Y=[M\odot(\mathcal C\mathcal B^\top)]X,\quad
-M_{tj}=\mathbf 1_{t\ge j}\prod_{s=j+1}^{t}a_s.
+Y=[M\odot(\mathcal{C}\mathcal{B}^\top)]X,\quad
+M_{tj}=\begin{cases}\prod_{s=j+1}^{t}a_s,&j\le t,\\0,&j>t.\end{cases}
 $$
 
-令块入口为 `S_0`，并记 `p_[ij]=∏(s=j+1…i) a_s`。块尾写入、块间更新及输出分别为
+令块入口为 $S_0$，并记 $p_{ij}=\prod_{s=j+1}^{i}a_s$，空积为 $1$。块尾写入、块间更新及输出分别为
 
 $$
 Z_C=\sum_{j=1}^{C}p_{Cj}b_jx_j^\top,\qquad

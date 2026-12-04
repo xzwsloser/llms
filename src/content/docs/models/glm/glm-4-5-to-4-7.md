@@ -48,20 +48,28 @@ sidebar:
 注意力层采用 **GQA-8 (`96Q / 8KV`, $d_h=128$)** 并在 Q/K 上施加 **`partial_rotary_factor = 0.5`**（仅前 64 维做 RoPE 旋转）。与 `GLM-4` 一致，注意力投影保留 `attention_bias=true`。单 token 的 KV Cache 占用为：
 
 $$
-\text{KV}_{\text{BF16}} = 92 \times 2 \times 8 \times 128 \times 2\text{ B} = 376,832\text{ B} = 368.00\text{ KiB / token}
+M_{\mathrm{KV}}^{(\mathrm{tok})}=92\cdot2\cdot8\cdot128\cdot2\,\mathrm{B}=376{,}832\,\mathrm{B}=368\,\mathrm{KiB}.
 $$
 
-而在 `GLM-4.7` 中，配置从 `131K` 扩展至 `202,752` 并正式开启 **`use_qk_norm = true`**，有效抑制深层推理/长序列下 Query-Key 点积的 logits 漂移；至 `GLM-4.7-Flash`（`Glm4MoeLiteForCausalLM`），智谱首次在大规模公开系列中用 **MLA (`kv_lora_rank=512`, `q_lora_rank=768`, `qk_nope=192`, `qk_rope=64`, `v_head_dim=256`, `20 heads`)** 替换 GQA，将 47 层模型的 KV Cache 压缩至仅 **`52.88 KiB / token`**，为下一代 `GLM-5` 全面上马 `MLA-256 + DSA` 铺平道路。
+而在 `GLM-4.7` 中，配置从 `131K` 扩展至 `202,752` 并延续 **`use_qk_norm = true`**，有效抑制深层推理/长序列下 Query-Key 点积的 logits 漂移；至 `GLM-4.7-Flash`（`Glm4MoeLiteForCausalLM`），智谱首次在大规模公开系列中用 **MLA (`kv_lora_rank=512`, `q_lora_rank=768`, `qk_nope=192`, `qk_rope=64`, `v_head_dim=256`, `20 heads`)** 替换 GQA，将 47 层模型的 KV Cache 压缩至仅 **`52.88 KiB / token`**，为下一代 `GLM-5` 全面上马 `MLA-256 + DSA` 铺平道路。
 
 ### 2.2 Loss-Free Sigmoid MoE 与 MTP 投机层
 
 `GLM-4.5` 全面采用细粒度混合专家（`160 Routed + 1 Shared`，Top-8 激活，$d_{\mathrm{moe}}=1536$），并遵循无辅助损失（Loss-Free）负载均衡路由范式（`scoring_func="sigmoid"`, `topk_method="noaux_tc"`）：
 
 $$
-s_{t,i} = \sigma(\mathbf{x}_t^\top \mathbf{e}_i), \qquad \mathcal{I}_t = \operatorname{TopK}\big(\{s_{t,i} + b_i\}_{i=1}^{160}, 8\big), \qquad g_{t,i} = \alpha_{\text{scale}} \cdot \frac{s_{t,i}}{\sum_{j \in \mathcal{I}_t} s_{t,j}}
+\begin{aligned}
+s_{t,i} &= \sigma(\mathbf{e}_i^{\top}\mathbf{x}_t),\\
+\mathcal{I}_t &= \operatorname{TopK}\bigl((s_{t,i}+b_i)_{i=1}^{160},8\bigr),\\
+g_{t,i} &=
+\begin{cases}
+\displaystyle\alpha_{\mathrm{scale}}\frac{s_{t,i}}{\sum_{j\in\mathcal{I}_t}s_{t,j}}, & i\in\mathcal{I}_t,\\
+0, & i\notin\mathcal{I}_t.
+\end{cases}
+\end{aligned}
 $$
 
-其中路由偏置 $b_i$ (`e_score_correction_bias`) 在训练过程中依据专家负载动态微调而不进入反向梯度，`GLM-4.5 / 4.7` 中 `routed_scaling_factor` 设为 `2.5`。此外全系均配备 **1 层 Multi-Token Prediction (MTP) 模块**，推理时作为轻量 Draft 头实现投机解码加速。
+其中 $\operatorname{TopK}$ 返回专家索引，$\sigma$ 是 Sigmoid，$\mathbf{e}_i$ 是第 $i$ 个专家的路由向量。路由偏置 $b_i$ (`e_score_correction_bias`) 在训练过程中依据专家负载动态微调而不进入反向梯度，`GLM-4.5 / 4.7` 中 `routed_scaling_factor` 设为 `2.5`。此外全系均配备 **1 层 Multi-Token Prediction (MTP) 模块**，推理时作为轻量 Draft 头实现投机解码加速。
 
 ---
 

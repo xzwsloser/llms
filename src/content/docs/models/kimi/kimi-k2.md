@@ -42,23 +42,37 @@ Muon 在每一步将梯度动量矩矩阵通过 5 步 Newton-Schulz 正交化变
 
 然而，**QK-Norm 无法直接用于 MLA**（因为 MLA 在推理吸收后，Key 投影权重不独立显式物化特征空间）；而 Logit Soft-Cap 会干扰原始分布。为此 Kimi K2 发明 **QK-Clip**：
 
-1. **逐头监控最大 Logit**：不修改当前步前向/反向数值，仅统计每个头 $h$ 在本 Batch 的最大原始分数：
+1. **逐头监控最大 Logit**：不修改当前步前向/反向数值，仅统计每个头 $h$ 在批次 $\mathcal{B}$ 的最大有效 logit。这里写成论文 §2.1 的基础缩放点积形式，$d_h$ 为完整 Q/K 点积宽度，$j\le i$ 为可见的因果位置：
 
    $$
-   S_{\max}^h = \frac{1}{\sqrt{d}}\max_{\mathbf{X}\in B}\max_{i,j}\left(\mathbf{Q}_i^h {\mathbf{K}_j^h}^\top\right), \qquad \gamma_h = \min\left(1, \frac{\tau}{S_{\max}^h}\right) \quad (\tau = 100)
+   \begin{aligned}
+   S_{\max}^{(h)}
+     &= \max_{\mathbf{X}\in\mathcal{B}}\max_{j\le i}
+         \frac{(\mathbf{q}_i^{(h)})^{\top}\mathbf{k}_j^{(h)}}{\sqrt{d_h}},\\
+   \gamma_h &=
+   \begin{cases}
+   \tau/S_{\max}^{(h)}, & S_{\max}^{(h)}>\tau,\\
+   1, & S_{\max}^{(h)}\le\tau,
+   \end{cases}
+   \qquad \tau=100.
+   \end{aligned}
    $$
 
 2. **MLA 解耦不对称逐头权重裁切（仅在超阈值时触发）**：
 
    $$
-   \mathbf{W}_{qc}^h \leftarrow \sqrt{\gamma_h}\,\mathbf{W}_{qc}^h, \qquad \mathbf{W}_{kc}^h \leftarrow \sqrt{\gamma_h}\,\mathbf{W}_{kc}^h, \qquad \mathbf{W}_{qr}^h \leftarrow \gamma_h\,\mathbf{W}_{qr}^h, \qquad \mathbf{k}^R \text{ 保持不变}
+   \begin{aligned}
+   \mathbf{W}_{\mathrm{qc}}^{(h)} &\leftarrow \sqrt{\gamma_h}\,\mathbf{W}_{\mathrm{qc}}^{(h)},\\
+   \mathbf{W}_{\mathrm{kc}}^{(h)} &\leftarrow \sqrt{\gamma_h}\,\mathbf{W}_{\mathrm{kc}}^{(h)},\\
+   \mathbf{W}_{\mathrm{qr}}^{(h)} &\leftarrow \gamma_h\,\mathbf{W}_{\mathrm{qr}}^{(h)}.
+   \end{aligned}
    $$
 
-- **核心洞见**：在 MLA 中，内容分量（$\mathbf{q}^C, \mathbf{k}^C$）是逐头独立的，因此按 $\alpha=0.5$ 平摊 $\sqrt{\gamma_h}$；而位置分支 $\mathbf{k}^R$ 是全头共享的，**不能让单个过热头连累全体头的 RoPE 位置键**，因此把全部收缩系数 $\gamma_h$ 独自压在私有 $\mathbf{W}_{qr}^h$ 上。更妙的是，**训练至 ~30% 进度后，各头最大 Logit 会自然回落至 $\tau=100$ 以下，QK-Clip 自动“退场失活”而不损伤最终精度**。
+- **核心洞见**：在 MLA 中，内容分量（$\mathbf{q}^C, \mathbf{k}^C$）是逐头独立的，因此按 $\alpha=0.5$ 平摊 $\sqrt{\gamma_h}$；而位置分支 $\mathbf{k}^R$ 是全头共享的，**不能让单个过热头连累全体头的 RoPE 位置键**，因此把全部收缩系数 $\gamma_h$ 独自压在私有 $\mathbf{W}_{\mathrm{qr}}^{(h)}$ 上。更妙的是，**训练至 ~30% 进度后，各头最大 Logit 会自然回落至 $\tau=100$ 以下，QK-Clip 自动“退场失活”而不损伤最终精度**。
 
 ### 2.2 Sparsity Scaling Law 与“64 头 MLA”的算力反直觉权衡（§2.3）
 
-- **Sparsity=48 法则**：K2 团队固定激活专家数为 `8`（+1 共享），系统测试稀疏度 $8/16/32/48$。在验证损失 `1.5` 水平下，`Sparsity=48 (384/8)` 比 `Sparsity=8/16/32` 分别节省 **`1.69×`、`1.39×` 与 `1.15×`** 计算量；
+- **Sparsity=48 法则**：K2 团队固定激活专家数为 `8`（+1 共享），系统测试稀疏度 $8$、$16$、$32$、$48$。在验证损失 `1.5` 水平下，`Sparsity=48 (384/8)` 比 `Sparsity=8/16/32` 分别节省 **`1.69×`、`1.39×` 与 `1.15×`** 计算量；
 - **为什么将 MLA 注意力头砍半至 `64`？**：DeepSeek-V3 为适配 H800 算力密度而将头数设为层数的 2 倍（`128` 头），但在 `128K` 长上下文下，128 头相比 64 头会带来高达 **`83%` 的额外注意力推理 FLOPs**，而受控实验证明 128 头仅带来 `0.5%–1.2%` 验证损失微降，远不如把参数预算投入高稀疏 MoE 划算。
 
 ---

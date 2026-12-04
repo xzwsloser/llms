@@ -35,16 +35,28 @@ sidebar:
 
 ### 2.1 在线镜像下降（Online Mirror Descent）极简 RL 目标（§2.3.2）
 
-针对问题 $(x, y^*)$ 与参考策略 $\pi_{\theta_i}$，考虑 KL 正则化最大化奖励目标：
+针对问题与参考答案 $(x,y^*)$，记 $\pi_i=\pi_{\theta_i}$ 为本轮参考策略，$(y,z)$ 为生成答案与推理轨迹。论文 §2.3.2 的 KL 正则化目标为：
 
 $$
-\max_{\theta}\,\mathbb{E}_{(x,y^*)\sim\mathcal{D}}\Big[\mathbb{E}_{(y,z)\sim\pi_\theta}[r(x,y,y^*)] - \tau\,\mathrm{KL}\big(\pi_\theta(\cdot\mid x)\,\|\,\pi_{\theta_i}(\cdot\mid x)\big)\Big]
+\begin{aligned}
+\max_\theta\quad & \mathbb{E}_{(x,y^*)\sim\mathcal{D}}[J_\theta(x,y^*)],\\
+J_\theta(x,y^*)
+ &= \mathbb{E}_{(y,z)\sim\pi_\theta(\cdot\mid x)}[r(x,y,y^*)]
+  - \tau D_{\mathrm{KL}}\bigl(\pi_\theta(\cdot\mid x)\,\|\,\pi_i(\cdot\mid x)\bigr).
+\end{aligned}
 $$
 
-其理论闭式最优解为 $\pi^*(y,z\mid x) = \pi_{\theta_i}(y,z\mid x)\exp(r/\tau)/Z$。两边取对数即得对所有离策略（off-policy）采样轨迹都成立的恒等式 $r - \tau\log Z = \tau\log(\pi^*/\pi_{\theta_i})$，从而导出 `k1.5` 无需 Critic/Value 网络的均方代理损失（§2.3.2）：
+对于固定题目与参考答案，若允许策略在 $\pi_i$ 的支持上自由取值且 $\tau>0$，最优解为 $\pi^*(y,z\mid x)=\pi_i(y,z\mid x)\exp(r/\tau)/Z$。其中 $Z=\mathbb{E}_{\pi_i(\cdot\mid x)}[\exp(r/\tau)]$。在共同支持集上，取对数得到 $r-\tau\log Z=\tau\log(\pi^*/\pi_i)$。以参数化策略拟合该恒等式，得到论文的均方代理：
 
 $$
-\mathcal{L}(\theta) = \mathbb{E}_{(x,y^*)\sim\mathcal{D}}\,\mathbb{E}_{(y,z)\sim\pi_{\theta_i}}\!\left[\left(r(x,y,y^*) - \tau\log Z - \tau\log\frac{\pi_\theta(y,z\mid x)}{\pi_{\theta_i}(y,z\mid x)}\right)^2\right]
+\begin{aligned}
+\delta_\theta(x,y,z,y^*)
+  &= r(x,y,y^*)-\tau\log Z
+     -\tau\log\frac{\pi_\theta(y,z\mid x)}{\pi_i(y,z\mid x)},\\
+\mathcal{L}(\theta)
+  &=\mathbb{E}_{(x,y^*)\sim\mathcal{D},\ (y,z)\sim\pi_i(\cdot\mid x)}
+    \bigl[\delta_\theta(x,y,z,y^*)^2\bigr].
+\end{aligned}
 $$
 
 其中实践中用组内采样均值 $\bar{r}$ 近似 $\tau\log Z$（在 $\tau\to\infty$ 下与一阶近似一致），仅需前向采样组均值作为基线即达成稳定的在线镜像下降更新。

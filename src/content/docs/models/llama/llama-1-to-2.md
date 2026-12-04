@@ -34,14 +34,16 @@ LLaMA-1 并非率先发明某个孤立算子，而是首次将学术界分散验
 
 ### 2.1 三大核心组件（`LlamaModel`）
 
-1. **Pre-RMSNorm（源自 Zhang &amp; Sennrich, 2019）**：去掉均值中心化偏置，仅用均方根缩放输入激活 $x \in \mathbb{R}^{B \times L \times H}$，在保留训练稳定性的同时节省约 `10%~15%` 归一化内核访存时间。
+1. **Pre-RMSNorm（源自 Zhang &amp; Sennrich, 2019）**：去掉均值中心化偏置，仅用均方根缩放输入激活 $\mathbf{X}\in\mathbb{R}^{B\times T\times H}$，在保留训练稳定性的同时节省约 `10%~15%` 归一化内核访存时间。
 2. **SwiGLU 无偏置前馈层（源自 Shazeer, 2020）**：将传统两矩阵 FFN 替换为三矩阵门控结构，隐藏维按 $\frac{2}{3} \cdot 4H$ 对齐并凑整至硬件友好倍数（如 7B 取 `11,008`、65B 取 `22,016`，Llama-2-70B 增至 `28,672`）：
 
    $$
-   \mathrm{FFN}_{\text{SwiGLU}}(x) = \left( \mathrm{SiLU}(x W_{\text{gate}}) \odot (x W_{\text{up}}) \right) W_{\text{down}}
+   \operatorname{FFN}(\mathbf{X})
+   =\bigl[\operatorname{SiLU}(\mathbf{X}\mathbf{W}_{\mathrm{gate}})
+          \odot(\mathbf{X}\mathbf{W}_{\mathrm{up}})\bigr]\mathbf{W}_{\mathrm{down}}.
    $$
 
-3. **RoPE（旋转位置编码，基础基频 $\theta = 10,000$）**：将相对位置差编码在复平面的正交旋转角度之中，使注意力内积自然呈现相对位置依赖，为 Llama 3/4 的长上下文扩展预留了数理接口。
+3. **RoPE（旋转位置编码，基础基频 $\theta=10{,}000$）**：将相对位置差编码在复平面的正交旋转角度之中，使注意力内积自然呈现相对位置依赖，为 Llama 3/4 的长上下文扩展预留了数理接口。
 
 ### 2.2 Llama 2 的架构核心跃迁：大规模启用 GQA（34B / 70B）
 
@@ -59,18 +61,24 @@ LLaMA-1 并非率先发明某个孤立算子，而是首次将学术界分散验
 1. **Embedding &amp; Unembedding（均不共享权重 `tie_word_embeddings=false`）**：
 
    $$
-   P_{\text{emb+head}} = 2 \times V \cdot H = 2 \times 32000 \times 8192 = 0.524\text{B}
+   P_{\mathrm{emb+head}}=2VH=2\cdot32{,}000\cdot8{,}192=524{,}288{,}000.
    $$
 
 2. **单层 Attention（无 Bias）**：
-   - `LLaMA-1-65B (MHA, n_kv=64)`：$4 H^2 = 268.44\text{M}$；
-   - `Llama-2-70B (GQA-8, n_kv=8)`：$2H^2 + 2H(n_{kv} d_h) = 2H^2 + 0.25 H^2 = 2.25 H^2 = 150.99\text{M}$。
+   - `LLaMA-1-65B (MHA, n_kv=64)`：$4H^2\approx268.44\times10^6$；
+   - `Llama-2-70B (GQA-8, n_kv=8)`：$2H^2+2Hn_{\mathrm{kv}}d_h=2.25H^2\approx150.99\times10^6$。
 3. **单层 SwiGLU FFN**：
-   - `LLaMA-1-65B (I=22016)`：$3 \times 8192 \times 22016 = 541.07\text{M}$；
-   - `Llama-2-70B (I=28672)`：$3 \times 8192 \times 28672 = 704.64\text{M}$（GQA 省下的 Attention 参数被加宽 FFN 补偿回总规模）。
-4. **整模总量与 KV Cache 校验**：
-   - **LLaMA-1-65B**：$0.524 + 80 \times (0.26844 + 0.54107 + 1.6\times 10^{-5}) \approx 65.286\text{B}$，KV Cache = **`2,560.00 KiB/token`**；
-   - **Llama-2-70B**：$0.524 + 80 \times (0.15099 + 0.70464 + 1.6\times 10^{-5}) \approx 68.977\text{B}$，KV Cache = **`320.00 KiB/token`**（`-87.5%`）。
+   - `LLaMA-1-65B (I=22016)`：$3HI\approx541.07\times10^6$；
+   - `Llama-2-70B (I=28672)`：$3HI\approx704.64\times10^6$（GQA 省下的 Attention 参数被加宽 FFN 补偿回总规模）。
+4. **整模总量与 KV Cache 校验**：令 $P_{\mathrm{attn}}^{(1)}$ 为单层注意力参数量，$I$ 为 FFN 中间宽度。每层两次 RMSNorm 共 $2H$ 个参数，末层还有 $H$ 个参数。
+
+   $$
+   P_{\mathrm{total}}=P_{\mathrm{emb+head}}
+     +L\bigl(P_{\mathrm{attn}}^{(1)}+3HI+2H\bigr)+H.
+   $$
+
+   - **LLaMA-1-65B**：约 65.286B 参数，BF16 KV Cache 为 **`2,560 KiB/token`**。
+   - **Llama-2-70B**：约 68.977B 参数，BF16 KV Cache 为 **`320 KiB/token`**（减少 87.5%）。
 
 ---
 
@@ -94,7 +102,7 @@ LLaMA-1 严格全部采用**可公开验证数据**（Touvron et al., 2023 `arXi
 
 ### 4.2 Llama 2（2.0T Tokens）的语料扩张
 
-Llama 2（`arXiv:2307.09288` §2.1）将数据总量扩展 `40%` 至 `2.0T` tokens，彻底移除潜在 Meta 隐私敏感站点、大幅上采样事实可靠域知识，并将上下文长度由 `2,048` 翻倍至 `4,096`。所有模型统一采用 AdamW（$\beta_1=0.9, \beta_2=0.95, wd=0.1, grad\_clip=1.0$）、`4M tokens` Global Batch Size 与 Cosine LR Decay（衰减至峰值 10%）。
+Llama 2（`arXiv:2307.09288` §2.1）将数据总量扩展 `40%` 至 `2.0T` tokens，彻底移除潜在 Meta 隐私敏感站点、大幅上采样事实可靠域知识，并将上下文长度由 `2,048` 翻倍至 `4,096`。所有模型统一采用 AdamW（$\beta_1=0.9, \beta_2=0.95, \lambda_{\mathrm{wd}}=0.1,\ c_{\mathrm{clip}}=1.0$）、`4M tokens` Global Batch Size 与 Cosine LR Decay（衰减至峰值 10%）。
 
 ---
 
@@ -103,10 +111,11 @@ Llama 2（`arXiv:2307.09288` §2.1）将数据总量扩展 `40%` 至 `2.0T` toke
 Llama 2-Chat（`arXiv:2307.09288` §3）罕见全面公开了工业级对齐迭代细节：
 
 1. **高质量少样本 SFT**：仅精选 **`27,540` 条高质量人工标注对话**（淘汰数百万低质开源指令，证实“少而精”的 SFT 远胜海量低质微调）。
-2. **双奖励模型（Helpfulness RM + Safety RM）**：累计采集超 `1,000,000` 对人类二元偏好对比（含 4 档偏好强度 margin，损失函数引入动态边界阈值 $m(r)$ 区分“略优”与“压倒性更优”）：
+2. **双奖励模型（Helpfulness RM + Safety RM）**：累计采集超 `1,000,000` 对人类二元偏好对比（含 4 档偏好强度 margin，损失函数引入动态边界阈值 $m(\rho)$，其中 $\rho$ 是偏好强度评分，$y_c$ 和 $y_r$ 分别为胜选和落选回答。论文用不同的 margin 区分偏好强度）：
 
    $$
-   \mathcal{L}_{\text{ranking}} = -\log \sigma\!\left(r_\theta(x, y_c) - r_\theta(x, y_r) - m(r)\right)
+   \mathcal{L}_{\mathrm{ranking}}
+   =-\log\sigma\bigl(r_\theta(x,y_c)-r_\theta(x,y_r)-m(\rho)\bigr).
    $$
 
 3. **迭代式 Rejection Sampling → RLHF (PPO)**：
@@ -119,7 +128,7 @@ Llama 2-Chat（`arXiv:2307.09288` §3）罕见全面公开了工业级对齐迭�
 ## 六、AI Infra 与工程实现
 
 - **Custom PyTorch + Megatron 风格并行**：`LLaMA-1-65B` 在 `2,048` 张 A100-80GB 上耗时 `21 天` 完成 `1.4T` tokens 训练（激活重计算 + TP/SP 序列并行重叠）；`Llama-2-70B` 总耗时 `1.72M GPU-hours`，吞吐约 `380 tokens/s/GPU`。
-- **高效 Attention 实现**：引入 `xFormers` / **FlashAttention** 内存高效自注意力算子避免 $O(L^2)$ 矩阵落入 HBM，使得在 80GB A100 上扩展至 `4,096` 上下文成为可能。
+- **高效 Attention 实现**：引入 `xFormers` / **FlashAttention** 内存高效自注意力算子避免 $\mathcal{O}(T^2)$ 矩阵落入 HBM，使得在 80GB A100 上扩展至 `4,096` 上下文成为可能。
 
 ---
 

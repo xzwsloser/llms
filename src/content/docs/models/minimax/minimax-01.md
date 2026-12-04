@@ -36,9 +36,18 @@ sidebar:
 
 ### 2.1 Lightning Attention-2：分块消除慢速 Cumsum（§2.2.1）
 
-常规因果线性注意力（如 TransNormer $\mathbf{O} = \operatorname{Norm}((\mathbf{Q}\mathbf{K}^\top)\mathbf{V})$ 改写为右乘结合）一旦带入因果下三角掩码，就会退化成极其缓慢的跨序列 `cumsum` 扫描，导致实际吞吐在较短序列甚至慢于 FlashAttention-2。**Lightning Attention** 的工程破局在于按硬件友好的块大小 $B$ 切分序列，实施 **块内左乘 + 块间右乘**：
-- **Intra-Block（块内左乘）**：对于当前分块内局部注意 $\mathbf{O}_{\text{intra}} = [(\mathbf{Q}_i\mathbf{K}_i^\top)\odot \mathbf{M}_{\text{causal}}]\mathbf{V}_i$，由于分块 $B$ 固定且极小，直接在 GPU 片上 SRAM 以稠密矩阵乘高占用率跑完；
-- **Inter-Block（块间右乘）**：利用可分离核维护单一 $d_h\times d_h$ 状态矩阵 $\mathbf{KV}_i = \lambda^B \mathbf{KV}_{i-1} + \mathbf{K}_i^\top\mathbf{V}_i$，计算 $\mathbf{O}_{\text{inter}} = (\Lambda_{\text{decay}}\mathbf{Q}_i)\mathbf{KV}_{i-1}$。
+因果掩码使位置 $t$ 的输出只依赖前缀，若逐 token 更新累积状态，就会频繁执行跨序列扫描。MiniMax-01 §2.2.1 和算法 1 先用无位置衰减的情形说明分块算法。记块长为 $B$，$\mathbf{M}$ 为包含对角线的下三角掩码，$\mathbf{S}_0=\mathbf{0}$，则第 $i$ 块的计算分解为：
+
+$$
+\begin{aligned}
+\mathbf{O}_i
+  &=\bigl[(\mathbf{Q}_i\mathbf{K}_i^{\top})\odot\mathbf{M}\bigr]\mathbf{V}_i
+    +\mathbf{Q}_i\mathbf{S}_{i-1},\\
+\mathbf{S}_i&=\mathbf{S}_{i-1}+\mathbf{K}_i^{\top}\mathbf{V}_i.
+\end{aligned}
+$$
+
+第一项用片上稠密矩阵乘计算同块可见项，第二项读取前序块累计的 $d_h\times d_h$ 状态。若每步使用固定衰减 $\lambda$，同块位置 $t,s$ 的掩码权重为 $\lambda^{t-s}\mathbf{1}_{s\le t}$，跨块读取对第 $t$ 行乘 $\lambda^t$，且状态更新中的旧状态乘 $\lambda^B$、第 $s$ 个新键值外积乘 $\lambda^{B-s}$。这里块内位置从 1 开始。
 
 整套过程 **零 `cumsum` 操作**，端到端推理在 NVIDIA H20 上实现了 **超过 `75%` 的 Model FLOPs Utilization (MFU)**。
 
@@ -55,7 +64,7 @@ sidebar:
 
 ## 3. 系统工程：LASP-2 序列并行、Varlen Ring 与分离 P/D（§3）
 
-1. **改进版 LASP（Linear Attention Sequence Parallelism）**：面对 `1M` 极长序列训练，跨 GPU 仅需交换固定大小的 $d\times d$ 局部线性状态矩阵，**通信字节数彻底脱离序列长度 $N$**；
+1. **改进版 LASP（Linear Attention Sequence Parallelism）**：面对 `1M` 极长序列训练，跨 GPU 仅需交换固定大小的 $d_h\times d_h$ 的逐头局部线性状态矩阵，**通信字节数彻底脱离序列长度 $N$**；
 2. **Varlen Ring Attention + Multi-Level Padding**：为每 8 层才出现一次的变长 Softmax GQA 避免冗余掩码计算，并针对 Lightning 推理手写融合 CUDA Kernel；
 3. **分离式 Prefill / Decode（Separated P/D）**：在百万上下文服务场景下解耦高算力吞吐型预填充与低延时高显存带宽型解码，使 `MiniMax-Text-01` 的预填充耗时呈近线性扩展（对比 Llama3-70B 的二次陡增曲线，Fig. 2）。
 

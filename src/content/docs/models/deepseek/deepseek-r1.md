@@ -68,17 +68,32 @@ DeepSeek-R1 直接基于已完成 `14.8 T` tokens 预训练与 `128K` 长上下�
 
 #### 5.1.1 GRPO 目标函数与组内相对优势
 
-为省去与策略模型同规模的 Critic（Value）网络（从而节省近一半训练显存），R1-Zero 采用 DeepSeekMath 提出的 **Group Relative Policy Optimization (GRPO)**。对每个问题 $q$，从旧策略 $\pi_{\theta_{\text{old}}}$ 采样一组共 $G$ 条完整回答 $\{o_1, \dots, o_G\}$，最大化如下代理目标（arXiv:2501.12948 式 1–3）：
+为省去与策略模型同规模的 Critic（Value）网络（从而节省近一半训练显存），R1-Zero 采用 DeepSeekMath 提出的 **Group Relative Policy Optimization (GRPO)**。式 (1)–(3) 使用回答级记号。问题 $q\sim\mathcal{D}$，组内 $G$ 条回答 $o_{1:G}$ 从固定旧策略 $\pi_{\mathrm{old}}(\cdot\mid q)$ 独立采样，最大化以下代理目标：
 
 $$
-\mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}_{q \sim P(Q), \{o_i\}_{i=1}^G \sim \pi_{\theta_{\text{old}}}(\cdot \mid q)} \left[ \frac{1}{G} \sum_{i=1}^G \min\left( \frac{\pi_\theta(o_i \mid q)}{\pi_{\theta_{\text{old}}}(o_i \mid q)} A_i,\; \operatorname{clip}\left( \frac{\pi_\theta(o_i \mid q)}{\pi_{\theta_{\text{old}}}(o_i \mid q)}, 1-\varepsilon, 1+\varepsilon \right) A_i \right) - \beta\, \mathbb{D}_{\text{KL}}(\pi_\theta \parallel \pi_{\text{ref}}) \right]
+\begin{aligned}
+\mathcal{J}_{\mathrm{GRPO}}(\theta)
+ &= \mathbb{E}_{q,\,o_{1:G}}\!\left[\frac{1}{G}\sum_{i=1}^G
+       \bigl(U_i(\theta)-\beta\widehat D_i\bigr)\right],\\
+U_i(\theta)
+ &= \min\!\left\{r_i(\theta)A_i,\,
+    \operatorname{clip}\bigl(r_i(\theta),1-\epsilon,1+\epsilon\bigr)A_i\right\},\\
+r_i(\theta)
+ &= \frac{\pi_\theta(o_i\mid q)}{\pi_{\mathrm{old}}(o_i\mid q)}.
+\end{aligned}
 $$
 
-其中组内标准化优势与 K3 KL 估计器定义为：
+令 $R_i$ 为第 $i$ 条回答的奖励，$\mu_R,\sigma_R$ 分别为组内均值与标准差，假定 $\sigma_R>0$。$\widehat D_i$ 为对应样本的 K3 KL 估计量：
 
 $$
-A_i = \frac{r_i - \operatorname{mean}(\{r_1, \dots, r_G\})}{\operatorname{std}(\{r_1, \dots, r_G\})}, \qquad \mathbb{D}_{\text{KL}}(\pi_\theta \parallel \pi_{\text{ref}}) = \frac{\pi_{\text{ref}}(o_i \mid q)}{\pi_\theta(o_i \mid q)} - \log \frac{\pi_{\text{ref}}(o_i \mid q)}{\pi_\theta(o_i \mid q)} - 1
+\begin{aligned}
+A_i &= \frac{R_i-\mu_R}{\sigma_R},\\
+z_i &= \frac{\pi_{\mathrm{ref}}(o_i\mid q)}{\pi_\theta(o_i\mid q)},\\
+\widehat D_i &= z_i-\log z_i-1.
+\end{aligned}
 $$
+
+在目标策略上采样且两策略在共同支持集上时，$\widehat D_i$ 的期望是 $D_{\mathrm{KL}}(\pi_\theta\Vert\pi_{\mathrm{ref}})$。这里的期望由旧策略采样，逐样本估计量与真实条件 KL 要分别理解。依据 [DeepSeek-R1 §2.2.1，式 (1)–(3)](https://arxiv.org/html/2501.12948)（检索日期 2026-12-04）。
 
 #### 5.1.2 极简规则奖励与模板（§2.2.2–§2.2.3）
 

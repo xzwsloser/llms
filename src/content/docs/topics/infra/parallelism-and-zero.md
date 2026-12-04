@@ -24,7 +24,7 @@ description: "从混合精度 AdamW 的逐字节账本出发，推导集合通�
 | CP | 同一条上下文的 token | Softmax 的跨段 KV，或递推注意力的边界状态 |
 | EP | 专家及分派给专家的 token 副本 | Dispatch、Combine 及其反向；同一专家副本之间同步 |
 
-一种五轴表示是 DP × TP × PP × CP × EP；SP 复用 TP 组，ZeRO 细化副本组的状态所有权。若五轴是独立笛卡尔坐标，总卡数才是 $d t p c e$。Megatron-Core 的 rank generator 支持稠密与专家分别建组：稠密层使用 $W=tpcd$，MoE 层可使用 $W=t_e p e d_e$，其中 $t_e$ 是专家 TP 度，$d_e$ 是专家副本组大小。两式共享同一个世界大小。例如 $W=64$、$p=2$、$t=2$、$c=2$ 时稠密 $d=8$；若 $t_e=1$、$e=8$，专家 $d_e=4$。每类权重只在其实际副本组内归约或分片。稠密权重的梯度还须汇入同一序列在各 CP rank 上的贡献，归约与缩放应与全局 token 损失定义一致。 [Megatron-Core `parallel_state.py` 的 `RankGenerator`、`initialize_model_parallel`](https://github.com/NVIDIA/Megatron-LM/blob/main/megatron/core/parallel_state.py)
+一种五轴表示是 DP × TP × PP × CP × EP；SP 复用 TP 组，ZeRO 细化副本组的状态所有权。若五轴是独立笛卡尔坐标，总卡数才是 $d t p c e$。Megatron-Core 的 rank generator 支持稠密与专家分别建组：稠密层使用 $W=d\,t\,p\,c$，MoE 层可使用 $W=d_e\,t_e\,p\,e$，其中 $t_e$ 是专家 TP 度，$d_e$ 是专家副本组大小。两式共享同一个世界大小。例如 $W=64$、$p=2$、$t=2$、$c=2$ 时稠密 $d=8$；若 $t_e=1$、$e=8$，专家 $d_e=4$。每类权重只在其实际副本组内归约或分片。稠密权重的梯度还须汇入同一序列在各 CP rank 上的贡献，归约与缩放应与全局 token 损失定义一致。 [Megatron-Core `parallel_state.py` 的 `RankGenerator`、`initialize_model_parallel`](https://github.com/NVIDIA/Megatron-LM/blob/main/megatron/core/parallel_state.py)
 
 ## 4. 数学公式与推导
 
@@ -69,11 +69,11 @@ $$
 
 ### 4.3 TP 的线性代数与 SP 的布局转换
 
-令 $X\in\mathbb R^{B\times L\times H}$，将数学记号中的权重按输入维 × 输出维排列，$t=N_{tp}$。ColumnLinear 将 $W_1\in\mathbb R^{H\times F}$ 沿输出维切为 $W_{1,j}\in\mathbb R^{H\times F/t}$。每卡算出 $U_j=XW_{1,j}$ 和局部激活 $V_j=\phi(U_j)$。RowLinear 将 $W_2\in\mathbb R^{F\times H}$ 沿输入维切为 $W_{2,j}\in\mathbb R^{F/t\times H}$。前向和输入梯度分别为
+令 $X\in\mathbb{R}^{B\times L\times H}$，将数学记号中的权重按输入维 × 输出维排列，$t=N_{\mathrm{TP}}$。ColumnLinear 将 $W_1\in\mathbb{R}^{H\times F}$ 沿输出维切为 $W_{1,j}\in\mathbb{R}^{H\times F/t}$。每卡算出 $U_j=XW_{1,j}$ 和局部激活 $V_j=\phi(U_j)$。RowLinear 将 $W_2\in\mathbb{R}^{F\times H}$ 沿输入维切为 $W_{2,j}\in\mathbb{R}^{F/t\times H}$。前向和输入梯度分别为
 
 $$
 Y=\sum_{j=1}^{t}V_jW_{2,j},\qquad
-\nabla_X\mathcal L=\sum_{j=1}^{t}(\nabla_{U_j}\mathcal L)W_{1,j}^{\mathsf T}.
+\nabla_X\mathcal{L}=\sum_{j=1}^{t}(\nabla_{U_j}\mathcal{L})W_{1,j}^{\top}.
 $$
 
 两项都是 $[B,L,H]$ 的跨卡求和，每个 **Column/Row 子层对**有前向一次、反向一次 AllReduce。标准 Transformer block 有 Attention 和 MLP 两对子层，通常是前向两次、反向两次。Attention 的 QKV 沿头切分，注意力结果经输出 RowLinear 求和；若启用 GQA，还须按实现处理 KV 头对 TP 度的整除或复制。代码中的线性权重一般按 $[\mathrm{out},\mathrm{in}]$ 存储，切分语义仍由输入或输出特征决定。 [Megatron-LM §3](https://arxiv.org/abs/1909.08053) · [Megatron-Core `ColumnParallelLinear`、`RowParallelLinear`](https://github.com/NVIDIA/Megatron-LM/blob/main/megatron/core/tensor_parallel/layers.py)
@@ -99,7 +99,7 @@ $$
 
 例如 $p=8,m=32$ 时，$v=1$ 的气泡率为 17.95%，$v=2$ 为 9.86%。循环放置的前后向跨卡边界数可由 $p-1$ 增至 $pv-1$，因而约多 $v$ 倍 P2P；实际可整除、消息聚合与收发配对约束由调度实现决定。 [GPipe §2–3](https://arxiv.org/abs/1811.06965) · [Megatron 大规模训练 §2.2、图 4–5](https://arxiv.org/abs/2104.04473)
 
-对 $Y=XW$，输入梯度 $\nabla_X=\nabla_Y W^{\mathsf T}$ 决定上游何时能开始反向，权重梯度 $\nabla_W=X^{\mathsf T}\nabla_Y$ 只须赶在本步更新前完成。Zero Bubble Pipeline Parallelism 将反向分成输入梯度任务 $B$ 与权重梯度任务 $W$，优先传递 $B$ 的输出，把有依赖约束但较灵活的 $W$ 填入空槽。零气泡需要调度、阶段时长、缓冲预算与优化器同步共同满足条件，延后 $W$ 也延长其输入的生存期。DualPipe 从流水线两端推进微批并安排前后向重叠，在阶段内切细 attention、All-to-All dispatch、MLP、combine 及 PP 通信；DeepSeek-V3 表 2 给出的 DualPipe 气泡项仍为 $(p/2-1)(F\&B+B-3W)$，其中 $F\&B$ 是一次重叠前后向的耗时，$B$ 是完整反向耗时，$W$ 是权重梯度耗时。该表采用与上述 Zero Bubble 段不同的 $B$ 记号，并计入双份参数。 [Zero Bubble Pipeline Parallelism §3–4](https://arxiv.org/abs/2401.10241) · [DeepSeek-V3 §3.2.1、表 2](https://arxiv.org/html/2412.19437)
+对 $Y=XW$，输入梯度 $\nabla_X\mathcal{L}=(\nabla_Y\mathcal{L})W^{\top}$ 决定上游何时能开始反向，权重梯度 $\nabla_W\mathcal{L}=X^{\top}\nabla_Y\mathcal{L}$ 只须赶在本步更新前完成。Zero Bubble Pipeline Parallelism 将反向分成输入梯度任务 $B$ 与权重梯度任务 $W$，优先传递 $B$ 的输出，把有依赖约束但较灵活的 $W$ 填入空槽。零气泡需要调度、阶段时长、缓冲预算与优化器同步共同满足条件，延后 $W$ 也延长其输入的生存期。DualPipe 从流水线两端推进微批并安排前后向重叠，在阶段内切细 attention、All-to-All dispatch、MLP、combine 及 PP 通信；DeepSeek-V3 表 2 给出的 DualPipe 气泡项仍为 $(p/2-1)(F\&B+B-3W)$，其中 $F\&B$ 是一次重叠前后向的耗时，$B$ 是完整反向耗时，$W$ 是权重梯度耗时。该表采用与上述 Zero Bubble 段不同的 $B$ 记号，并计入双份参数。 [Zero Bubble Pipeline Parallelism §3–4](https://arxiv.org/abs/2401.10241) · [DeepSeek-V3 §3.2.1、表 2](https://arxiv.org/html/2412.19437)
 
 ### 4.5 CP 的 Ring、Ulysses 与递推状态
 
@@ -109,13 +109,14 @@ $$
 C_{\mathrm{ring}}=qB\frac{L}{c}(D_K+D_V)(c-1).
 $$
 
-每块用在线 Softmax 合并。以标量行最大值 $m$、指数和 $z$、未归一化加权值 $u$ 表示块状态，两块合并取 $m=\max(m_a,m_b)$，并计算
+每块用在线 Softmax 合并。以标量行最大值 $m$、指数和 $z$、未归一化加权值 $\mathbf{u}$ 表示块状态，两块合并取 $m=\max(m_a,m_b)$，并计算
 
 $$
-(z,u)=e^{m_a-m}(z_a,u_a)+e^{m_b-m}(z_b,u_b),\qquad O=u/z.
+(z,\mathbf{u})=e^{m_a-m}(z_a,\mathbf{u}_a)+e^{m_b-m}(z_b,\mathbf{u}_b),
+\qquad \mathbf{o}=\frac{\mathbf{u}}{z}\quad(z>0).
 $$
 
-全掩码块按空状态跳过。因果序列的连续切片容易导致不同 rank 的有效分块数失衡，实际实现可交错分配首尾片或采用变长感知的调度。反向还要访问远端 KV 并归还或归约远端 $dK,dV$，具体卷绕、跳过和重算决定其字节数。 [Ring Attention §3](https://arxiv.org/abs/2310.01889)
+全掩码块按空状态跳过。因果序列的连续切片容易导致不同 rank 的有效分块数失衡，实际实现可交错分配首尾片或采用变长感知的调度。反向还要访问远端 KV 并归还或归约远端 $\nabla_K\mathcal{L},\nabla_V\mathcal{L}$，具体卷绕、跳过和重算决定其字节数。 [Ring Attention §3](https://arxiv.org/abs/2310.01889)
 
 Ulysses 用一次 All-to-All 把序列分片、全头布局 $[B,L/c,h,d_h]$ 转成全序列、头分片布局 $[B,L,h/c,d_h]$，本地执行注意力，再用一次反向布局转换恢复序列分片。均匀交换时每卡保留 $1/c$ 数据，所以
 
@@ -124,7 +125,7 @@ C_{\mathrm{ulysses}}=
 qB\frac{L}{c}(D_Q+D_K+D_V+D_O)\frac{c-1}{c}.
 $$
 
-同形状同精度时，这两次布局转换在反向各有一次伴随交换，故完整前后向的布局通信为 $2C_{\mathrm{ulysses}}$。若四个位宽皆为 $H$，$C_{\mathrm{ulysses}}/C_{\mathrm{ring}}=2/c$；固定 $L$ 时 Ulysses 的每卡发送量随 $c$ 下降，固定 $L/c$ 扩规模时则有界。GQA 下需考虑 KV 头复制或不均匀切分改变载荷，直接均分要求相应头集合可按 $c$ 切分。Ring 的 CP 度由 token 分块约束，也能直接受益于较小的 KV 宽度。All-to-All 的物理链路流量和完成时延还取决于交换拓扑。 [DeepSpeed-Ulysses §2–3](https://arxiv.org/abs/2309.14509)
+同形状同精度时，这两次布局转换在反向各有一次伴随交换，故完整前后向的布局通信为 $2C_{\mathrm{ulysses}}$。当 $c>1$ 且四个张量的特征宽度均为 $H$ 时，有 $C_{\mathrm{ulysses}}/C_{\mathrm{ring}}=2/c$；固定 $L$ 时 Ulysses 的每卡发送量随 $c$ 下降，固定 $L/c$ 扩规模时则有界。GQA 下需考虑 KV 头复制或不均匀切分改变载荷，直接均分要求相应头集合可按 $c$ 切分。Ring 的 CP 度由 token 分块约束，也能直接受益于较小的 KV 宽度。All-to-All 的物理链路流量和完成时延还取决于交换拓扑。 [DeepSpeed-Ulysses §2–3](https://arxiv.org/abs/2309.14509)
 
 递推注意力若每个序列片可写成仿射状态更新 $s_{i+1}=M_i s_i+b_i$，相邻片按顺序组合：
 
@@ -144,7 +145,7 @@ $$
 C_r=q_d H_d(Tk-L_r)+q_o H_o R_r.
 $$
 
-均匀、无丢弃路由且 EP 度为 $e$ 时，期望 $Tk-L_r=R_r=Tk(1-1/e)$。同宽同精度时每卡前向发送 $2qH Tk(1-1/e)$，反向两次交换再加同量。路由索引、权重、量化元数据、padding 和冗余专家迁移另计。MoE 时间还受最忙 rank 的 token 副本数与最繁忙链路制约。
+均匀、无丢弃路由且 EP 度为 $e$ 时，有 $\mathbb{E}[Tk-L_r]=\mathbb{E}[R_r]=Tk(1-1/e)$。同宽同精度时每卡前向期望发送 $2qHTk(1-1/e)$，反向两次交换再加同量。路由索引、权重、量化元数据、padding 和冗余专家迁移另计。MoE 时间还受最忙 rank 的 token 副本数与最繁忙链路制约。
 
 DeepSeek-V3 将一个 token 的路由限定到至多 4 个节点，跨节点通过 IB 到目的节点同编号 GPU，再经 NVLink 节点内转发。按 destination node 复用激活时，若 $u_x$ 是 token $x$ 实际访问的远端节点数，则跨节点前向 dispatch 的激活发送可按 $q_d H_d\sum_x u_x$ 建模，$u_x\le\min(k,4)$；节点内仍需覆盖所选专家，combine 的实际跨节点量由节点内是否先聚合及线上精度决定。节点限制控制的是目的地扇出。MoonEP 处理的是计算负载，按当前层与微批在线规划冗余专家，前向预取其权重，反向将临时专家梯度归还所有者。K3 报告对每卡原有 $E/e$ 个专家的设定证明，每卡预留至多 $E/e$ 个冗余槽即可使目标负载可行；固定的是每卡分派总数，各专家的 token 数仍可不同。 [DeepSeek-V3 §2.1.2、§3.2.2](https://arxiv.org/html/2412.19437) · [Kimi K3 §5.2.1、附录 MoonEP General Upper Bound Proof](https://arxiv.org/html/2607.24653v2)
 
@@ -193,11 +194,11 @@ Megatron、PyTorch 和 DeepSpeed 的上述入口均为各自官方训练框架�
 
 ## 7. 时间和空间复杂度分析
 
-设第 $i$ 个物化单元有 $u_i$ 个标量，执行时同时驻留的单元集合为 $\mathcal U(s)$，梯度桶、内核工作区和临时缓冲总计 $B_{\mathrm{tmp}}(s)$。按独立分配完整低精度参数缓冲的实现，峰值估算为
+设第 $i$ 个物化单元有 $u_i$ 个标量，执行时同时驻留的单元集合为 $\mathcal{U}(s)$，梯度桶、内核工作区和临时缓冲总计 $B_{\mathrm{tmp}}(s)$。按独立分配完整低精度参数缓冲的实现，峰值估算为
 
 $$
 M_{\mathrm{peak}}\approx
-\max_s\left[M_{\mathrm{state}}(s)+A(s)+2\sum_{i\in\mathcal U(s)}u_i+B_{\mathrm{tmp}}(s)\right].
+\max_s\left[M_{\mathrm{state}}(s)+A(s)+2\!\sum_{i\in\mathcal{U}(s)}u_i+B_{\mathrm{tmp}}(s)\right].
 $$
 
 这里 $M_{\mathrm{state}}(s)$ 使用当时实际已分配的常驻分片。若物化只补齐远端片或缓冲可复用，应按独立分配字节改写相应项。分组粒度减小会降低单组物化峰值，同时增加 collective 启动次数。ring 的一阶模型为 $T_{\mathrm{AG}}(X)\approx(n-1)\alpha+fX/\beta$，其中 $\alpha$ 为每跳启动延迟、$\beta$ 为有效单向带宽。若下一组 AG 与独立计算可并行，且二者分别耗时 $T_{\mathrm{AG}}$、$T_{\mathrm{compute}}$，理想新增可见等待为 $\max(0,T_{\mathrm{AG}}-T_{\mathrm{compute}})$，首组、共享链路竞争和反向依赖须单计。 [ZeRO §5–6](https://arxiv.org/abs/1910.02054) · [PyTorch FSDP2 的流水与预取](https://docs.pytorch.org/docs/stable/distributed.fsdp.fully_shard.html)

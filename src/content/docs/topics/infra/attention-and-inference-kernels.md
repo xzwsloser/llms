@@ -28,7 +28,10 @@ H100 的 BF16 峰值约增长 3.17 倍，HBM 带宽约增长 1.64 倍。FP8 减�
 对单头 $L\times L$ 注意力，头维 $d$，每标量 $b$ 字节。拆成 GEMM、Softmax、GEMM，分数矩阵 $S$ 和概率矩阵 $P$ 各写读一次。工作集超过 L2 且这些访问落到 HBM 时，忽略额外 mask、归约和布局转换，有
 
 $$
-F\simeq 4L^2d,\qquad D\simeq 4bLd+4bL^2,\qquad I\simeq\frac{Ld}{b(L+d)}\longrightarrow d/b.
+\begin{aligned}
+F &\simeq 4L^2d,\qquad D\simeq 4bLd+4bL^2,\\
+I &\simeq \frac{Ld}{b(L+d)}\underset{L/d\to\infty}{\longrightarrow} \frac{d}{b}.
+\end{aligned}
 $$
 
 以 BF16、$d=128,L=16384$ 为例，两个中间矩阵共占 1 GiB，读写约 2 GiB/头，强度约 63.5 FLOP/B，低于 A100 与 H100 的 BF16 转折点。因果内核若真正跳过上三角，计算和二次流量均可减少；事后应用掩码仍可能物化完整矩阵。[FA-1 §2–3](https://arxiv.org/abs/2205.14135)
@@ -47,26 +50,28 @@ $$
 
 ### 4.1 分块 Safe Softmax
 
-对一个 query 行，分数为 $s_t=q^\top k_t/\sqrt d+a_t$，$a_t=-\infty$ 对应无效位置。令 $U_j$ 为前 $j$ 块的有效 key 集合，保存最大值、指数和、未归一化输出三个状态：
+对一个 query 行，分数为 $s_t=\mathbf{q}^{\top}\mathbf{k}_t/\sqrt{d}+a_t$，$a_t=-\infty$ 对应无效位置。令 $U_j$ 为前 $j$ 块的有效 key 集合，保存最大值、指数和、未归一化输出三个状态：
 
 $$
-m^{(j)}=\max_{t\in U_j}s_t,\quad
-\ell^{(j)}=\sum_{t\in U_j}e^{s_t-m^{(j)}},\quad
-O^{(j)}=\sum_{t\in U_j}e^{s_t-m^{(j)}}v_t.
+\begin{aligned}
+m^{(j)} &= \max_{t\in U_j}s_t,\\
+\ell^{(j)} &= \sum_{t\in U_j}\exp\!\bigl(s_t-m^{(j)}\bigr),\\
+\mathbf{u}^{(j)} &= \sum_{t\in U_j}\exp\!\bigl(s_t-m^{(j)}\bigr)\,\mathbf{v}_t.
+\end{aligned}
 $$
 
-初态是 $(-\infty,0,\mathbf 0)$。加入新的有效索引集合 $J_j$ 时，旧指数项满足 $e^{s_t-m^{(j)}}=e^{s_t-m^{(j-1)}}e^{m^{(j-1)}-m^{(j)}}$。分母与加权和都能提取同一个重缩放系数，于是
+初态是 $(-\infty,0,\mathbf{0})$。加入新的有效索引集合 $J_j$ 时，旧指数项满足 $e^{s_t-m^{(j)}}=e^{s_t-m^{(j-1)}}e^{m^{(j-1)}-m^{(j)}}$。分母与加权和都能提取同一个重缩放系数，于是
 
 $$
 \begin{aligned}
 m^{(j)}&=\max(m^{(j-1)},\max_{t\in J_j}s_t),\\
-r_j&=e^{m^{(j-1)}-m^{(j)}},\quad w_{jt}=e^{s_t-m^{(j)}},\\
-\ell^{(j)}&=r_j\ell^{(j-1)}+\sum_{t\in J_j}w_{jt},\\
-O^{(j)}&=r_j O^{(j-1)}+\sum_{t\in J_j}w_{jt}v_t.
+r_j&=e^{m^{(j-1)}-m^{(j)}},\quad w_{j,t}=e^{s_t-m^{(j)}},\\
+\ell^{(j)}&=r_j\ell^{(j-1)}+\sum_{t\in J_j}w_{j,t},\\
+\mathbf{u}^{(j)}&=r_j\mathbf{u}^{(j-1)}+\sum_{t\in J_j}w_{j,t}\,\mathbf{v}_t.
 \end{aligned}
 $$
 
-跳过全掩码块；首个有效块的旧贡献直接置零，避免 $-\infty-(-\infty)$。最终输出 $O^{(J)}/\ell^{(J)}$，可保存 $\mathrm{LSE}=m^{(J)}+\log\ell^{(J)}$ 并在反向以 $p_t=e^{s_t-\mathrm{LSE}}$ 重建概率。整行全掩码须使用内核定义的边界策略，例如输出零。若存归一化输出 $\bar O^{(j-1)}$，如 FA-1 Algorithm 1，旧分子要以 $r_j\ell^{(j-1)}\bar O^{(j-1)}$ 恢复，且每块后还需除以新分母。两个不相交的 KV 分片可以先分别归约，再按共同最大值缩放其 $\ell,O$ 并相加，这也给出 Decode split-KV 的最终归并。实数下等价，浮点舍入随归并顺序变化。FA-4 条件缩放允许在增量较小时继续使用旧基准，只要两项统计保持同一基准并满足指数动态范围约束。[Online Normalizer Algorithms 2–3](https://arxiv.org/abs/1805.02867) · [FA-1 Algorithm 1](https://arxiv.org/abs/2205.14135) · [FA-2 Algorithm 1](https://arxiv.org/abs/2307.08691) · [FA-4 §3.1.4](https://arxiv.org/html/2603.05451v1)
+跳过全掩码块；首个有效块的旧贡献直接置零，避免 $-\infty-(-\infty)$。最终输出 $\mathbf{o}=\mathbf{u}^{(J)}/\ell^{(J)}$，可保存 $\mathrm{LSE}=m^{(J)}+\log\ell^{(J)}$ 并在反向以 $p_t=e^{s_t-\mathrm{LSE}}$ 重建概率。整行全掩码须使用内核定义的边界策略，例如输出零。若存归一化输出 $\mathbf{o}^{(j-1)}$，如 FA-1 Algorithm 1，旧分子要以 $r_j\ell^{(j-1)}\mathbf{o}^{(j-1)}$ 恢复，且每块后还需除以新分母。两个不相交的 KV 分片可以先分别归约，再按共同最大值缩放其 $\ell,\mathbf{u}$ 并相加，这也给出 Decode split-KV 的最终归并。实数下等价，浮点舍入随归并顺序变化。FA-4 条件缩放允许在增量较小时继续使用旧基准，只要两项统计保持同一基准并满足指数动态范围约束。[Online Normalizer Algorithms 2–3](https://arxiv.org/abs/1805.02867) · [FA-1 Algorithm 1](https://arxiv.org/abs/2205.14135) · [FA-2 Algorithm 1](https://arxiv.org/abs/2307.08691) · [FA-4 §3.1.4](https://arxiv.org/html/2603.05451v1)
 
 ### 4.2 Blockwise FP8 与 Hadamard 旋转
 
@@ -76,7 +81,7 @@ $$
 RR^\top=I,\qquad (QR)(KR)^\top=QK^\top.
 $$
 
-一个固定输入行 $x$ 的旋转坐标是随机符号加权和，二阶矩为 $\|x\|_2^2/d$，单一尖峰被摊到各坐标。令 $s_X=\|X\|_\infty/c_{\rm FP8}$，$c_{\rm FP8}$ 是格式的最大有限值，零块单独处理。将 $X/s_X$ 转为 FP8 后记作 $X_f$，则
+一个固定输入行 $x$ 的旋转坐标是随机符号加权和，二阶矩为 $\|x\|_2^2/d$，单一尖峰被摊到各坐标。设 $X$ 为待量化数据块，取逐元素最大绝对值 $a_X=\max_{m,n}|X_{m,n}|$，尺度为 $s_X=a_X/c_{\mathrm{FP8}}$。$c_{\mathrm{FP8}}$ 是格式的最大有限值，零块单独处理。将 $X/s_X$ 转为 FP8 后记作 $X_f$，则
 
 $$
 Q_iK_j^\top\approx s_{Q_iR}s_{K_jR}(Q_iR)_f(K_jR)_f^\top.
@@ -86,7 +91,7 @@ Q/K 的缩放因子在对应分数 tile 应用，V 也可分块定标，计算 $
 
 ### 4.3 页表与 PD 传输
 
-页大小为 $P_b$ 个 token，请求 $r$ 的位置 $t$ 对应物理页及页内偏移
+页大小为 $P_b$ 个 token，请求 $r$ 的位置 $t$ 从零计数，页表记为 $\pi_r$，对应物理页及页内偏移
 
 $$
 (p,o)=(\pi_r[\lfloor t/P_b\rfloor],\, t\bmod P_b).
@@ -94,22 +99,22 @@ $$
 
 固定大小池内任意空页都能满足单块分配，消除了这类块分配的外部碎片。单条活跃请求不考虑共享时恰好需要 $P_b\lceil L/P_b\rceil$ 个槽位，内部浪费局限在尾页且少于 $P_b$。当 $L=1,P_b=16$ 时单请求仍浪费 93.75%。vLLM 官方发布文给出的实践观察为 KV 浪费低于 4%，比例取决于请求长度分布和统计口径。并行采样或 beam 的共同前缀页用引用计数共享；向仍共享的未满页写入时，Copy-on-Write 为写入者复制旧有效槽位并更新其映射。满页之后可直接分配新页。现代 vLLM 的自动跨请求前缀缓存还可按完整块哈希复用。[PagedAttention §4.2–4.4、§7.2](https://arxiv.org/pdf/2309.06180) · [vLLM 发布文](https://vllm.ai/blog/2023-06-20-vllm) · [vLLM V1 Prefix Caching](https://docs.vllm.ai/en/latest/design/prefix_caching/)
 
-对 $N$ 层同构 GQA，全量逻辑快照为 $D_{\rm KV}=LNh_{kv}(d_k+d_v)b$ 字节。实际传输以接收端缺失的页计费，加入尺度、填充和元数据。MLA 按实际存放的 latent 和解耦 RoPE key 维数计，混合循环层还须恢复同一边界的递归状态。设链路 $e$ 有效带宽 $\beta_e$、启动时延 $\tau_e$、承载字节 $D_e$，串行与充分切片流水的近似分别为
+对 $N$ 层同构 GQA，全量逻辑快照为 $D_{\mathrm{KV}}=LNh_{kv}(d_k+d_v)b$ 字节。实际传输以接收端缺失的页计费，加入尺度、填充和元数据。MLA 按实际存放的 latent 和解耦 RoPE key 维数计，混合循环层还须恢复同一边界的递归状态。设链路 $e$ 有效带宽 $\beta_e$、启动时延 $\tau_e$、承载字节 $D_e$，串行与充分切片流水的近似分别为
 
 $$
 \begin{aligned}
-T_{\rm serial}&\approx T_{\rm pack}+\sum_e(\tau_e+D_e/\beta_e)+T_{\rm install},\\
-T_{\rm pipeline}&\approx T_{\rm pack}+T_{\rm fill}+\max_e(D_e/\beta_e)+T_{\rm install}.
+T_{\mathrm{serial}}&\approx T_{\mathrm{pack}}+\sum_e(\tau_e+D_e/\beta_e)+T_{\mathrm{install}},\\
+T_{\mathrm{pipeline}}&\approx T_{\mathrm{pack}}+T_{\mathrm{fill}}+\max_e(D_e/\beta_e)+T_{\mathrm{install}}.
 \end{aligned}
 $$
 
-跨节点可经 IB/RoCE RDMA，节点内可用 NVLink；若跨节点收包后再经 NVLink 重分发，两跳各自有流量和带宽，只有充分重叠时才接近瓶颈项。$T_{\rm fill}$ 含启动和流水首尾开销，$T_{\rm install}$ 含页映射安装和就绪同步。若 $N=32,h_{kv}=8,d_k=d_v=128,b=2,L=8192$，快照为 1 GiB。40 GB/s 的有效瓶颈带宽仅线速项就约 26.8 ms，200 GB/s 则约 5.4 ms。这些是模型估算。若 Decode 侧产出首 token，串行 TTFT 约为 $W_P+T_P+T_{\rm xfer}+W_D+T_{D,1}$；若 Prefill 侧已发出首 token，交接常反映在首个 ITL。
+跨节点可经 IB/RoCE RDMA，节点内可用 NVLink；若跨节点收包后再经 NVLink 重分发，两跳各自有流量和带宽，只有充分重叠时才接近瓶颈项。$T_{\mathrm{fill}}$ 含启动和流水首尾开销，$T_{\mathrm{install}}$ 含页映射安装和就绪同步。若 $N=32,h_{kv}=8,d_k=d_v=128,b=2,L=8192$，快照为 1 GiB。40 GB/s 的有效瓶颈带宽仅线速项就约 26.8 ms，200 GB/s 则约 5.4 ms。这些是模型估算。若 Decode 侧产出首 token，串行 TTFT 约为 $W_P+T_P+T_{\mathrm{xfer}}+W_D+T_{D,1}$；若 Prefill 侧已发出首 token，交接常反映在首个 ITL。
 
 Prefill 一次处理许多 token，可在较大的 GEMM 中复用权重，通常更偏计算受限；长序列注意力仍可能受片上带宽、指数或 HBM 限制。小 batch Decode 的权重读取难摊薄，且每条请求要读各自的历史 KV；对单 query、$d_k=d_v$ 的 GQA，理想头间复用下注意力 KV 强度约 $2h_q/(b h_{kv})$ FLOP/B。混部的 Prefill 可能占据 Tensor Core、HBM 和整个迭代时间；分池要成本化处理跨节点交接和两阶段负载不均。[DistServe §2–4](https://arxiv.org/abs/2401.09670) · [Mooncake 系统设计](https://arxiv.org/abs/2407.00079) · [DeepSeek-V3 §3.4](https://arxiv.org/abs/2412.19437) · [Kimi K3 §5.4.1](https://github.com/MoonshotAI/Kimi-K3/blob/main/k3_tech_report.pdf)
 
 ### 4.4 无损投机采样与期望收益
 
-固定已提交前缀，目标分布和草稿分布记为 $p,q$，均已应用实际采样变换并归一化。先抽 $X\sim q$，以 $\min(1,p(X)/q(X))$ 接受，$q=0$ 的位置不会被抽到。接受并输出 $x$ 的概率为 $\min(p(x),q(x))$，接受率为 $\alpha=\sum_x\min(p(x),q(x))=1-\frac12\sum_x|p(x)-q(x)|$。拒绝时从 $r(x)=[p(x)-q(x)]_+/(1-\alpha)$ 抽样，$\alpha=1$ 时无需构造剩余分布。边缘分布满足
+固定已提交前缀，目标分布和草稿分布记为 $p,q$，均已应用实际采样变换并归一化。先抽 $X\sim q$，以 $\min(1,p(X)/q(X))$ 接受，满足 $q(x)=0$ 的位置不会被抽到。接受并输出 $x$ 的概率为 $\min(p(x),q(x))$，接受率为 $\alpha=\sum_x\min(p(x),q(x))=1-\frac12\sum_x|p(x)-q(x)|$。拒绝时从 $r(x)=[p(x)-q(x)]_+/(1-\alpha)$ 抽样，$\alpha=1$ 时无需构造剩余分布。边缘分布满足
 
 $$
 \Pr(Y=x)=\min(p(x),q(x))+(1-\alpha)r(x)=p(x).
@@ -120,16 +125,17 @@ $$
 忽略 EOS 和生成预算，令 $\alpha_i$ 为前 $i-1$ 位均接受时第 $i$ 位的条件接受率。一次提交数等于连续接受数加一，因此
 
 $$
-G_\gamma=1+\sum_{k=1}^\gamma\prod_{i=1}^{k}\alpha_i
-\approx \frac{1-\alpha^{\gamma+1}}{1-\alpha}.
+G_\gamma=1+\sum_{k=1}^{\gamma}\prod_{i=1}^{k}\alpha_i.
 $$
 
-右式取各位置接受率均为 $\alpha$，$\alpha=1$ 时极限为 $\gamma+1$。用 $T_1,D_1$ 表示目标单步时间和 HBM 字节数；下标 $d,v,o$ 分别表示草稿单步、目标整轮验证和其余整轮开销。串行成本模型给出
+若各位置的条件接受率都等于 $\alpha<1$，上式化为 $G_\gamma=(1-\alpha^{\gamma+1})/(1-\alpha)$。若 $\alpha=1$，则 $G_\gamma=\gamma+1$。用 $T_1,D_1$ 表示目标单步时间和 HBM 字节数；下标 $d,v,o$ 分别表示草稿单步、目标整轮验证和其余整轮开销。串行成本模型给出
 
 $$
-S_T\simeq\frac{G_\gamma T_1}{\gamma T_d+T_v(\gamma)+T_o},\qquad
-D_{\rm token}^{\rm spec}\simeq\frac{\gamma D_d+D_v(\gamma)+D_o}{G_\gamma},\qquad
-S_D\simeq\frac{D_1}{D_{\rm token}^{\rm spec}}.
+\begin{aligned}
+S_T &\simeq \frac{G_\gamma T_1}{\gamma T_d+T_v(\gamma)+T_o},\\
+D_{\mathrm{token}}^{\mathrm{spec}} &\simeq \frac{\gamma D_d+D_v(\gamma)+D_o}{G_\gamma},\\
+S_D &\simeq \frac{D_1}{D_{\mathrm{token}}^{\mathrm{spec}}}.
+\end{aligned}
 $$
 
 $S_D$ 衡量每个提交 token 的 HBM 字节节省倍数，只有有效带宽近似相同且均带宽受限时才近似等于吞吐增益。验证把目标权重读取摊到多位置，历史 KV 是否同样摊薄取决于内核跨 query 复用的程度；拒绝的候选也可能已写过 KV。以 $\alpha=0.8,\gamma=4$ 为例，$G_\gamma=3.3616$。若 $T_d=0.08T_1,T_v=1.35T_1,T_o=0.05T_1$，$S_T\approx1.95$；若 $D_d=0.05D_1,D_v=1.20D_1,D_o=0.02D_1$，$S_D\approx2.37$。再多一位的期望提交增量是 $\alpha^{\gamma+1}$，但成本通常继续增长。树形草稿要按分支验证方案计算期望，整轮产生候选的 MTP 实现则应使用实测草稿时间取代 $\gamma T_d$。[Leviathan 等，§3](https://proceedings.mlr.press/v202/leviathan23a.html) · [EAGLE-3 §3](https://arxiv.org/abs/2503.01840)

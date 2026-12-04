@@ -27,14 +27,16 @@ description: "推导训练与部署算力约束下的模型和数据分配，并
 
 ### 4.1 Kaplan 与 Chinchilla 的等算力最优点
 
-Kaplan 等在 §1、§6 所报告的算力有效前沿近似为 $N_{\mathrm{opt}}\propto C^{0.73}$、$D_{\mathrm{opt}}\propto C^{0.27}$。这里的 $D$ 指该训练前沿消费的 token。论文结合早停、临界批量与计算效率来构造前沿。若记 $N_\star=n_0(C/C_0)^{0.73}$，且采用 $C=kND$ 的统一口径，则对应归一化表达式为
+Kaplan 等在 §1、§6 所报告的算力有效前沿近似为 $N_{\mathrm{opt}}\propto C^{0.73}$、$D_{\mathrm{opt}}\propto C^{0.27}$。这里的 $D$ 指该训练前沿消费的 token。论文结合早停、临界批量与计算效率来构造前沿。若记参考预算 $C_0$ 下的最优规模为 $N_0$，且采用 $C=kND$ 的统一口径，则对应归一化表达式为
 
 $$
-N_{\mathrm{opt}}=n_0(C/C_0)^{0.73}, \qquad
-D_{\mathrm{opt}}=\frac{C_0}{kn_0}(C/C_0)^{0.27}.
+\begin{aligned}
+N_{\mathrm{opt}}(C) &= N_0 (C/C_0)^{0.73},\\
+D_{\mathrm{opt}}(C) &= \frac{C_0}{k N_0}(C/C_0)^{0.27}.
+\end{aligned}
 $$
 
-$n_0$ 要由参考预算 $C_0$ 下的实验确定。Kaplan §4 的另一条曲线描述给定有限数据和模型下的损失，可写为 $\big[(N_c/N)^{\alpha_N/\alpha_D}+D_c/D\big]^{\alpha_D}$。若另行假设其中的 $D$ 直接等于预算式的消费 token，令 $p=\alpha_N/\alpha_D$，最小化单调内层 $N_c^pN^{-p}+kD_cN/C$，可得到
+$N_0$ 由参考预算 $C_0$ 下的实验确定。Kaplan §4 的另一条曲线描述给定有限数据和模型下的损失，可写为 $\big[(N_c/N)^{\alpha_N/\alpha_D}+D_c/D\big]^{\alpha_D}$。若另行假设其中的 $D$ 直接等于预算式的消费 token，令 $p=\alpha_N/\alpha_D$，最小化单调内层 $N_c^pN^{-p}+kD_cN/C$，可得到
 
 $$
 N_\star=\left(\frac{pN_c^p C}{kD_c}\right)^{1/(1+p)},
@@ -46,18 +48,20 @@ $$
 Chinchilla §3.3 的 Approach 3 拟合 $L(N,D)=E+AN^{-\alpha}+BD^{-\beta}$，其中 $A,B,\alpha,\beta>0$。令 $c=C/k$，代入 $D=c/N$，对 $x=\log N$ 求导：
 
 $$
-\frac{\mathrm dL}{\mathrm dx}=-\alpha A N^{-\alpha}+\beta B D^{-\beta},
-\qquad
-\frac{\mathrm d^2L}{\mathrm dx^2}
-=\alpha^2 A N^{-\alpha}+\beta^2 B D^{-\beta}>0.
+\begin{aligned}
+\frac{\mathrm dL}{\mathrm dx} &=-\alpha A N^{-\alpha}+\beta B D^{-\beta},\\
+\frac{\mathrm{d}^2L}{\mathrm dx^2} &=\alpha^2 A N^{-\alpha}+\beta^2 B D^{-\beta}>0.
+\end{aligned}
 $$
 
 因此唯一内点最优满足 $\alpha A N^{-\alpha}=\beta B D^{-\beta}$。解联立方程得
 
 $$
-G=\left(\frac{\alpha A}{\beta B}\right)^{1/(\alpha+\beta)},\qquad
-N_{\mathrm{opt}}=G c^{\beta/(\alpha+\beta)},\qquad
-D_{\mathrm{opt}}=G^{-1}c^{\alpha/(\alpha+\beta)}.
+\begin{aligned}
+G &= \left(\frac{\alpha A}{\beta B}\right)^{1/(\alpha+\beta)},\\
+N_{\mathrm{opt}} &= G c^{\beta/(\alpha+\beta)},\\
+D_{\mathrm{opt}} &= G^{-1}c^{\alpha/(\alpha+\beta)}.
+\end{aligned}
 $$
 
 最优点平衡的是对数尺度的边际收益。两项可约损失合计按 $C^{-\alpha\beta/(\alpha+\beta)}$ 衰减。论文 Approach 1/2 的规模指数分别约为 $0.50/0.50$、$0.49/0.51$，Approach 3 用约 $\alpha=0.34,\ \beta=0.28$ 得约 $0.45/0.55$。$D/N\propto C^{(\alpha-\beta)/(\alpha+\beta)}$，常用的每参数约 20 token 来自 Chinchilla 的量级与配方。相较 Kaplan，该工作将模型与 token 的预算增量分得更均衡，并用为各个训练长度设计的调度和等算力剖面估计前沿。 [Hoffmann 等，§3、表 2、§4](https://arxiv.org/abs/2203.15556)
@@ -72,15 +76,17 @@ $$
 
 右侧随 $N$ 增大而严格增大，左侧严格减小，且在预算允许的开区间两端异号，因而有唯一根。固定 $C'$ 增大 $T$ 会将根推向更小的 $N$。将 $N=C'/[k(D+R)]$ 代入一阶条件，有 $D^{\beta+1}\propto(D+R)^{1-\alpha}$。在 Chinchilla 的 $0<\alpha<1$ 区间内，固定 $D$ 增大 $R$ 会抬高右侧，而 $D^{\beta+1}/(D+R)^{1-\alpha}$ 随 $D$ 严格递增，故新最优点的 $D$ 同时增大。$T$ 趋零时恢复 Chinchilla 式。$k_iNT$ 是示例口径，部署时可按 prefill、decode 与测试时采样分别记账；长上下文下还应记录延迟、KV cache 及带宽。 [Sardana 等，§2](https://arxiv.org/abs/2401.00448)
 
-当后训练与测试时计算也参与优化，令 $P$ 表示后训练资源，$I$ 表示每请求推理资源，$Q$ 表示请求量，并以固定任务分布的风险 $\mathcal R$ 作为目标：
+当后训练与测试时计算也参与优化，令 $P$ 表示后训练资源，$I$ 表示每请求推理资源，$Q$ 表示请求量，并以固定任务分布的风险 $\mathcal{R}$ 作为目标：
 
 $$
-\min_{N,D,P,I}\mathcal R(N,D,P,I)
-\quad\text{s.t.}\quad
-kND+C_{\mathrm{post}}(N,P)+Q C_{\mathrm{inf}}(N,I)\le C_{\mathrm{total}}.
+\begin{aligned}
+\min_{N,D,P,I}\;&\mathcal{R}(N,D,P,I)\\
+\text{使得}\;&C_{\mathrm{used}}(N,D,P,I)\le C_{\mathrm{total}},\\
+C_{\mathrm{used}}(N,D,P,I)&= kND+C_{\mathrm{post}}(N,P)+Q\,C_{\mathrm{inf}}(N,I).
+\end{aligned}
 $$
 
-可微内点的一阶条件为 $-\partial_x\mathcal R=\lambda\partial_x C_{\mathrm{total}}^{\mathrm{used}}$，其中 $x\in\{N,D,P,I\}$。这要求新增 FLOP 的任务风险收益相等。SFT 的监督步、在线 RL 的 rollout 与策略更新、以及推理时搜索要分别计费；若测试时增加采样且候选独立、单次成功率为 $p$，理想验证器下至少一次成功的概率为 $1-(1-p)^s$。候选相关性和验证错误会改变曲线，故 $P,I$ 的收益应按目标任务实测。 [Snell 等，§2–§4](https://arxiv.org/abs/2408.03314)
+在满足约束资格条件的可微内点，一阶条件为 $-\partial_x\mathcal{R}=\lambda\,\partial_x C_{\mathrm{used}}$，其中 $x\in\{N,D,P,I\}$、$\lambda\ge0$，且 $\lambda(C_{\mathrm{used}}-C_{\mathrm{total}})=0$。在边际成本为正的方向，这要求每新增 FLOP 带来的边际风险降幅相等。SFT 的监督步、在线 RL 的 rollout 与策略更新、以及推理时搜索要分别计费；若测试时独立抽取 $s$ 个候选且单次成功率为 $p$，理想验证器下至少一次成功的概率为 $1-(1-p)^s$。候选相关性和验证错误会改变曲线，故 $P,I$ 的收益应按目标任务实测。 [Snell 等，§2–§4](https://arxiv.org/abs/2408.03314)
 
 对数据质量可先做可证伪近似 $D_{\mathrm{eff}}=\sum_j q_jD_j$，其中 $q_j$ 是相对目标验证集拟合的每 token 效用。若混合固定且 $D_{\mathrm{eff}}=qD$，把 $BD_{\mathrm{eff}}^{-\beta}$ 代回前式相当于 $B\mapsto Bq^{-\beta}$：
 
@@ -97,63 +103,71 @@ $$
 
 | 参数类型 | 稠密示例 | 初始化标准差倍率 | Adam 学习率倍率 | 前向倍率 |
 | --- | --- | ---: | ---: | ---: |
-| 固定输入映射 | $[n,d_{\rm in}]$ | $1$ | $1$ | $1$ |
+| 固定输入映射 | $[n,d_{\mathrm{in}}]$ | $1$ | $1$ | $1$ |
 | 双扩宽隐藏矩阵 | $[n,n]$ | $m^{-1/2}$ | $m^{-1}$ | $1$ |
 | 单扩宽隐藏向量 | $[n]$ 偏置等 | $1$ | $1$ | $1$ |
-| 固定输出读出 | $[d_{\rm out},n]$ | $1$，也可零初始化 | $1$ | $m^{-1}$ |
+| 固定输出读出 | $[d_{\mathrm{out}},n]$ | $1$，也可零初始化 | $1$ | $m^{-1}$ |
 
-初始双扩宽隐藏预激活的方差约为 $n\,\mathrm{Var}(W_{ij})\,\mathbb E[h_j^2]$，所以权重方差要随 $1/n$ 缩放。训练中，在 Adam 的归一化方向近似量级为一且与输入相关的分量上，$\Delta W h$ 的和可以相干累积至 $O(n\eta)$，故双扩宽矩阵取 $\eta\propto n^{-1}$。固定输入映射每输出通道的求和长度固定。读出采用 $m^{-1}Wh$，在独立初始化下随机预激活典型量级为 $O(m^{-1/2})$，而训练后相关增量可达 $O(1)$。这些量级解释了为什么既要守住初始化前向，也要守住每层训练更新；它们是该参数化下的推导，依赖 Adam 归一化及相应宽度极限。Transformer 采用 μP 论文的注意力配方时，还需按头维的扩宽方案校准 logits 标度，论文使用 $1/d_{\rm head}$ 量级；保持基准模型数值时可加固定基准常数。学习率迁移需同时保留读出倍率、参数组和例外项。 [Yang 等，§3 与 Transformer 配方](https://arxiv.org/abs/2203.03466)
+初始双扩宽隐藏预激活的方差约为 $n\,\mathrm{Var}(W_{ij})\,\mathbb{E}[h_j^2]$，所以权重方差要随 $1/n$ 缩放。训练中，在 Adam 的归一化方向近似量级为一且与输入相关的分量上，$\Delta W h$ 的和可以相干累积至 $O(n\eta)$，故双扩宽矩阵取 $\eta\propto n^{-1}$。固定输入映射每输出通道的求和长度固定。读出采用 $m^{-1}Wh$，在独立初始化下随机预激活典型量级为 $O(m^{-1/2})$，而训练后相关增量可达 $O(1)$。这些量级解释了为什么既要守住初始化前向，也要守住每层训练更新；它们是该参数化下的推导，依赖 Adam 归一化及相应宽度极限。Transformer 采用 μP 论文的注意力配方时，还需按头维的扩宽方案校准 logits 标度，论文使用 $1/d_{\mathrm{head}}$ 量级；保持基准模型数值时可加固定基准常数。学习率迁移需同时保留读出倍率、参数组和例外项。 [Yang 等，§3 与 Transformer 配方](https://arxiv.org/abs/2203.03466)
 
 ### 4.4 Muon 的五步 Newton–Schulz 与更新 RMS
 
-对权重 $W\in\mathbb R^{a\times b}$，梯度 $G_t$ 和动量 $M_t$ 的形状均为 $[a,b]$。例如用 $M_t=\mu M_{t-1}+G_t$，普通动量直接取 $Z_t=M_t$，一种 Nesterov 约定取 $Z_t=G_t+\mu M_t$。将 $Z_t$ 必要时转置成短边在前，再用 Frobenius 范数归一化，得到 $X_0\in\mathbb R^{r\times s}$，$r=\min(a,b)$、$s=\max(a,b)$。从薄 SVD $X_0=U\Sigma V^\top$ 出发：
+对权重 $W\in\mathbb{R}^{a\times b}$，梯度 $G_t$ 和动量 $M_t$ 的形状均为 $[a,b]$。例如用 $M_t=\mu M_{t-1}+G_t$，普通动量直接取 $Z_t=M_t$，一种 Nesterov 约定取 $Z_t=G_t+\mu M_t$。将 $Z_t$ 必要时转置成短边在前，再用 Frobenius 范数归一化，得到 $X_0\in\mathbb{R}^{r\times s}$，$r=\min(a,b)$、$s=\max(a,b)$。从薄 SVD $X_0=U\Sigma V^{\top}$ 出发。逐个奇异方向代入多项式得到下式，奇异值需取绝对值，若按大小编号则需重新排序：
 
 $$
-X_{j+1}=a_jX_j+b_j(X_jX_j^\top)X_j+c_j(X_jX_j^\top)^2X_j,
-\qquad
-\sigma_{j+1}=a_j\sigma_j+b_j\sigma_j^3+c_j\sigma_j^5 .
+\begin{aligned}
+P_j&=X_jX_j^{\top},\\
+X_{j+1}&=(a_j I_r+b_jP_j+c_jP_j^2)X_j,\\
+p_j(z)&=a_jz+b_jz^3+c_jz^5,\\
+\sigma_i(X_{j+1})&=\bigl|p_j(\sigma_i(X_j))\bigr|
+\quad\text{（按原奇异方向对应）}.
+\end{aligned}
 $$
 
-原始 Muon 参考函数 `zeropower_via_newtonschulz5` 中，五步都用 $(3.4445,-4.7750,2.0315)$。这组系数使零附近斜率大，让小非零奇异值快速增大；$p(1)=0.701$，所以它并没有把 1 设计成固定点。零奇异值在精确算术中保持为零；归一化只能限制谱上界，极小奇异值经过五步仍可能明显偏离 1。对比标准三次式 $p(x)=(3x-x^3)/2$，其在 1 附近误差二次收敛。Polar Express 在设计谱区间内按每一步的输入区间选取奇五次多项式，最小化最坏误差并更新下一步所覆盖的区间；逐步系数比重复使用固定多项式更适合固定步预算下的逼近。Qwen3.8-Next §3.1 使用八步，并在压力实验中观察到梯度范数尖峰减少。 [Muon 参考实现](https://github.com/KellerJordan/Muon) · [Polar Express](https://arxiv.org/abs/2505.16932) · [Qwen3.8-Next，§3.1](https://arxiv.org/abs/2608.30320)
+原始 Muon 参考函数 `zeropower_via_newtonschulz5` 中，五步都用 $(3.4445,-4.7750,2.0315)$。这组系数使零附近斜率大，让小非零奇异值快速增大；$p_j(1)=0.701$，所以它并没有把 1 设计成固定点。零奇异值在精确算术中保持为零；归一化只能限制谱上界，极小奇异值经过五步仍可能明显偏离 1。对比标准三次式 $p(x)=(3x-x^3)/2$，其在 1 附近误差二次收敛。Polar Express 在设计谱区间内按每一步的输入区间选取奇五次多项式，最小化最坏误差并更新下一步所覆盖的区间；逐步系数比重复使用固定多项式更适合固定步预算下的逼近。Qwen3.8-Next §3.1 使用八步，并在压力实验中观察到梯度范数尖峰减少。 [Muon 参考实现](https://github.com/KellerJordan/Muon) · [Polar Express](https://arxiv.org/abs/2505.16932) · [Qwen3.8-Next，§3.1](https://arxiv.org/abs/2608.30320)
 
 对满秩理想极因子 $O=UV^\top$，有 $\|O\|_F^2=r$，按元素定义的 RMS 为 $1/\sqrt{s}$。K2 与 Qwen 的 Adam 风格 RMS 对齐取 $\gamma(a,b)=0.2\sqrt{s}$：
 
 $$
-W_{t+1}=(1-\eta_t\lambda)W_t-\eta_t\gamma(a,b)O_t,\qquad
-\operatorname{RMS}(\gamma O_t)
-=0.2\sqrt{\frac{\sum_{i=1}^r\sigma_i(O_t)^2}{r}}.
+\begin{aligned}
+W_{t+1} &= (1-\eta_t\lambda)W_t-\eta_t\gamma(a,b)O_t,\\
+\operatorname{RMS}\bigl(\gamma(a,b)O_t\bigr)
+&=0.2\sqrt{\frac{1}{r}\sum_{i=1}^{r}\sigma_i(O_t)^2}.
+\end{aligned}
 $$
 
-满秩理想情形中更新方向的 RMS 为 $0.2$，实际参数步幅还乘以学习率。低秩或不精确逼近会改变该值。这里缩放的是更新量；参数本身由解耦 weight decay 缩放。对高矩阵，Muon 参考实现另有 $\sqrt{\max(1,a/b)}$ 的比例规则，换用 K2 的 RMS 对齐时应一并检查学习率约定。 [Kimi K2，§2.1、算法 1](https://arxiv.org/abs/2507.20534) · [Muon 参考实现](https://github.com/KellerJordan/Muon)
+这里 $O_t$ 是第 $t$ 步数值逼近结果，若为实现计算曾转置矩阵，在更新前先还原形状。满秩理想情形中更新方向的 RMS 为 $0.2$，实际参数步幅还乘以学习率。低秩或不精确逼近会改变该值。这里缩放的是更新量；参数本身由解耦 weight decay 缩放。对高矩阵，Muon 参考实现另有 $\sqrt{\max(1,a/b)}$ 的比例规则，换用 K2 的 RMS 对齐时应一并检查学习率约定。 [Kimi K2，§2.1、算法 1](https://arxiv.org/abs/2507.20534) · [Muon 参考实现](https://github.com/KellerJordan/Muon)
 
 ### 4.5 注意力稳定性与分头更新
 
-**Kimi K2 MuonClip。** 从训练前向取得各头未掩码有效位置的最大 attention logit $s_h$，聚合覆盖同一逻辑头的训练数据，在优化器更新后对投影权重操作。触发时 $\gamma_h=\tau/s_h$，其余取 $1$。普通 MHA 可分别将 Q/K 乘 $\gamma_h^\rho,\gamma_h^{1-\rho}$。K2 的 MLA 将每头 logit 分为 content 与 rotary 两项：
+**Kimi K2 MuonClip。** 从训练前向取得各头未掩码有效位置的最大 attention logit $s_h$，聚合覆盖同一逻辑头的训练数据，在优化器更新后对投影权重操作。触发时 $\gamma_h=\tau/s_h$，其余取 $1$。普通 MHA 可分别将 Q/K 乘 $\gamma_h^\rho,\gamma_h^{1-\rho}$。K2 的 MLA 将每头 logit 分为 content 与 rotary 两项，$d_{\mathrm{score}}$ 为两部分拼接后的打分维度。
 
 $$
-\ell_{h,ij}=
-\frac{(q_{h,i}^{C})^\top k_{h,j}^{C}+(q_{h,i}^{R})^\top k_j^R}{\sqrt{d_{\rm score}}},
-\qquad
-(W_{q,h}^{C},W_{k,h}^{C},W_{q,h}^{R},W_k^R)
-\mapsto
-(\sqrt{\gamma_h}W_{q,h}^{C},\sqrt{\gamma_h}W_{k,h}^{C},
- \gamma_h W_{q,h}^{R},W_k^R).
+\begin{aligned}
+\ell_{h,i,j}
+&=\frac{(\mathbf{q}_{h,i}^{\mathrm{C}})^{\top}\mathbf{k}_{h,j}^{\mathrm{C}}
+     +(\mathbf{q}_{h,i}^{\mathrm{R}})^{\top}\mathbf{k}_j^{\mathrm{R}}}{\sqrt{d_{\mathrm{score}}}},\\
+\bigl(W_{q,h}^{\mathrm{C}},W_{k,h}^{\mathrm{C}}\bigr)
+&\mapsto\bigl(\sqrt{\gamma_h}\,W_{q,h}^{\mathrm{C}},\sqrt{\gamma_h}\,W_{k,h}^{\mathrm{C}}\bigr),\\
+\bigl(W_{q,h}^{\mathrm{R}},W_k^{\mathrm{R}}\bigr)
+&\mapsto\bigl(\gamma_h W_{q,h}^{\mathrm{R}},W_k^{\mathrm{R}}\bigr).
+\end{aligned}
 $$
 
 同一权重快照及输入下，两项都按 $\gamma_h$ 缩放；实际统计早于参数更新，也只覆盖已见 batch，因此 $\tau=100$ 是训练控制阈值，未来前向仍可能测得更高 logit。算法 1 的动量更新采用普通动量写法。 [Kimi K2，§2.1、算法 1、附录](https://arxiv.org/abs/2507.20534)
 
-**GLM-5 Muon Split 与 DeepSeek-V4.1-Flash Head-wise Muon。** 将语义为 $[H d_h,d_{\rm in}]$ 的投影从输出维还原为 $[H,d_h,d_{\rm in}]$，每个 $M_h$ 单独计算极因子。满行秩时，整体做法应用 $(MM^\top)^{-1/2}M$，其中行 Gram 的跨头块为 $M_hM_j^\top$；分头做法应用 $(M_hM_h^\top)^{-1/2}M_h$，产生头局部的预条件器。GLM-5 报告拆分 MLA 的 $W^{UQ},W^{UK},W^{UV}$，表 1 中缩小与 GQA-8 的性能差距并达到相近水平，训练中观察到 attention logits 稳定。DeepSeek-V4.1-Flash §2.5 用 Query 解释动机，随后 Basic Configurations 将 Query 和 Key 都列入 head-wise Muon。对共享或打包张量，分块依据实际逻辑布局与共享关系。 [GLM-5，§2.1 Multi-latent Attention、表 1](https://arxiv.org/abs/2602.15763) · [DeepSeek-V4.1-Flash，§2.5](https://arxiv.org/abs/2609.19969)
+**GLM-5 Muon Split 与 DeepSeek-V4.1-Flash Head-wise Muon。** 将语义为 $[H d_h,d_{\mathrm{in}}]$ 的投影从输出维还原为 $[H,d_h,d_{\mathrm{in}}]$，每个 $M_h$ 单独计算极因子。满行秩时，整体做法应用 $(MM^\top)^{-1/2}M$，其中行 Gram 的跨头块为 $M_hM_j^\top$；分头做法应用 $(M_hM_h^\top)^{-1/2}M_h$，产生头局部的预条件器。GLM-5 报告拆分 MLA 的 $W^{UQ},W^{UK},W^{UV}$，表 1 中缩小与 GQA-8 的性能差距并达到相近水平，训练中观察到 attention logits 稳定。DeepSeek-V4.1-Flash §2.5 用 Query 解释动机，随后 Basic Configurations 将 Query 和 Key 都列入 head-wise Muon。对共享或打包张量，分块依据实际逻辑布局与共享关系。 [GLM-5，§2.1 Multi-latent Attention、表 1](https://arxiv.org/abs/2602.15763) · [DeepSeek-V4.1-Flash，§2.5](https://arxiv.org/abs/2609.19969)
 
 ### 4.6 学习率、批量与分布式调度
 
-学习率调度作用于训练进度，Polar Express 的系数调度作用于单次矩阵更新内部。令 $u$ 为累计训练 token，$u_w$ 是 warmup 结束点，$u_s$ 是稳定段结束点，$u_f$ 是终点。一种带余弦退火的 warmup–stable–decay（WSD）为
+学习率调度作用于训练进度，Polar Express 的系数调度作用于单次矩阵更新内部。令 $u$ 为累计训练 token，且 $0<u_w\le u_s<u_f$ 分别为 warmup 结束点、稳定段结束点和训练终点。一种带余弦退火的 warmup–stable–decay（WSD）为
 
 $$
 \eta(u)=
 \begin{cases}
-\eta_{\rm peak}\,u/u_w, & 0\le u<u_w,\\
-\eta_{\rm peak}, & u_w\le u<u_s,\\
-\eta_{\rm floor}+\frac{\eta_{\rm peak}-\eta_{\rm floor}}{2}
+\eta_{\mathrm{peak}}\,u/u_w, & 0\le u<u_w,\\
+\eta_{\mathrm{peak}}, & u_w\le u<u_s,\\
+\eta_{\mathrm{floor}}+\frac{\eta_{\mathrm{peak}}-\eta_{\mathrm{floor}}}{2}
 \left[1+\cos\!\left(\pi\frac{u-u_s}{u_f-u_s}\right)\right], & u_s\le u\le u_f .
 \end{cases}
 $$

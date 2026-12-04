@@ -36,7 +36,7 @@ sidebar:
 在推动 `M1` 从基础模型通过 Zero-RL 涌现长思维链时，团队发现标准 `PPO / GRPO`（以及提高上界后的 `DAPO`）在每轮 Rollout 配以 **16 轮 Off-Policy 梯度更新** 时表现大幅受挫。根因解剖显示：
 
 - **“分叉反思 Token”处于极低初始概率区**：诸如 `"However"`、`"Recheck"`、`"Wait"`、`"Aha"` 等负责推翻错误思路、引出回溯验证的关键转折词在基座分布中概率很低；
-- **Trust-Region 裁切误杀全部多步梯度**：只要政策略微抬高这些词的概率，重要性比率 $r_{i,t}(\theta) = \pi_\theta / \pi_{\theta_{\text{old}}}$ 便瞬间越过 $1 + \epsilon$。在 PPO/GRPO 的 $\min(r_{i,t}\hat{A}_{i,t},\,\operatorname{clip}(r_{i,t})\hat{A}_{i,t})$ 形式下，**一旦落入平坦裁剪区，该 Token 对参数 $\theta$ 的反向梯度直接变为精确零**，导致第 1 次更新后第 2–16 步离线更新彻底丢失这些最核心的反思方向。
+- **Trust-Region 裁切误杀全部多步梯度**：只要政策略微抬高这些词的概率，重要性比率 $r_{i,t}(\theta) = \pi_\theta / \pi_{\theta_{\mathrm{old}}}$ 便瞬间越过 $1 + \epsilon$。在 PPO/GRPO 的 $\min(r_{i,t}\hat{A}_{i,t},\,\operatorname{clip}(r_{i,t})\hat{A}_{i,t})$ 形式下，**一旦落入平坦裁剪区，该 Token 对参数 $\theta$ 的反向梯度直接变为精确零**，导致第 1 次更新后第 2–16 步离线更新彻底丢失这些最核心的反思方向。
 
 ### 2.2 CISPO：只裁切重要性权重系数，永不掐断梯度流（Eq. 3–5）
 

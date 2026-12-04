@@ -3,7 +3,8 @@ title: "推理强化学习算法演进：RLVR、GRPO、Dr. GRPO、DAPO、GSPO �
 description: "从可验证奖励和组内基线出发，推导推理强化学习中的长度归约、梯度裁剪、序列比率与采样成本。"
 ---
 
-> **资料检索日期**：2026-12-03  
+> **资料检索日期**：2026-12-04
+>
 > **溯源范围**：DeepSeekMath、DeepSeek-R1、Dr. GRPO、DAPO、GSPO 与 MiniMax-M1 原文及代表性实现。
 
 ## 1. 技术背景与研究动机
@@ -31,83 +32,104 @@ MiniMax-M1 的 CISPO 报告早于 GSPO。两者分别修改权重和裁剪粒度
 
 ### 4.1 RLVR：终止奖励与策略梯度
 
-设题目为 q，响应为 y，长度为 T，前缀状态为 hₜ。概率分解纳入可训练的终止动作。R 是可离散的终局奖励。对策略概率求导并使用 score-function 恒等式，得到
+设题目为 $q$，响应为 $y=(y_1,\ldots,y_T)$，长度为 $T$，动作前的状态为 $h_t=(q,y_{<t})$。概率分解纳入可训练的终止动作，$R(q,y)$ 为终局奖励。对策略概率求导并使用 score-function 恒等式，得到
 
 $$
 \begin{aligned}
-\pi_\theta(y\mid q)&=\prod_{t=1}^T\pi_\theta(y_t\mid h_t),\quad
-u_t=\nabla_\theta\log\pi_\theta(y_t\mid h_t),\\
-J(\theta)&=\mathbb E_q\sum_y\pi_\theta(y\mid q)R(q,y),\\
-\nabla_\theta J&=\mathbb E_{\pi_\theta}\!\left[R\sum_{t=1}^T u_t\right].
+\pi_\theta(y\mid q)
+  &=\prod_{t=1}^{T}\pi_\theta(y_t\mid h_t),\\
+u_t&=\nabla_\theta\log\pi_\theta(y_t\mid h_t),\\
+J(\theta)&=\mathbb{E}_{q\sim P,\,y\sim\pi_\theta(\cdot\mid q)}[R(q,y)],\\
+\nabla_\theta J(\theta)
+  &=\mathbb{E}_{q\sim P,\,y\sim\pi_\theta(\cdot\mid q)}
+    \left[R(q,y)\sum_{t=1}^{T}u_t\right].
 \end{aligned}
 $$
 
-条件于当前前缀，score 的期望为零，因为它等于归一化动作概率和的梯度。因此只依赖状态的基线可从回报中减去。沿任意参数方向 v，令 U 为整条轨迹 score 在该方向的投影，最小化条件二阶矩得到最优常数基线
+条件于当前前缀，score 的期望为零，因为它等于归一化动作概率和的梯度。因此只依赖状态的基线可从回报中减去。沿任意参数方向 $v$，令 $U=v^\top\sum_{t=1}^{T}u_t$。在 $\mathbb{E}[U^2\mid q]>0$ 时，最小化条件二阶矩可得最优常数基线
 
 $$
 b^\star(q)
-=\underset{b}{\arg\min}\ \mathbb E[(R-b)^2 U^2\mid q]
-=\frac{\mathbb E[RU^2\mid q]}{\mathbb E[U^2\mid q]}.
+=\underset{b}{\arg\min}\ \mathbb{E}[(R-b)^2 U^2\mid q]
+=\frac{\mathbb{E}[RU^2\mid q]}{\mathbb{E}[U^2\mid q]}.
 $$
 
-组均值估计的是条件平均奖励，基线的实际降方差效果还取决于奖励与 score 范数的关系。设 μ 为覆盖目标策略支持集的行为策略。整条轨迹的精确换测度，以及其 token 比率，分别为
-
-$$
-\rho(y)=\frac{\pi_\theta(y\mid q)}{\mu(y\mid q)}=\prod_t r_t,\qquad
-r_t=\exp\!\left[\log\pi_\theta(y_t\mid h_t)-\log\mu(y_t\mid h_t)\right].
-$$
-
-用 ρ 加权可把整个行为轨迹的期望变换到目标分布。单 token 比率只纠正给定前缀的当前动作分布，前缀与后续奖励仍来自行为分布。若固定长度下比率独立同分布，且一、二阶矩分别为 1 和 m₂，则乘积方差为 m₂ 的 T 次幂减 1。该简化解释长序列的权重扩张，真实自回归比率中还存在依赖。
-
-### 4.2 GRPO：组内优势与逐 token 裁剪
-
-对同一道题采样 G 条响应。以下用总体组方差举例。实现须明确标准差自由度和全同分组的处理。
-
-$$
-\bar R=\frac1G\sum_iR_i,\quad
-s_R^2=\frac1G\sum_i(R_i-\bar R)^2,\quad A_i=\frac{R_i-\bar R}{s_R+\delta},\qquad
-f(r,A)=\min\{rA,\operatorname{clip}(r,l,h)A\}.
-$$
-
-DeepSeekMath §4.1 的结果监督把同一 Aᵢ 广播到有效 token，并使用参考策略 KL 代理。过程监督将当前位置之后各步的归一化奖励相加，从而获得随位置变化的优势。R1 报告的 GRPO 公式使用响应记号，下式的逐 token 写法来自 DeepSeekMath。[DeepSeekMath §4.1.1–4.1.4](https://arxiv.org/html/2402.03300) · [DeepSeek-R1 §2.1](https://arxiv.org/html/2501.12948)
+组均值估计的是条件平均奖励，基线的实际降方差效果还取决于奖励与 score 范数的关系。设 $\mu$ 为覆盖目标策略支持集的行为策略。整条轨迹的精确换测度，以及其 token 比率分别为
 
 $$
 \begin{aligned}
-J_{\mathrm{GRPO}}&=\mathbb E\left[\frac1G\sum_i\frac1{T_i}\sum_t
-   \left(f(r_{it},A_i)-\beta k(x_{it})\right)\right],\\
-x_{it}&=\frac{\pi_{\mathrm{ref}}(y_{it}\mid h_{it})}{\pi_\theta(y_{it}\mid h_{it})},
-\quad k(x)=x-1-\log x .
+\rho_\theta(y\mid q)
+  &=\frac{\pi_\theta(y\mid q)}{\mu(y\mid q)}
+   =\prod_{t=1}^{T}r_t(\theta),\\
+r_t(\theta)
+  &=\exp\!\left[\log\pi_\theta(y_t\mid h_t)-\log\mu(y_t\mid h_t)\right].
 \end{aligned}
 $$
 
-给定前缀，对当前策略采样动作有 E[x]=1，因此 k 的期望为从当前策略到参考策略的 KL。固定行为样本直接反传时 k 的梯度为 (1−x)u，是固定样本代理。远离裁剪边界，策略项梯度为
+用 $\rho_\theta$ 加权可把整个行为轨迹的期望变换到目标分布。单 token 比率只纠正给定前缀的当前动作分布，前缀与后续奖励仍来自行为分布。若固定长度下比率独立同分布，且一、二阶矩分别为 $1$ 和 $m_2$，则乘积方差为 $m_2^T-1$。该简化解释长序列的权重扩张，真实自回归比率中还存在依赖。
+
+### 4.2 GRPO：组内优势与逐 token 裁剪
+
+对每道题采样 $G$ 条响应，长度记为 $T_i$。用 $h_{i,t}=(q,y_{i,<t})$ 表示第 $i$ 条响应在第 $t$ 步的前缀，$r_{i,t}(\theta)$ 与 $u_{i,t}$ 分别为相应 token 的概率比和 score，行为策略 $\mu$ 冻结。以下用总体组方差举例，$\delta>0$ 为稳定项，$r_{\min}=1-\varepsilon_{\mathrm{low}}$ 与 $r_{\max}=1+\varepsilon_{\mathrm{high}}$ 为裁剪界。
 
 $$
-\nabla f(r,A)=I(r,A)Ar\,u,\qquad
-I(r,A)=\mathbf 1\{\neg[(A>0\land r>h)\lor(A<0\land r<l)]\}.
+\begin{aligned}
+\bar{R}&=\frac{1}{G}\sum_{i=1}^{G}R_i,
+  & s_R^2&=\frac{1}{G}\sum_{i=1}^{G}(R_i-\bar{R})^2,\\
+A_i&=\frac{R_i-\bar{R}}{s_R+\delta},
+  & f(r,A)&=\min\bigl\{rA,\operatorname{clip}(r,r_{\min},r_{\max})A\bigr\}.
+\end{aligned}
+$$
+
+DeepSeekMath §4.1 的结果监督把同一 $A_i$ 广播到有效 token，并使用参考策略 KL 代理。过程监督将当前位置之后各步的归一化奖励相加，从而获得随位置变化的优势。R1 报告的 GRPO 公式使用响应记号，下式的逐 token 写法来自 DeepSeekMath。[DeepSeekMath §4.1.1–4.1.4](https://arxiv.org/html/2402.03300) · [DeepSeek-R1 §2.1](https://arxiv.org/html/2501.12948)
+
+$$
+\begin{aligned}
+J_{\mathrm{GRPO}}(\theta)
+  &=\mathbb{E}\!\left[
+     \frac{1}{G}\sum_{i=1}^{G}\frac{1}{T_i}\sum_{t=1}^{T_i}
+     \bigl(f(r_{i,t},A_i)-\beta k(x_{i,t})\bigr)\right],\\
+x_{i,t}&=\frac{\pi_{\mathrm{ref}}(y_{i,t}\mid h_{i,t})}
+                  {\pi_\theta(y_{i,t}\mid h_{i,t})},
+  \qquad k(x)=x-1-\log x.
+\end{aligned}
+$$
+
+上式对题目与行为策略采样的组取期望。给定前缀且两策略具有相同支持集时，对当前策略采样的动作有 $\mathbb{E}[x\mid h]=1$，从而 $k(x)$ 的条件期望为 $D_{\mathrm{KL}}(\pi_\theta(\cdot\mid h)\Vert\pi_{\mathrm{ref}}(\cdot\mid h))$。固定行为样本直接反传时，$\nabla_\theta k(x)=(1-x)u_t$，这是固定样本代理。优势与行为概率保持固定时，远离裁剪边界的策略项梯度为
+
+$$
+\begin{aligned}
+\nabla_\theta f(r,A)&=I(r,A)Ar\,u_t,\\
+I(r,A)&=\mathbf{1}\!\left\{\neg\bigl[(A>0\land r>r_{\max})\lor(A<0\land r<r_{\min})\bigr]\right\}.
+\end{aligned}
 $$
 
 正优势遇到过高的比率时停止强化，负优势遇到过低的比率时停止惩罚。负优势的大比率仍可产生大梯度。一次裁剪并不强制更新后的真实比率位于区间内。
 
 ### 4.3 Dr. GRPO：长度与难度偏差
 
-记 Uᵢ 为第 i 条响应的 token score 之和。on-policy 起点上，等权响应平均产生 AᵢUᵢ/Tᵢ。对相同优势和 score，短的正样本每 token 强化更大，长的负样本每 token 惩罚更小。实际长度依赖轨迹，乘以随机的倒数后，常数基线的零期望证明也不再成立。
+记 $U_i=\sum_{t=1}^{T_i}u_{i,t}$ 为第 $i$ 条响应的 token score 之和。on-policy 起点上，等权响应平均中第 $i$ 条产生 $A_iU_i/T_i$。对相同优势和 score，短的正样本每 token 强化更大，长的负样本每 token 惩罚更小。实际长度依赖轨迹，乘以随机的倒数后，常数基线的零期望证明也不再成立。
 
-对零一奖励和组成功率 p̂，混合组的标准差为 √[p̂(1−p̂)]。忽略稳定项，正确样本的优势为 √[(1−p̂)/p̂]，错误样本为 −√[p̂/(1−p̂)]。八条响应仅一条答对时，正确样本的优势为 √7。低方差组的差异被放大，组内全对或全错仍无信号。Dr. GRPO 移除标准差和实际响应长度，使用与样本无关的预算 L₀。
-
-$$
-J_{\mathrm{Dr.GRPO}}^{\mathrm{policy}}
-=\mathbb E\left[\frac1{G L_0}\sum_i\sum_t f(r_{it},R_i-\bar R)\right].
-$$
-
-有限组含样本自身，需单独核算。独立同分布条件下，排除第 i 条的组均值对该轨迹的 score 期望为零，故
+对零一奖励和组成功率 $\hat p$，混合组的标准差为 $\sqrt{\hat p(1-\hat p)}$。忽略稳定项，正确样本的优势为 $\sqrt{(1-\hat p)/\hat p}$，错误样本为 $-\sqrt{\hat p/(1-\hat p)}$。八条响应仅一条答对时，正确样本的优势为 $\sqrt{7}$。低方差组的差异被放大，组内全对或全错仍无信号。Dr. GRPO 移除标准差和实际响应长度，使用与样本无关的预算 $L_0$。
 
 $$
-R_i-\bar R=\frac{G-1}{G}(R_i-\bar R_{-i}),\qquad
-\mathbb E[(R_i-\bar R)U_i\mid q]=\frac{G-1}{G}\mathbb E[R_iU_i\mid q].
+J_{\mathrm{Dr.GRPO}}^{\mathrm{policy}}(\theta)
+=\mathbb{E}\!\left[
+  \frac{1}{G L_0}\sum_{i=1}^{G}\sum_{t=1}^{T_i}
+  f(r_{i,t},R_i-\bar{R})\right].
 $$
 
-leave-one-out 消除这项整体缩放，基线噪声的条件方差为 Var(R∣q)/(G−1)。共享同组奖励使各梯度项仍相关。给定题目，若单个梯度投影 Zᵢ 在组内可交换，则均值的条件方差为下式。它说明增加组大小时，不能只根据单轨迹方差按 1/G 外推。
+有限组含样本自身，需单独核算。在 $G\ge 2$ 且给定题目独立同分布时，排除第 $i$ 条的组均值 $\bar{R}_{-i}$ 与该轨迹的 score 独立，且 $\mathbb{E}[U_i\mid q]=0$，故
+
+$$
+\begin{aligned}
+R_i-\bar{R}&=\frac{G-1}{G}(R_i-\bar{R}_{-i}),\\
+\mathbb{E}[(R_i-\bar{R})U_i\mid q]
+  &=\frac{G-1}{G}\mathbb{E}[R_iU_i\mid q].
+\end{aligned}
+$$
+
+leave-one-out 消除这项整体缩放，基线噪声的条件方差为 $\operatorname{Var}(R\mid q)/(G-1)$。共享同组奖励使各梯度项仍相关。给定题目，若单个梯度投影 Zᵢ 在组内可交换，则均值的条件方差为下式。它说明增加组大小时，不能只根据单轨迹方差按 1/G 外推。
 
 $$
 \operatorname{Var}\left(\frac1G\sum_i Z_i\mid q\right)=\frac{\operatorname{Var}(Z_1\mid q)}G+\frac{G-1}G\operatorname{Cov}(Z_1,Z_2\mid q).
@@ -117,23 +139,30 @@ $$
 
 ### 4.4 DAPO：非对称裁剪、动态采样与超长塑形
 
-Clip-Higher 放宽上界，论文低侧和高侧 ε 分别为 0.20、0.28。将 token 概率提升 Δp 时，r−1=Δp/p_old。低概率分支在相同绝对概率增量下更容易触发上界，放宽上界可延后其更新被门控。下界保持原值。
+Clip-Higher 放宽上界，论文取 $\varepsilon_{\mathrm{low}}=0.20$ 和 $\varepsilon_{\mathrm{high}}=0.28$。将 token 概率从 $p_{\mathrm{old}}$ 提高 $\Delta p$ 时，$r-1=\Delta p/p_{\mathrm{old}}$。低概率分支在相同绝对概率增量下更容易触发上界，放宽上界可延后其更新被门控。下界保持原值。
 
 Dynamic Sampling 保留正确率严格位于 0 与 1 之间的题组。固定行为策略下，若同题响应独立且正确概率为 p(q)，则接受概率和筛选后的题目分布为
 
 $$
 \alpha(q)=1-p(q)^G-(1-p(q))^G,\qquad
-P_{\mathrm{keep}}(q)=\frac{P(q)\alpha(q)}{\mathbb E_q[\alpha(q)]}.
+P_{\mathrm{keep}}(q)=\frac{P(q)\alpha(q)}{\mathbb{E}_q[\alpha(q)]}.
 $$
 
-期望每收集一题需提议 1/E[α] 题。它减少学习器中的零信号组，同时改变题目分布。按正确性筛选与按塑形后奖励筛选有不同语义，因为全错组也可能存在长度惩罚差异。
+期望每收集一题需提议 $1/\mathbb{E}_q[\alpha(q)]$ 组。它减少学习器中的零信号组，同时改变题目分布。按正确性筛选与按塑形后奖励筛选有不同语义，因为全错组也可能存在长度惩罚差异。
 
-令 S 为全批有效响应 token 数。Token-Level Loss 对所有有效 token 等权，按响应均值看则给每条响应 Tᵢ/S 的权重。数据并行须归约全局分母，简单平均各 rank 的局部均值会将各 rank 等权。原目标无参考 KL。
+DAPO §3.3 式 (12) 先在同一题组内按有效 token 取均值，再对通过筛选的题组取期望。记第 $i$ 条响应长度为 $T_i$，组内分母为 $S_q$，每条响应均值的组内权重为 $T_i/S_q$。原目标无参考 KL。
 
 $$
-J_{\mathrm{DAPO}}=\mathbb E\left[\frac1S\sum_{i,t} f(r_{it},A_i)\right],
-\qquad S=\sum_i T_i.
+\begin{aligned}
+S_q&=\sum_{i=1}^{G}T_i,\\
+J_{\mathrm{DAPO}}(\theta)
+  &=\mathbb{E}_{\mathrm{keep}}\!\left[
+    \frac{1}{S_q}\sum_{i=1}^{G}\sum_{t=1}^{T_i}
+    f(r_{i,t},A_i)\right].
+\end{aligned}
 $$
+
+另一种归约可以令同一训练批的所有有效 token 等权。此时分母改为整个批次的有效 token 数，跨数据并行 rank 需要一起归约分子和分母，题组权重会随该组有效 token 数变化。下文伪代码采用这一批级归约。
 
 超长过滤用于屏蔽因生成截断造成的噪声监督。Soft Overlong Punishment 再用一个缓冲区给长度施加连续惩罚，软区间在论文实验中为 16,384 至 20,480 tokens。奖励塑形先于组标准化。
 
@@ -150,38 +179,51 @@ GSPO 使用整条轨迹概率比的几何均值。将其代入裁剪项，链式
 
 $$
 \begin{aligned}
-s_i&=\exp\!\left(\frac{1}{T_i}\sum_t \log r_{it}\right)=\rho_i^{1/T_i},\\
-J_{\mathrm{GSPO}}&=\mathbb E\left[\frac1G\sum_i f(s_i,A_i)\right],\\
-\nabla f(s_i,A_i)&=I(s_i,A_i)A_i s_i\,\frac{1}{T_i}\sum_t u_{it}.
+s_i(\theta)&=\exp\!\left(\frac{1}{T_i}\sum_{t=1}^{T_i}\log r_{i,t}(\theta)\right)
+  =\rho_\theta(y_i\mid q)^{1/T_i},\\
+J_{\mathrm{GSPO}}(\theta)
+  &=\mathbb{E}\!\left[\frac{1}{G}\sum_{i=1}^{G} f(s_i,A_i)\right],\\
+\nabla_\theta f(s_i,A_i)
+  &=I(s_i,A_i)A_i s_i\,\frac{1}{T_i}\sum_{t=1}^{T_i}u_{i,t}.
 \end{aligned}
 $$
 
-初始比率全为 1 且优势、归约相同时，GSPO 与无 KL 的 GRPO 有相同的一阶梯度。偏离后，GSPO 门控整个响应。例如 token 比率 1.25 和 0.8 的几何平均为 1，逐 token 门控仍能观察到两次偏移。令 Dₜ 表示 log-ratio，则
-
-$$
-\operatorname{Var}(\log s_i\mid T)
-=\frac{\sum_t\operatorname{Var}(D_t\mid T)+2\sum_{t<j}\operatorname{Cov}(D_t,D_j\mid T)}{T^2}.
-$$
-
-独立同方差时缩小至单 token 方差的 1/T，完全相关时不会缩小。几何平均可抑制长度带来的尺度膨胀，也会允许局部偏移抵消。它是序列级代理，完整轨迹换测度仍须用 ρ。GSPO-token 冻结序列 log-ratio，再加上当前 token log-ratio 与其停止梯度副本之差，使前向系数相同、反向仅流向当前 token，便于使用位置相关优势。[GSPO §4、式 5–14](https://arxiv.org/html/2507.18071)
-
-### 4.6 CISPO：截断权重并停止梯度
-
-MiniMax-M1 沿用组相对优势和 token 均值。sg 表示停止梯度，原论文实验仅启用 IS 上界。
+初始比率全为 1 且优势、归约相同时，GSPO 与无 KL 的 GRPO 有相同的一阶梯度。偏离后，GSPO 门控整个响应。例如 token 比率 1.25 和 0.8 的几何平均为 1，逐 token 门控仍能观察到两次偏移。省略样本下标 $i$，令 $D_t=\log r_{i,t}$，并限定 $T_i=T$，则
 
 $$
 \begin{aligned}
-w_{it}&=\operatorname{clip}(r_{it},1-\varepsilon_{\mathrm{low}}^{IS},1+\varepsilon_{\mathrm{high}}^{IS}),\\
-J_{\mathrm{CISPO}}&=\mathbb E\left[\frac1S\sum_{i,t}\operatorname{sg}(w_{it})A_i\log\pi_\theta(y_{it}\mid h_{it})\right],\\
-\nabla J_{\mathrm{CISPO}}&=\mathbb E\left[\frac1S\sum_{i,t}w_{it}A_i u_{it}\right].
+T^2\operatorname{Var}(\log s_i\mid T_i=T)
+  &=\sum_{t=1}^{T}\operatorname{Var}(D_t\mid T_i=T)\\
+  &\quad+2\sum_{1\le t<j\le T}\operatorname{Cov}(D_t,D_j\mid T_i=T).
 \end{aligned}
 $$
 
-若 r=2、上界为 1.2、A>0，PPO 式裁剪使策略梯度为零，CISPO 仍产生 1.2Au。停止梯度避免对权重额外反传。以单 token 的 X=Au 为例，上界 c 改变均值的量为 −E[(r−c)₊X]，其范数不超过 E[(r−c)₊‖X‖]。二阶矩满足
+独立同方差时缩小至单 token 方差的 $1/T$，完全相关时不会缩小。几何平均可抑制长度带来的尺度膨胀，也会允许局部偏移抵消。它是序列级代理，完整轨迹换测度仍须用 $\rho_\theta$。GSPO-token 冻结序列 log-ratio，再加上当前 token log-ratio 与其停止梯度副本之差，使前向系数相同、反向仅流向当前 token，便于使用位置相关优势。[GSPO §4、式 5–14](https://arxiv.org/html/2507.18071)
+
+### 4.6 CISPO：截断权重并停止梯度
+
+MiniMax-M1 §3.1 式 (4) 使用题组内 token 均值和优势 $\hat{A}_{i,t}$，只有结果奖励时可令 $\hat{A}_{i,t}=A_i$。$\operatorname{sg}$ 表示停止梯度，原论文实验仅启用 IS 上界。
 
 $$
-\mathbb E[\|\min(r,c)X\|^2]
-\le \min\left\{\mathbb E[r^2\|X\|^2],c^2\mathbb E[\|X\|^2]\right\}.
+\begin{aligned}
+w_{i,t}
+  &=\operatorname{clip}\bigl(r_{i,t},1-\varepsilon_{\mathrm{low}}^{\mathrm{IS}},
+    1+\varepsilon_{\mathrm{high}}^{\mathrm{IS}}\bigr),\\
+J_{\mathrm{CISPO}}(\theta)
+  &=\mathbb{E}\!\left[
+    \frac{1}{S_q}\sum_{i=1}^{G}\sum_{t=1}^{T_i}
+    \operatorname{sg}(w_{i,t})\hat{A}_{i,t}\log\pi_\theta(y_{i,t}\mid h_{i,t})\right],\\
+\nabla_\theta J_{\mathrm{CISPO}}(\theta)
+  &=\mathbb{E}\!\left[
+    \frac{1}{S_q}\sum_{i=1}^{G}\sum_{t=1}^{T_i}w_{i,t}\hat{A}_{i,t}u_{i,t}\right].
+\end{aligned}
+$$
+
+若 $r=2$、上界为 $1.2$、$A>0$，PPO 式裁剪使策略梯度为零，CISPO 仍产生 $1.2Au_t$。停止梯度避免对权重额外反传。以单 token 的 $X=Au_t$ 为例，上界 $c$ 改变均值的量为 $-\mathbb{E}[(r-c)_+X]$，其范数不超过 $\mathbb{E}[(r-c)_+\lVert X\rVert]$。二阶矩满足
+
+$$
+\mathbb{E}[\lVert\min(r,c)X\rVert^2]
+\le \min\left\{\mathbb{E}[r^2\lVert X\rVert^2],c^2\mathbb{E}[\lVert X\rVert^2]\right\}.
 $$
 
 该界约束二阶矩，方差还与均值变化有关。移除裁剪可恢复相同前缀下未截断的 token 比率代理，整条轨迹仍受 §4.1 的换测度条件约束。[MiniMax-M1 §3.1、式 3–5](https://arxiv.org/html/2506.13585)
@@ -196,7 +238,7 @@ $$
 
 ## 6. 关键代码实现（区分官方源码、HF 实现与内核伪代码/Triton/CUDA 实现）
 
-下面是 PyTorch 风格伪代码，log-prob 和响应 mask 的形状为 [B, G, T_max]。DAPO 在外层补采后传入塑形奖励。upper 和 lower 随算法单独配置。
+下面是 PyTorch 风格伪代码，log-prob 和响应 mask 的形状为 [B, G, T_max]。DAPO 在外层补采后传入塑形奖励。DAPO 与 CISPO 分支示例采用全批 token 均值。上下界 `upper` 与 `lower` 随算法单独配置。
 
 ~~~python
 # 输入中每条保留响应至少包含一个有效 token
@@ -240,7 +282,7 @@ loss = -objective
 
 设 B 为保留题数、G 为同题样本数、S 为有效生成 token 总数。组统计为 O(BG)，代理损失与比率归约为 O(S)。响应、旧 log-prob 和 mask 额外占 O(S)，按定长填充时为 O(BGT_max)。朴素词表投影为生成位置物化 O(SV) 个 logits，V 是词表大小。参考 KL 还需参考前向或预计算缓存。
 
-对于 prompt 长 P、生成长 T 的响应，使用 KV cache 后稠密 attention 的解码扫描位置数为 TP+T(T−1)/2，另加 prompt prefill。KV 空间随并发未释放的总上下文长度线性增长，同题前缀缓存可减少重复占用。每批复用 U 轮使学习器前反向工作量约乘 U。DAPO 提议组数的期望为 B/E[α]，受当前 rollout 策略和题目难度共同影响。
+对于 prompt 长 P、生成长 T 的响应，使用 KV cache 后稠密 attention 的解码扫描位置数为 TP+T(T−1)/2，另加 prompt prefill。KV 空间随并发未释放的总上下文长度线性增长，同题前缀缓存可减少重复占用。每批复用 U 轮使学习器前反向工作量约乘 U。DAPO 提议组数的期望为 $B/\mathbb{E}_q[\alpha(q)]$，受当前 rollout 策略和题目难度共同影响。
 
 ## 8. 优势与局限
 

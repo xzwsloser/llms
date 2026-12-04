@@ -36,7 +36,7 @@ sidebar: { order: 4 }
 令 $B$ 为批大小，$L$ 为序列长度，$T=BL$。输入 token ID 形状为 $[B,L]$，Embedding 生成 $[B,L,2880]$ 的残差流。每层先做 Attention，再做 MoE，各自使用独立的 Pre-RMSNorm 与残差加法。末层之后还有一次 RMSNorm，接独立、无偏置、与 Embedding 不共享权重的 Unembedding，完整 logits 形状为 $[B,L,201088]$。RMSNorm 在浮点计算均方后乘可学习缩放向量，公式为
 
 $$
-\operatorname{RMSNorm}(x)=\gamma\odot\frac{x}{\sqrt{H^{-1}\sum_{i=1}^{H}x_i^2+10^{-5}}},\qquad \gamma\in\mathbb{R}^{H}.
+\operatorname{RMSNorm}(\mathbf{x})=\boldsymbol{\gamma}\odot\frac{\mathbf{x}}{\sqrt{H^{-1}\sum_{i=1}^{H}x_i^2+10^{-5}}},\qquad \mathbf{x},\boldsymbol{\gamma}\in\mathbb{R}^{H}.
 $$
 
 依据：OpenAI 官方 `model.py` 的 `RMSNorm.forward`、`TransformerBlock.forward`、`Transformer` 与配置的 `tie_word_embeddings`。
@@ -48,36 +48,43 @@ $$
 从 0 编号时，偶数层使用 `sliding_window=128`，位置 $i$ 可看见 $\max(0,i-127)$ 至 $i$，合计最多 128 个真实 token，包含当前位置。奇数层用全局因果掩码，可看见 $0$ 至 $i$。**所有层**均对 Q、K 应用 YaRN RoPE。官方实现以 `initial_context_length=4096`、`factor=32`、`rope_theta=150000` 为参数，在每头 32 个频率分量上混合插值和外推，旋转余弦与正弦都乘以浓度因子。对频率下标 $j$，令 $m_j$ 为在源码 `low`（由 beta=32 决定）至 `high`（由 alpha=1 决定）间从 1 线性下降至 0 的掩码，则
 
 $$
-\omega_j=150000^{-2j/64}\left(m_j+\frac{1-m_j}{32}\right),\qquad c=1+0.1\ln(32).
+\omega_j=150{,}000^{-2j/64}\left(m_j+\frac{1-m_j}{32}\right),\qquad c=1+0.1\ln 32.
 $$
 
 配置上下文上限是 $4096\times32=131072$。全局层可在该范围内直接访问历史，滑窗层的直接可见范围保持 128。依据：Model Card §2.2，官方 `model.py` 的 `AttentionBlock`、`sdpa`、`RotaryEmbedding._compute_concentration_and_inv_freq`。
 
 ### Attention Sink 与 off-by-one abstention
 
-每层每个 Q 头有一个可学习标量 $s_h$，即 `self.sinks`，对所有查询位置共享。对该头的可见位置集合 $J_i$，令 $a_{hij}=q_{hi}^{\mathsf T}k_{g(h)j}/\sqrt{64}$，其中 $g(h)$ 为 GQA 对应的 KV 组。输出为
+每层每个 Q 头有一个可学习标量 $s_h$，即 `self.sinks`，对所有查询位置共享。对该头的可见位置集合 $J_i$，令 $a_{h,i,j}=\mathbf{q}_{h,i}^{\top}\mathbf{k}_{g(h),j}/\sqrt{d_h}$，其中 $g(h)$ 为 GQA 对应的 KV 组。输出为
 
 $$
-o_{hi}=\sum_{j\in J_i}\frac{\exp(a_{hij})}{\exp(s_h)+\sum_{j'\in J_i}\exp(a_{hij'})}\,v_{g(h)j}.
+\mathbf{o}_{h,i}=\sum_{j\in J_i}\frac{\exp(a_{h,i,j})}{\exp(s_h)+\sum_{j'\in J_i}\exp(a_{h,i,j'})}\mathbf{v}_{g(h),j}.
 $$
 
 源码在掩码处理之后拼接一个 Sink logit，做 Softmax，再丢弃该列，等价于添加一个 value 为零的虚拟位置。Sink 吸收较大概率时，真实 token 权重之和可趋近于零，形成 off-by-one attention 的可学习 abstention。单个真实 token 可见时也可以压低该 token 的权重。实现无需给 Sink 分配 KV Cache 槽位。依据：Model Card §2.2，官方 `model.py::sdpa`，HF `modeling_gpt_oss.py::eager_attention_forward`。
 
 ### Top-4 MoE 与 Clamped-SwiGLU
 
-`MLPBlock` 对归一化后的 $u_t\in\mathbb{R}^{H}$ 用带偏置线性 Router 生成 $[T,E]$ 分数。仅在选中的 4 个分数上做 Softmax，专家索引与权重均为 $[T,4]$。对每个选中专家，第一层以带偏置投影给出 $[T,4,5760]$，偶数列与奇数列分别取 gate 和 up。截断和激活后形状为 $[T,4,2880]$，第二层带偏置投影生成同形状专家输出。
+`MLPBlock` 对归一化后的 $\mathbf{u}_t\in\mathbb{R}^{H}$ 用带偏置线性 Router 生成 $[T,E]$ 分数。仅在选中的 4 个分数上做 Softmax，专家索引与权重均为 $[T,4]$。对每个选中专家，第一层以带偏置投影给出 $[T,4,5760]$，偶数列与奇数列分别取 gate 和 up。截断和激活后形状为 $[T,4,2880]$，第二层带偏置投影恢复隐藏宽度，生成 $[T,4,H]$ 的专家输出。
 
 $$
 \begin{aligned}
-r_t &= W_r u_t+b_r,\quad S_t=\operatorname{Top4}(r_t),\qquad
-p_{te}=\frac{\exp(r_{te})}{\sum_{e'\in S_t}\exp(r_{te'})},\quad e\in S_t,\\
-\tilde g &=\min(g,7),\qquad \tilde u=\operatorname{clip}(u,-7,7),\\
-\operatorname{SwiGLU}(g,u)&=\tilde g\,\sigma(1.702\,\tilde g)\,(\tilde u+1),\\
-y_t &= x_t+\sum_{e\in S_t}p_{te}\left(W_{2,e}\operatorname{SwiGLU}(g_{te},u_{te})+b_{2,e}\right).
+\mathbf{r}_t &= \mathbf{W}_r\mathbf{u}_t+\mathbf{b}_r,\qquad
+\mathcal{S}_t=\operatorname{TopK}(\mathbf{r}_t,4),\\
+p_{t,e}&=\frac{\exp(r_{t,e})}{\sum_{j\in\mathcal{S}_t}\exp(r_{t,j})},
+\qquad e\in\mathcal{S}_t,\\
+\widetilde{\mathbf{g}} &=\min(\mathbf{g},7),\qquad
+\widetilde{\mathbf{v}}=\operatorname{clip}(\mathbf{v},-7,7),\\
+\operatorname{SwiGLU}(\mathbf{g},\mathbf{v})
+ &=\widetilde{\mathbf{g}}\odot\sigma(1.702\widetilde{\mathbf{g}})
+      \odot(\widetilde{\mathbf{v}}+\mathbf{1}),\\
+\mathbf{y}_t &=\mathbf{x}_t+\sum_{e\in\mathcal{S}_t}p_{t,e}
+  \bigl[\mathbf{W}_{2,e}\operatorname{SwiGLU}(\mathbf{g}_{t,e},\mathbf{v}_{t,e})
+    +\mathbf{b}_{2,e}\bigr].
 \end{aligned}
 $$
 
-gate 分支只截上界，up 分支双侧截断；固定的 $+1$ 在激活内部，外部还有一条块级残差。每层输出只有 4 个被选专家的加权和与残差，架构没有始终执行的 Shared Expert。依据：Model Card §2.2，官方 `model.py::swiglu` 与 `MLPBlock.forward`。
+记 $\mathbf{x}_t$ 为残差输入，$\mathbf{u}_t$ 为归一化后输入，$\mathbf{g}_{t,e}$、$\mathbf{v}_{t,e}$ 为专家的 gate、up 投影向量。截断和激活逐元素执行。gate 分支只截上界，up 分支双侧截断；固定的 $+1$ 在激活内部，外部还有一条块级残差。每层输出只有 4 个被选专家的加权和与残差，架构没有始终执行的 Shared Expert。依据：Model Card §2.2，官方 `model.py::swiglu` 与 `MLPBlock.forward`。
 
 ### Transformers 适配与 Harmony 输入
 
@@ -126,7 +133,7 @@ Embedding 运行时是按 token 查一行；最后一行是参数统计口径。
 每层每 token 的 K、V 各有 $8\times64$ 个 BF16 元素，每元素 2 字节，合计 $2\times8\times64\times2=2048$ 字节，即 2 KiB。对一条已有 $n$ 个 token 的序列，假设后端对 SWA 层按窗口保留至多 128 个位置，KV 张量的有效载荷是
 
 $$
-M_{\rm KV}(n)=2\,\mathrm{KiB}\left(D_{\rm full}n + D_{\rm swa}\min(n,128)\right).
+M_{\mathrm{KV}}(n)=2\,\mathrm{KiB}\left(D_{\mathrm{full}}n + D_{\mathrm{swa}}\min(n,128)\right).
 $$
 
 | 模型 | 全局层线性增长 | 滑窗层封顶 | 131,072 token 时两项合计 |
@@ -138,7 +145,7 @@ $$
 
 ### 计算与 checkpoint
 
-设 $W=128$、$Q_h=64$、$k=4$。若 kernel 跳过窗口外元素，prefill 的 QK 与权重乘 V 的总阶数为 $O(BQ_hd_h[D_{\rm full}L^2+D_{\rm swa}L\min(L,W)])$。带缓存的单步 decode 对应 $O(BQ_hd_h[D_{\rm full}n+D_{\rm swa}\min(n,W)])$。GQA 缩小 KV 存储，但每个 Q 头仍产生自己的得分。官方 PyTorch `sdpa` 先创建方阵再加掩码，其滑窗层也执行二次量级的得分计算。每个 token 每层的主要线性 MAC 分别是 Attention 投影的 $H(5120+4096)$、Router 的 $HE$ 和专家的 $3kHI$；产出全词表 logits 的位置另付 $HV$ MAC。以乘加计 2 FLOPs 时，这些矩阵乘法的 MAC 数乘 2。
+设 $W=128$、$Q_h=64$、$k=4$。若 kernel 跳过窗口外元素，prefill 的 QK 与权重乘 V 的总阶数为 $\mathcal{O}(BQ_hd_h[D_{\mathrm{full}}L^2+D_{\mathrm{swa}}L\min(L,W)])$。带缓存的单步 decode 对应 $\mathcal{O}(BQ_hd_h[D_{\mathrm{full}}n+D_{\mathrm{swa}}\min(n,W)])$。GQA 缩小 KV 存储，但每个 Q 头仍产生自己的得分。官方 PyTorch `sdpa` 先创建方阵再加掩码，其滑窗层也执行二次量级的得分计算。每个 token 每层的主要线性 MAC 分别是 Attention 投影的 $H(5120+4096)$、Router 的 $HE$ 和专家的 $3kHI$；产出全词表 logits 的位置另付 $HV$ MAC。以乘加计 2 FLOPs 时，这些矩阵乘法的 MAC 数乘 2。
 
 专家矩阵采用 MXFP4，每 32 个 4-bit 元素共享一个 8-bit scale，平均 $4+8/32=4.25$ bits/param。单计专家矩阵时，$3HIDE$ 个元素以此速率存储，约占 56.73 GiB / 9.46 GiB；偏置、Attention、Router、词矩阵与其余张量另计。Model Card 表 1 给出实际 checkpoint 为 **60.8 GiB / 12.8 GiB**。OpenAI 的部署目标分别是单张 80 GB GPU 与 16 GB 内存设备，运行中的 KV、激活和工作区另占预算。
 

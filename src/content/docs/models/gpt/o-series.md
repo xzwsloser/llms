@@ -31,16 +31,12 @@ sidebar:
 1. **Train-Time RL Compute Scaling**：随着大规模强化学习（Large-Scale RL）算力投入持续提升，模型在训练阶段自动学会更深层次的错误回溯（Backtracking）、思路拆分（Problem Decomposition）与策略尝试，而非仅仅记忆人类给出的标准解答模板。
 2. **Test-Time Compute Scaling**：同一模型在推理期被允许生成更长的隐藏思维链（Internal Chain-of-Thought）并通过 `reasoning_effort`（`low / medium / high`）调控采样计算预算时，模型在 AIME 数学竞赛、Codeforces 编程与 PhD 级科学问答（GPQA Diamond）上的准确率呈现平稳的对数线性上升。
 
-$$
-\text{Accuracy}(C_{\text{train}}, C_{\text{test}}) \propto \log(C_{\text{train}}) + \lambda \log(C_{\text{test}})
-$$
-
-注：上式为技术博客定性曲线概念表达；官方未公布具体的幂律或对数系数拟合参数。
+OpenAI 的 o1 发布博客分别展示训练算力和测试算力随预算增长的效果。两条经验曲线描述各自的实验设置，联合函数形式与拟合系数未公开。
 
 ### 2.1 从纯文本隐式 CoT（o1）到原生态“在思考中用工具”（o3 / o4-mini）
 
 - **o1 阶段（文本 + 静态看图内部推理）**：隐藏 CoT 完全发生于内部文本令牌流，不直接对外暴露推理原文（API/产品端向用户返回经总结后的 Reasoning Summary），防止蒸馏与 Prompt 攻击窃取推理模式，但思考过程中还不能自主多轮调用外部沙盒工具。
-- **o3 / o4-mini 阶段（Agentic Tool Use Inside CoT）**（`o3 & o4-mini System Card`, 2025-04-16）：强化学习直接将**搜索网页、编写并运行 Python 解释器、分析上传文件、生成图像**，甚至**“以图思考（Thinking with Images）”**（在 CoT 中主动调用工具对输入模糊图片执行裁剪、旋转、放大再读回推理链）全部纳入统一策略行动空间 $a_t \in \mathcal{A}_{\text{text}} \cup \mathcal{A}_{\text{tool}}$，使模型可以在一次回答内部连续执行数十轮“假设 → 工具查验/写代码计算 → 纠正假设”的闭环。
+- **o3 / o4-mini 阶段（Agentic Tool Use Inside CoT）**（`o3 & o4-mini System Card`, 2025-04-16）：强化学习直接将**搜索网页、编写并运行 Python 解释器、分析上传文件、生成图像**，甚至**“以图思考（Thinking with Images）”**（在 CoT 中主动调用工具对输入模糊图片执行裁剪、旋转、放大再读回推理链）全部纳入统一策略行动空间 $a_t \in \mathcal{A}_{\mathrm{text}} \cup \mathcal{A}_{\mathrm{tool}}$，使模型可以在一次回答内部连续执行数十轮“假设 → 工具查验/写代码计算 → 纠正假设”的闭环。
 
 ---
 

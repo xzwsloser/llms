@@ -3,7 +3,8 @@ title: "知识蒸馏、Agentic RL 与自我改进演进：从 Strong-to-Weak/OPD
 description: "从教师轨迹模仿与全词表在策略蒸馏，推导到多轮工具交互中的轨迹概率、信用分配和可信验证。"
 ---
 
-> **资料检索日期**：`2026-12-03`  
+> **资料检索日期**：`2026-12-04`
+>
 > **溯源范围**：本地 Qwen、DeepSeek 与 GLM 技术报告存档，原文定位见第 11 节。文中的目标分解、伪代码和复杂度为本文推导。
 
 ## 1. 技术背景与研究动机
@@ -30,112 +31,128 @@ description: "从教师轨迹模仿与全词表在策略蒸馏，推导到多轮
 
 ### 4.1 固定教师轨迹上的序列蒸馏
 
-令 q 为教师分布，p 为学生，x 为输入，hₜ 为输入与此前输出组成的前缀。序列包含显式 EOS 或共同定义的截断规则。教师生成并筛选后得到数据分布 d。当每条序列等权、内部损失按 token 求和时，teacher forcing 的目标为
+令 $q$ 为教师分布，$p_\theta$ 为学生分布，$x$ 为输入，$h_t=(x,y_{<t})$ 为动作前缀。序列包含显式 EOS 或共同定义的截断规则。设教师生成并筛选后得到联合数据分布 $d(x,y)$，其输入边缘分布为 $d_X$。当每条序列等权、内部损失按 token 求和时，teacher forcing 的目标为
 
 $$
-\mathcal L_{\mathrm{seq}}
-=-\mathbb E_{x,y\sim d}\log p_\theta(y\mid x)
-=\mathbb E_x\big[H(d(\cdot\mid x))+
-D_{\mathrm{KL}}(d(\cdot\mid x)\Vert p_\theta(\cdot\mid x))\big].
+\begin{aligned}
+\mathcal{L}_{\mathrm{seq}}(\theta)
+  &=-\mathbb{E}_{(x,y)\sim d}\bigl[\log p_\theta(y\mid x)\bigr]\\
+  &=\mathbb{E}_{x\sim d_X}\!\left[H(d(\cdot\mid x))
+      +D_{\mathrm{KL}}\bigl(d(\cdot\mid x)\Vert p_\theta(\cdot\mid x)\bigr)\right].
+\end{aligned}
 $$
 
-筛选、贪心解码或 beam search 会改变 d。只有直接从 q 采样且保留相应权重，序列交叉熵才对应原教师序列分布的正向 KL。对单条固定示范，梯度在每个位置使用 one-hot 目标。若额外保存教师 logits，则能在同一固定前缀上使用软目标。
+筛选、贪心解码或 beam search 会改变 $d(y\mid x)$。当 $d(y\mid x)=q(y\mid x)$ 时，序列交叉熵与原教师序列分布的正向 KL 相差一个与学生无关的熵项。也可以在覆盖教师支持集时使用重要性权重恢复这一期望。对单条固定示范，梯度在每个位置使用 one-hot 目标。若额外保存教师 logits，则能在同一固定前缀上使用软目标。
 
-将学生与教师 logits 分别记作 z、u，温度为 T。固定前缀上的正向软蒸馏梯度为
+将学生与教师 logits 分别记作 $z$、$u$，温度为 $\tau>0$。固定前缀上的正向软蒸馏梯度为
 
 $$
-p_i^T=\operatorname{softmax}(z/T)_i,\quad q_i^T=\operatorname{softmax}(u/T)_i,\qquad
-\frac{\partial}{\partial z_i}\big[T^2D_{\mathrm{KL}}(q^T\Vert p^T)\big]=T(p_i^T-q_i^T).
+\begin{aligned}
+p_{\tau,i}&=\operatorname{softmax}(z/\tau)_i,
+  &q_{\tau,i}&=\operatorname{softmax}(u/\tau)_i,\\
+\frac{\partial}{\partial z_i}\left[\tau^2D_{\mathrm{KL}}(q_\tau\Vert p_\tau)\right]
+  &=\tau(p_{\tau,i}-q_{\tau,i}).
+\end{aligned}
 $$
 
-用词表大小为 V 的共享动作空间进行上述对齐，要求双方对每个下标对应的 token 含义一致。温度平方是常用的梯度尺度补偿。损失可以按序列、token 或有效位置取均值，选择不同会改变长轨迹的权重。[Sequence-Level Knowledge Distillation §3–4](https://arxiv.org/abs/1606.07947) · [Distilling the Knowledge in a Neural Network §2](https://arxiv.org/abs/1503.02531)
+用词表大小为 $V$ 的共享动作空间进行上述对齐，要求双方对每个下标对应的 token 含义一致。温度平方是常用的梯度尺度补偿。损失可以按序列、token 或有效位置取均值，选择不同会改变长轨迹的权重。[Sequence-Level Knowledge Distillation §3–4](https://arxiv.org/abs/1606.07947) · [Distilling the Knowledge in a Neural Network §2](https://arxiv.org/abs/1503.02531)
 
 ### 4.2 学生轨迹上的反向 KL 与梯度
 
-设教师固定，学生访问的前缀由当前策略采样，q 在学生支持集上为正。定义前缀代价 K。由自回归因式分解，对序列 log-ratio 使用条件期望，可得
+设教师固定，学生访问的前缀由当前策略采样，$q$ 在学生支持集上为正。定义前缀代价 $K_\theta(h)$。由自回归因式分解，对序列 log-ratio 使用条件期望，可得
 
 $$
 \begin{aligned}
 K_\theta(h)&=\sum_{v=1}^{V}p_\theta(v\mid h)\log\frac{p_\theta(v\mid h)}{q(v\mid h)},\\
-D_{\mathrm{KL}}(p_\theta(y\mid x)\Vert q(y\mid x))
-&=\mathbb E_{y\sim p_\theta}\sum_{t=1}^{|y|}K_\theta(h_t).
+D_{\mathrm{KL}}\bigl(p_\theta(\cdot\mid x)\Vert q(\cdot\mid x)\bigr)
+  &=\mathbb{E}_{y\sim p_\theta(\cdot\mid x)}
+    \left[\sum_{t=1}^{\lvert y\rvert}K_\theta(h_t)\right].
 \end{aligned}
 $$
 
-固定 h 对学生 logits 求导，利用 softmax 的 Jacobian，得到中心化的 log-ratio 梯度
+固定 $h$ 对学生 logits 求导，利用 softmax 的 Jacobian，得到中心化的 log-ratio 梯度
 
 $$
 \frac{\partial K_\theta(h)}{\partial z_j}
 =p_\theta(j\mid h)\left[\log\frac{p_\theta(j\mid h)}{q(j\mid h)}-K_\theta(h)\right].
 $$
 
-若仅采样一个 token，以上固定前缀的梯度可用 log-ratio 乘该 token 的 score 来无偏估计，条件是 token 确实来自待求导的 p，且 log-ratio 在 score 损失中停止梯度。把 log-ratio 取反就是用作最大化目标的逐 token 负 KL 奖励。全词表计算消除了这一步的动作采样方差，访问哪些前缀仍取决于 rollout。全序列目标还包含前缀访问概率的梯度。记 gₛ 为第 s 个采样动作的 log-prob 梯度，则
+若仅采样一个 token，以上固定前缀的梯度可用 log-ratio 乘该 token 的 score 来无偏估计，条件是 token 确实来自待求导的 $p_\theta$，且 log-ratio 在 score 损失中停止梯度。把采样动作的 log-ratio 取反得到逐 token 奖励，其条件期望为 $-K_\theta(h)$。全词表计算消除了这一步的动作采样方差，访问哪些前缀仍取决于 rollout。全序列目标还包含前缀访问概率的梯度。记 $g_s=\nabla_\theta\log p_\theta(y_s\mid h_s)$ 为第 $s$ 个采样动作的 score。固定输入 $x$，当梯度与期望可交换时，序列级反向 KL 梯度为
 
 $$
-\nabla_\theta D_{\mathrm{KL}}(p_\theta\Vert q)
-=\mathbb E_{p_\theta}\!\left[
-\sum_t \nabla_\theta K_\theta(h_t)
-+\sum_s g_s\sum_{t>s}K_\theta(h_t)
-\right].
+\begin{aligned}
+\nabla_\theta D_{\mathrm{KL}}\bigl(p_\theta(\cdot\mid x)\Vert q(\cdot\mid x)\bigr)
+  &=\mathbb{E}_{y\sim p_\theta(\cdot\mid x)}\!\left[
+    \sum_{t=1}^{\lvert y\rvert}\nabla_\theta K_\theta(h_t)\right.\\
+  &\qquad\left.{}+\sum_{s=1}^{\lvert y\rvert}g_s
+    \sum_{t=s+1}^{\lvert y\rvert}K_\theta(h_t)\right].
+\end{aligned}
 $$
 
 后项让早期动作对其引发的未来对齐代价承担信用。冻结采样前缀，仅反传逐位置全词表 KL，是一种局部代理更新。公式中的“全词表精确”对应给定前缀的散度求和。DeepSeek-V4 §5.1.2 给出加权专家反向 KL 并明确全词表计算，公开报告对前缀访问梯度的实现细节未公开。若 rollout 来自旧版本或使用 top-p 截断，需将实际行为分布与优化目标分开记录。重要性采样需要行为分布覆盖目标动作，已截断掉的支持集无法靠权重恢复。[MiniLLM §2–3](https://arxiv.org/abs/2306.08543) · [DeepSeek-V4 §5.1.2、式 29](https://arxiv.org/html/2606.19348)
 
-多个教师可以按任务域选择，也可在同一前缀上加权。后者在权重和为 1 时，代数上等价于对齐归一化的几何均值教师，差一个只依赖教师的常数。教师意见冲突时，几何均值会压低某个教师赋予极小概率的动作。任务域路由允许不同任务使用各自的专家分布。
+多个教师可以按任务域选择，也可在同一前缀上加权。后者在权重非负、和为 $1$，且几何均值可归一化时，代数上等价于对齐归一化的几何均值教师。相差的常数取决于固定前缀上的教师与权重。教师意见冲突时，几何均值会压低某个教师赋予极小概率的动作。任务域路由允许不同任务使用各自的专家分布。
 
 ### 4.3 教师末层隐藏态与全词表重构
 
-对 N 个需要打分的位置，保存教师末层隐藏态 H，形状为 [N, dₑ]。若词表投影是线性层，其权重形状为 [V, dₑ]，则
+对 $N$ 个需要打分的位置，保存第 $e$ 位教师的输出头输入 $H_e\in\mathbb{R}^{N\times d_e}$。若输出头是线性层，权重 $W_e\in\mathbb{R}^{V\times d_e}$，偏置 $b_e\in\mathbb{R}^{V}$（无偏置时取零），则
 
 $$
-Z_e=\operatorname{Head}_e(H_e),\qquad
-Z_e=H_eW_e^\top+\mathbf 1 b_e^\top
-\quad\text{（线性输出头示例）},\qquad Z_e\in\mathbb R^{N\times V}.
+\begin{aligned}
+Z_e&=\operatorname{Head}_e(H_e)\in\mathbb{R}^{N\times V},\\
+Z_e&=H_eW_e^\top+\mathbf{1}_N b_e^\top
+  \qquad\text{（线性输出头）}.
+\end{aligned}
 $$
 
-实际接入需要遵循教师输出头约定，包括归一化的位置、输出精度与词表映射。缓存索引至少需要把样本、token 位置与教师版本对应起来。对最后一个输入位置产生的 logits，应对齐其后一个目标 token。异构教师可以有不同 dₑ 和模型结构，只要用于散度的动作空间可以对齐。这里缓存的是输出投影的输入，训练信号仍是词表分布。
+实际接入需要遵循教师输出头约定，包括归一化的位置、输出精度与词表映射。缓存索引至少需要把样本、token 位置与教师版本对应起来。对最后一个输入位置产生的 logits，应对齐其后一个目标 token。异构教师可以有不同的 $d_e$ 和模型结构，只要用于散度的动作空间可以对齐。这里缓存的是输出投影的输入，训练信号仍是词表分布。
 
 V4 §5.2.2 披露了教师权重集中存储、按需分片装载、末层隐藏态缓存、按教师索引排序和按 mini-batch 切换预测头的方案。一个 mini-batch 内每个不同教师头只装载一次，同一时刻设备驻留至多一个教师头，权重与隐藏态的装卸异步执行。报告还明确使用 TileLang 专用 kernel 计算精确 KL。V4.1 §5.2.4 披露了四十多个教师、异构架构及异步生成中的动态配置切换，并引用 V4 基础设施。V4.1 的专用 kernel、分块和缓存精度细节未公开。[DeepSeek-V4 §5.2.2](https://arxiv.org/html/2606.19348) · [DeepSeek-V4.1 §5.2.4](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/DeepSeek_V41_Tech_Report.pdf)
 
 ### 4.4 Self-Distillation 与自我改进
 
-一种迭代方案是用通过外部验证的当前模型样本构建下一轮 SFT 数据。以随机采样、二值接收为例，令 A 为验证器接收事件，初始分布为 pₖ，同一道题的入选分布为
+一种迭代方案是用通过外部验证的当前模型样本构建下一轮 SFT 数据。以随机采样、二值接收为例，令 $A\in\{0,1\}$ 为验证器接收指示变量，初始分布为 $p_k(y\mid x)$，同一道题的入选分布为
 
 $$
 d_k(y\mid x,A=1)=
-\frac{p_k(y\mid x)\Pr(A=1\mid x,y)}{\Pr_{p_k}(A=1\mid x)}.
+\frac{p_k(y\mid x)\Pr(A=1\mid x,y)}
+     {\mathbb{E}_{Y\sim p_k(\cdot\mid x)}[\Pr(A=1\mid x,Y)]}.
 $$
 
-接收概率为零的题没有可用数据。若对入选样本全局等权，题目的权重也会随接收率变化。下一轮 SFT 压缩的是经过筛选的分布。去重、按题配额或加入环境反馈，会进一步改变更新方向。另一种构造是让同一模型在额外反馈 f 的条件下作为教师，在学生访问的前缀上计算散度。若双方权重、上下文和数值路径相同，则带停止梯度教师的 KL 在相等处梯度为零。有效改进信号可以来自旧检查点经 RL 后的能力增益、可验证筛选或教师可见的额外反馈。GLM-4.5 的 agent 训练报告了 RL、替换冷启动数据、SFT、再 RL 的迭代流程。[STaR §2](https://arxiv.org/abs/2203.14465) · [GLM-4.5 Agent Expert](https://arxiv.org/html/2508.06471)
+接收概率为零的题没有可用数据。若对入选样本全局等权，题目的权重也会随接收率变化。下一轮 SFT 压缩的是经过筛选的分布。去重、按题配额或加入环境反馈，会进一步改变更新方向。另一种构造是让同一模型在额外反馈 $f$ 的条件下作为教师，在学生访问的前缀上计算散度。若双方权重、上下文和数值路径相同，则带停止梯度教师的 KL 在相等处梯度为零。有效改进信号可以来自旧检查点经 RL 后的能力增益、可验证筛选或教师可见的额外反馈。GLM-4.5 的 agent 训练报告了 RL、替换冷启动数据、SFT、再 RL 的迭代流程。[STaR §2](https://arxiv.org/abs/2203.14465) · [GLM-4.5 Agent Expert](https://arxiv.org/html/2508.06471)
 
 ### 4.5 Multi-Turn Tool RL 的 POMDP 与信用分配
 
-一个任务定义初始状态分布、状态转移、观测核、奖励和终止规则。令 sₜ 包含数据库、工作区或服务状态以及剩余预算，hₜ 是策略根据消息历史实际看到的上下文。工具动作 aₜ 可以由多个 token 构成，观察 oₜ₊₁ 可以是结构化结果、错误、超时或截断。将工具执行、观测和奖励合并进环境核 P，则含隐状态的轨迹分布为
+一个任务定义初始状态分布、状态转移、观测核、奖励和终止规则。令 $s_t$ 包含数据库、工作区或服务状态以及剩余预算，$h_t$ 是策略根据消息历史实际看到的上下文。工具动作 $a_t$ 可以由多个 token 构成，观察 $o_{t+1}$ 可以是结构化结果、错误、超时或截断。以 $H$ 表示轨迹的交互步数，终止规则由状态和环境定义。将工具执行、观测和奖励合并进环境核 $P$，含隐状态的轨迹分布为
 
 $$
 \begin{aligned}
-p_\theta(\tau\mid x)
-&=\rho(s_0,o_0\mid x)\prod_{t=0}^{H-1}
-\pi_\theta(a_t\mid h_t)P(s_{t+1},o_{t+1},r_t\mid s_t,a_t),\\
+P_\theta(\tau\mid x)
+  &=\rho(s_0,o_0\mid x)\prod_{t=0}^{H-1}
+    \bigl[\pi_\theta(a_t\mid h_t)P(s_{t+1},o_{t+1},r_t\mid s_t,a_t)\bigr],\\
 h_{t+1}&=C(h_t,a_t,o_{t+1}).
 \end{aligned}
 $$
 
-C 表示消息序列化与上下文管理。观察不足以确定 sₜ 时，两个表面相同的输入可能对应不同工具后果。若工具动作由模型生成块解析得到，实践可把生成块本身定义为策略动作，由环境负责解析并执行。令 aₜ,ⱼ 为块内第 j 个 token，m 为模型生成掩码。假设环境核无显式参数依赖，score-function 推导得到
+$C$ 表示消息序列化与上下文管理，$h_0$ 包含任务输入与初始观察。观察不足以确定 $s_t$ 时，两个表面相同的输入可能对应不同工具后果。若工具动作由模型生成块解析得到，实践可把生成块本身定义为策略动作，由环境负责解析并执行。令 $a_{t,j}$ 为块内第 $j$ 个位置，$m_{t,j}$ 为模型生成掩码，块长为 $L_t$。假设环境核无显式参数依赖，score-function 推导得到
 
 $$
 \begin{aligned}
-G_t&=\sum_{k=t}^{H-1}\gamma^{k-t}r_k,\qquad J=\mathbb E_\tau G_0,\\
-\nabla_\theta J
-&=\mathbb E_\tau\sum_{t=0}^{H-1}\gamma^t
-\big(G_t-b(h_t)\big)
-\sum_j m_{t,j}\nabla_\theta\log p_\theta(a_{t,j}\mid h_t,a_{t,<j}).
+G_t&=\sum_{k=t}^{H-1}\gamma^{k-t}r_k,\qquad
+J_x(\theta)=\mathbb{E}_{\tau\sim P_\theta(\cdot\mid x)}[G_0],\\
+\nabla_\theta J_x(\theta)
+  &=\mathbb{E}_{\tau\sim P_\theta(\cdot\mid x)}\!\left[
+    \sum_{t=0}^{H-1}\gamma^t\bigl(G_t-b(h_t)\bigr)
+    \nabla_\theta\log\pi_\theta(a_t\mid h_t)\right],\\
+\nabla_\theta\log\pi_\theta(a_t\mid h_t)
+  &=\sum_{j=1}^{L_t}m_{t,j}\nabla_\theta
+    \log\pi_\theta(a_{t,j}\mid h_t,a_{t,<j}).
 \end{aligned}
 $$
 
 工具回包、系统插入和 padding 会进入重放上下文，策略损失掩码置零。若只有终局奖励且折扣为 1，一条轨迹的早期推理、工具参数和最终答复共享同一个回报。工具失败、状态变化或成本也可用于过程奖励，但要区分真实任务目标和塑形偏好。用旧策略重放时，若环境版本、上下文规则和终止条件相同，环境概率在新旧轨迹密度比中抵消，得到生成动作概率比的乘积。逐 token 裁剪是稳定训练用的代理，长轨迹上无法视为精确换测度。
 
-DeepSeek-V3.2 §3.2.1 和图 4 的策略是在同一用户请求的工具循环内保留历史思考。出现新用户消息时清除旧思考，保留工具调用与结果。若框架用 user role 包装工具结果，角色映射会改变该行为。采样与训练重放需采用同一 C，保留实际序列化边界，避免在计算行为概率与新策略概率时看到不同前缀。[DeepSeek-V3.2 §3.2.1、图 4](https://arxiv.org/html/2512.02556)
+DeepSeek-V3.2 §3.2.1 和图 4 的策略是在同一用户请求的工具循环内保留历史思考。出现新用户消息时清除旧思考，保留工具调用与结果。若框架用 user role 包装工具结果，角色映射会改变该行为。采样与训练重放需采用同一 $C$，保留实际序列化边界，避免在计算行为概率与新策略概率时看到不同前缀。[DeepSeek-V3.2 §3.2.1、图 4](https://arxiv.org/html/2512.02556)
 
 ## 5. 算法流程（含 SVG 流程图）
 
@@ -164,12 +181,15 @@ def reverse_kl_sum(student_logits, teacher_hidden, teacher_head):
     return (p_log.exp() * (p_log - q_log)).sum()
 ```
 
-真实全词表 kernel 可分块计算。设 z 和 u 分别为学生和教师 logits，每行先归约两个 log-sum-exp，再归约 p 加权的 logit 差。词表切分时需要跨 shard 归约全局最大值、指数和及加权和。以下恒等式描述可复用的归约方式，具体 kernel 布局由实现决定。
+真实全词表 kernel 可分块计算。设 $z$ 和 $u$ 分别为学生和教师 logits，每行先归约两个 log-sum-exp，再归约 p 加权的 logit 差。词表切分时需要跨 shard 归约全局最大值、指数和及加权和。以下恒等式描述可复用的归约方式，具体 kernel 布局由实现决定。
 
 $$
-K=\operatorname{LSE}(u)-\operatorname{LSE}(z)+
-\frac{\sum_v e^{z_v-m}(z_v-u_v)}{\sum_v e^{z_v-m}},
-\qquad m=\max_v z_v.
+\begin{aligned}
+m&=\max_{1\le v\le V}z_v,\\
+K_\theta(h)&=\operatorname{LSE}(u)-\operatorname{LSE}(z)
+   +\frac{\sum_{v=1}^{V}e^{z_v-m}(z_v-u_v)}
+         {\sum_{v=1}^{V}e^{z_v-m}}.
+\end{aligned}
 $$
 
 ## 7. 时间和空间复杂度分析

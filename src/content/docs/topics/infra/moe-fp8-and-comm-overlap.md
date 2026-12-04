@@ -28,26 +28,29 @@ description: "沿 MoE dispatch、专家计算与 combine 推导细粒度量化�
 
 ### 4.1 组量化、形状与反量化 GEMM
 
-设单个专家的激活 X 为 [M,K]、权重 W 为 [N,K]。输出 Y=XWᵀ 为 [M,N]。记 G=⌈K/128⌉、H=⌈N/128⌉。在线读取块内 amax 后，E4M3FN 量化可写为
-
-$$
-s_B=\frac{\max(\max_{x\in B}|x|,\eta)}{448},\qquad
-Q_B(x)=\mathrm{round}_{\mathrm{E4M3FN}}(x/s_B),\qquad
-\widehat x=s_B Q_B(x).
-$$
-
-这里 η 是实现可选的正值下限，仓库推理内核的激活路径取 10⁻⁴。V3 Fprop 的激活 scale 张量形状为 [M,G]，权重 scale 为 [H,G]。令 I_g 为 K 轴第 g 组，j=⌊n/128⌋。因为相乘两数的 scale 在该组内为常数，可以提出内层求和：
+设单个专家的激活 X 为 [M,K]、权重 W 为 [N,K]。输出 Y=XWᵀ 为 [M,N]。记 G=⌈K/128⌉、H=⌈N/128⌉。对量化块 $\mathcal{B}$，十进制 448 是 E4M3FN 的最大有限值。按线性尺度进行量化可写为
 
 $$
 \begin{aligned}
-P_{mng}&=\sum_{k\in I_g}Q_X(m,k)Q_W(n,k),\\
-\widehat Y_{mn}&=\sum_{g=0}^{G-1} s_X(m,g)s_W(j,g)P_{mng}.
+a_{\mathcal{B}} &= \max_{x\in\mathcal{B}}|x|,\qquad
+s_{\mathcal{B}}=\frac{\max(a_{\mathcal{B}},\eta)}{448},\\
+Q_{\mathcal{B}}(x) &= \operatorname{round}_{\mathrm{E4M3FN}}(x/s_{\mathcal{B}}),\qquad
+\widehat x=s_{\mathcal{B}}Q_{\mathcal{B}}(x).
+\end{aligned}
+$$
+
+其中 $\eta>0$ 是幅度下限。官方推理代码 `act_quant_kernel` 取 $\eta=10^{-4}$，在 `ue8m0` 分支还将 $s_{\mathcal{B}}$ 向上取整到最近的二次幂。V3 Fprop 的激活 scale 张量形状为 [M,G]，权重 scale 为 [H,G]。令 $I_g$ 为 $K$ 轴第 $g$ 组的下标集合，$j(n)=\lfloor n/128\rfloor$ 为权重输出行所在块。因为相乘两数的 scale 在该组内为常数，可以提出内层求和：
+
+$$
+\begin{aligned}
+P_{m,n,g}&=\sum_{k\in I_g}Q_X(m,k)Q_W(n,k),\\
+\widehat Y_{m,n}&=\sum_{g=0}^{G-1}s_X(m,g)s_W(j(n),g)\,P_{m,n,g}.
 \end{aligned}
 $$
 
 例如 M=96、K=7168、N=2048 时，G=56、H=16，激活和权重 scale 分别为 [96,56] 与 [16,56]。第 129 行权重（从零编号）在每个 K 组用第 1 行权重 scale，并与各激活行的 scale 广播相乘。
 
-因此每个 K 组先做 FP8 点积，再按输出 tile 内的行、列广播两个 scale 并加到 FP32 输出累加器。不同 g 的 scale 可以不同，跨组完整点积之后统一乘 scale 会改变结果。尾部 K 组的无效元素用零填充。若输入和权重的量化误差分别为 E_X、E_W，则
+因此每个 K 组先做 FP8 点积，再按输出 tile 内的行、列广播两个 scale 并加到 FP32 输出累加器。不同 g 的 scale 可以不同，跨组完整点积之后统一乘 scale 会改变结果。尾部 K 组的无效元素用零填充。记激活、权重的反量化结果为 $\widehat X=X+E_X$ 与 $\widehat W=W+E_W$，令 $\widehat Y=\widehat X\widehat W^{\top}$，暂忽略乘加舍入，则
 
 $$
 \widehat Y-Y=E_X W^\top+X E_W^\top+E_X E_W^\top.
@@ -59,14 +62,17 @@ $$
 
 DeepSeek-V3 §3.5.2 描述其观察到的 Hopper 路径：32 个乘积按最大指数右移对齐，只保留各尾数的高约 14 位参与加法，内部累加也受限。这里的位宽指内部有效累加精度。PTX 目的寄存器的 FP32 类型只描述接口，内部精度应据报告与 PTX 的数值语义分别判断。报告的 H800 初步测试中，K=4096 的随机矩阵 GEMM 最大相对误差接近 2%，数值取决于测试分布、实现及相对误差分母。PTX ISA 9.3 §9.7.16 中，Hopper WGMMA 是异步 warpgroup 操作，目标要求 sm_90a，读取结果前需满足异步组完成和寄存器访问顺序。[DeepSeek-V3 §3.3.2、§3.5.2](https://arxiv.org/html/2412.19437) · [NVIDIA PTX ISA](https://docs.nvidia.com/cuda/parallel-thread-execution/#asynchronous-warpgroup-level-matrix-multiply-accumulate-instructions)
 
-DeepSeek-V3 每 128 个 K 元素晋升一次，对应四条 K=32 的 WGMMA。令 ε_g 为该组 Tensor Core 部分和的误差，令 a_g 为两个 scale 乘积。CUDA Core 在组间执行 FP32 缩放与累加：
+DeepSeek-V3 每 128 个 K 元素晋升一次，对应四条 K=32 的 WGMMA。固定输出位置 $(m,n)$。记 $\epsilon_g$ 为该位置第 $g$ 组 Tensor Core 部分和的误差，$a_g$ 为两项量化尺度的乘积。用 $\operatorname{fl}_{32}$ 整体表示组间 FP32 尺度乘积和逐组累加的舍入：
 
 $$
-\widetilde Y_{mn}=\operatorname{fl}_{32}\left[\sum_g a_g(P_{mng}+\epsilon_g)\right],
-\qquad a_g=s_X(m,g)s_W(\lfloor n/128\rfloor,g).
+\begin{aligned}
+a_g &= s_X(m,g)s_W(j(n),g),\\
+\widetilde Y_{m,n}
+&=\operatorname{fl}_{32}\!\left[\sum_{g=0}^{G-1} a_g(P_{m,n,g}+\epsilon_g)\right].
+\end{aligned}
 $$
 
-相对于精确量化矩阵乘法，在忽略溢出、下溢时，可将误差拆成至多 Σ_g |a_g ε_g| 的组内误差，以及 FP32 scale 乘积和组间求和的舍入误差。若用一次 FP32 乘法算 a_g，再对每组做一次 FP32 FMA，后者可用 γ_(G+1)·Σ_g |a_g(P_g+ε_g)| 界定，其中 γ_n=nu/(1−nu)，u=2⁻²⁴，要求 nu<1。晋升缩短低精度归约链，组内丢掉的位仍无法恢复。晋升更频繁会增加同步、寄存器存活与 CUDA Core 指令。V3 报告用不同 warpgroup 交错进行 MMA 和晋升来摊销成本。[DeepSeek-V3 §3.3.2、图 7(b)](https://arxiv.org/html/2412.19437)
+相对于精确量化矩阵乘法，在忽略溢出、下溢时，可将误差拆成至多 $\sum_g|a_g\epsilon_g|$ 的组内误差，以及 FP32 尺度乘积和组间求和的舍入误差。若用一次 FP32 乘法计算 $a_g$，再对每组做一次 FP32 FMA，后者可用 $\gamma_{G+1}\sum_g|a_g(P_{m,n,g}+\epsilon_g)|$ 界定，其中 $\gamma_k=ku/(1-ku)$、$u=2^{-24}$，要求 $(G+1)u<1$。晋升缩短低精度归约链，组内丢掉的位仍无法恢复。晋升更频繁会增加同步、寄存器存活与 CUDA Core 指令。V3 报告用不同 warpgroup 交错进行 MMA 和晋升来摊销成本。[DeepSeek-V3 §3.3.2、图 7(b)](https://arxiv.org/html/2412.19437)
 
 ### 4.3 MXFP4：32 元素共享 E8M0
 
@@ -79,9 +85,11 @@ DeepSeek-V4 §5.2.1 给出后训练 QAT 的一个使用方式：专家的 FP32 m
 设 router 对 T 个 token 各选 k 个路由专家，令 M_e 为派发到专家 e 的有效行数，按专家将激活打包成连续或掩码布局。单个线性层的计算与组合式为
 
 $$
-Y_e=X_e W_e^\top,\quad X_e\in\mathbb R^{M_e\times K},\quad
-W_e\in\mathbb R^{N\times K},\qquad
-z_t=\sum_{e\in\mathcal E_t}g_{te}\,\mathrm{Expert}_e(x_t).
+\begin{aligned}
+Y_e &= X_eW_e^{\top},\qquad
+X_e\in\mathbb{R}^{M_e\times K},\quad W_e\in\mathbb{R}^{N\times K},\\
+\mathbf{z}_t &= \sum_{e\in\mathcal{E}_t}g_{t,e}\,\operatorname{Expert}_e(\mathbf{x}_t).
+\end{aligned}
 $$
 
 连续布局用 prefix offsets 或按 M tile 的专家 ID 定位权重。令 b_M、b_N 为输出 tile 尺寸，专家 e 有 ⌈M_e/b_M⌉⌈N/b_N⌉ 个输出 tile。持久化 CTA 可取下一个专家 tile，在不跨专家边界的前提下，复用同一内核服务多个形状；每个专家的 padding 行不可写回有效结果。解码时 M_e 小且变动快，可使用容量维加有效行数的 masked layout，减少 CPU 读取动态形状导致的同步。Grouped GEMM 优化的是组织、占用与调度，负载倾斜造成的最忙 rank 仍约束整步用时。[DeepGEMM 官方仓库与测试](https://github.com/deepseek-ai/DeepGEMM)
@@ -100,8 +108,10 @@ $$
 20 SM 被分为 10 个通信 channel。dispatch 的 warp 角色分别是 IB 发送、IB 到 NVLink 转发、NVLink 接收。combine 的角色分别是 NVLink 发送、NVLink 到 IB 转发及累加、IB 接收及累加。以 chunk 流水方式并行两个链路阶段。忽略启动和争用时两段稳态传输耗时接近分段最大值，区分 IB 与 NVLink 上实际字节数。对于无依赖冲突的一对计算和通信窗口，理想重叠有
 
 $$
-T_{\mathrm{overlap}}\ \ge\ \max(T_{\mathrm{compute}},T_{\mathrm{comm}}),\qquad
-T_{\mathrm{exposed}}^{\mathrm{ideal}}=\max(0,T_{\mathrm{comm}}-T_{\mathrm{compute}}).
+\begin{aligned}
+T_{\mathrm{overlap}} &\ge \max(T_{\mathrm{compute}},T_{\mathrm{comm}}),\\
+T_{\mathrm{exposed}}^{\mathrm{ideal}} &= \max(0,T_{\mathrm{comm}}-T_{\mathrm{compute}}).
+\end{aligned}
 $$
 
 实际应使用分配过 SM 后仍能达到的带宽与算力。缓存争用、队列反压、网络拓扑和最后一批 token 的依赖会增加暴露时间。20 SM 是该配置的报告值，DeepEP 接口的 SM 预算随版本及工作负载而变。[DeepSeek-V3 §3.2.2](https://arxiv.org/html/2412.19437) · [DeepEP README](https://github.com/deepseek-ai/DeepEP)
@@ -114,9 +124,9 @@ $$
 
 $$
 \begin{aligned}
-\mathcal B_{\mathrm{1F1B}}&=(P-1)(F+B),\\
-\mathcal B_{\mathrm{ZB1P}}&=(P-1)(F+B-2W),\\
-\mathcal B_{\mathrm{DualPipe}}&=(P/2-1)(C+B-3W).
+\mathcal{B}_{\mathrm{1F1B}}&=(P-1)(F+B),\\
+\mathcal{B}_{\mathrm{ZB1P}}&=(P-1)(F+B-2W),\\
+\mathcal{B}_{\mathrm{DualPipe}}&=(P/2-1)(C+B-3W).
 \end{aligned}
 $$
 
